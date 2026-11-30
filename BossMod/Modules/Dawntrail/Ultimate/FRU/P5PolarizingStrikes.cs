@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class P5PolarizingStrikes(BossModule module) : Components.GenericAOEs(module)
 {
@@ -8,6 +8,7 @@ sealed class P5PolarizingStrikes(BossModule module) : Components.GenericAOEs(mod
     private readonly BitMask[] _forbidden = [default, default];
     private Actor? _source;
     private bool _baitsActive;
+    private readonly Dictionary<(ulong caster, uint action), DateTime> _events = [];
 
     private static readonly AOEShapeRect _shape = new(100f, 3f);
 
@@ -36,8 +37,30 @@ sealed class P5PolarizingStrikes(BossModule module) : Components.GenericAOEs(mod
         }
     }
 
+    public WPos? PersonalSpot(int slot)
+    {
+        if (!_config.NaurP3P5 || _source == null || Raid[slot] is not { IsDead: false } || (!_baitsActive && _aoes.Count == 0))
+            return null;
+        var forbidden = _forbidden[0][slot] ? 0 : _forbidden[1][slot] ? 1 : -1;
+        if (_forbidden[0][slot] && _forbidden[1][slot])
+            return null;
+        var off = FRUNaurLate.PolarizingOffset(FRUNaurLate.Role(Module, slot), NumCasts >> 2, _aoes.Count > 0, forbidden);
+        if (off == null)
+            return null;
+        var spot = _source.Position + FRUNaurLate.Rotate(off.Value, _source.Rotation);
+        return _aoes.Any(a => a.Check(spot)) ? null : spot;
+    }
+
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (_config.NaurP3P5 && _source != null && NumCasts < 16)
+        {
+            var role = FRUNaurLate.Role(Module, slot);
+            var wave = NumCasts >> 2;
+            if (FRUNaurLate.ValidRole(role))
+                hints.Add(_aoes.Count > 0 ? "Dodge behind boss; wait for aftershock, then return to your group"
+                    : _baitsActive ? $"Bait {wave + 1}/4: {(FRUNaurLate.PolarizingOrder(role) == wave ? "FRONT — take the hit, then swap sides" : "BEHIND the baiter — stay in the line")}" : "Wait for the lines to resolve", false);
+        }
         if (_source != null && _aoes.Count == 0 && _baitsActive)
         {
             if (_baiters.Contains(actor) && (_forbidden[0] | _forbidden[1])[slot])
@@ -87,6 +110,8 @@ sealed class P5PolarizingStrikes(BossModule module) : Components.GenericAOEs(mod
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (PersonalSpot(pcSlot) is { } spot)
+            Arena.ZoneCircleOutline(spot, 0.7f, Colors.Safe);
         if (_source == null || !_baitsActive)
             return;
         foreach (var (baiter, forbidden) in _baiters.Zip(_forbidden))
@@ -112,6 +137,12 @@ sealed class P5PolarizingStrikes(BossModule module) : Components.GenericAOEs(mod
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
+        if (spell.Action.ID is not ((uint)AID.CruelPathOfLightBait) and not ((uint)AID.CruelPathOfDarknessBait) and not ((uint)AID.CruelPathOfLightAOE) and not ((uint)AID.CruelPathOfDarknessAOE))
+            return;
+        var key = (caster.InstanceID, spell.Action.ID);
+        if (_events.TryGetValue(key, out var last) && (WorldState.CurrentTime - last).TotalSeconds < 0.5)
+            return;
+        _events[key] = WorldState.CurrentTime;
         switch (spell.Action.ID)
         {
             case (uint)AID.CruelPathOfLightBait:
@@ -122,7 +153,9 @@ sealed class P5PolarizingStrikes(BossModule module) : Components.GenericAOEs(mod
             case (uint)AID.CruelPathOfLightAOE:
             case (uint)AID.CruelPathOfDarknessAOE:
                 ++NumCasts;
-                _aoes.Clear();
+                var index = _aoes.FindIndex(a => a.Origin.AlmostEqual(caster.Position, 1) && a.Rotation.AlmostEqual(caster.Rotation, 0.1f));
+                if (index >= 0)
+                    _aoes.RemoveAt(index);
                 break;
         }
     }

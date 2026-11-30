@@ -1,4 +1,4 @@
-FRU NAUR validation — 1.22.0.0
+FRU NAUR validation — 1.23.0.0
 
 Run: dotnet run --project Tests/FRU/FRU.csproj -c Release
 
@@ -14,11 +14,25 @@ New configurations use NAUR mechanic defaults. Existing configurations retain th
 until the user selects "Apply NAUR mechanic defaults" in FRU settings. The preset leaves
 every AI-only field unchanged. Confirm party roles before pulling.
 
-First update covers fixed-tether and Fall of Faith guidance, Diamond Dust pre-knockback spots,
-personal mirror baits, E/W Light Rampant puddles/towers/orbs and central tower/Banish guidance.
-Later defaults include corrected Relativity priorities, static Apocalypse spreads and a new
-NAUR Darklit role-quadrant solver. This is not completion of the entire FRU audit: later-phase
-personal guidance, especially P5 non-tank tower and step markers, remains follow-up work.
+The P3–P5 update adds current/next Relativity instructions; personal Apocalypse water,
+Spirit Taker and tank-bait guidance; Darklit towers, cone baits, water-swap partners and
+spreads; CT prompts, location-based cleanses and final role spreads; Paradise healer/DPS
+towers; Polarizing TMRH steps; and P5 Akh Morn/Fulgent instructions. P4 Akh Morn defaults
+to 4/4. Optional 7/1 explicitly names the first solo tank and reverses it after CT.
+
+LateTests exercises the production UR, Apocalypse water, Darklit, CT assignment, Akh Morn,
+Paradise tower and Polarizing components (extracted into their own files where needed).
+Coverage includes all 2,520 Apocalypse timer distributions with reversed party orders,
+all UR fire/ice combinations and eight Y rotations, legal Darklit tether cycles/water pairs,
+CT duplicate statuses, both Akh Morn variants and activation ordering, all three Paradise
+orientations/both wing orders, and four Polarizing waves at eight boss rotations.
+Geometry assertions cover tower/cleave/tether separation, crystal and player separation,
+unknown evidence, event duplicates and resolved-marker cleanup. These tests use framework
+stand-ins; they do not validate real network timing, rendering or full encounter replay.
+
+First release P1/P2 guidance remains included. Existing users who applied the complete
+NAUR preset automatically get P3–P5 guidance; custom legacy setups need the preset button.
+AI-only fields remain unchanged. Manual Darkest Dance defaults OT; Somber far bait MT.
 
 Sources inspected 2026-11-30:
 https://naurffxiv.com/ultimate/fru
@@ -33,3 +47,11 @@ The bundled FRU timeline matches current OverlayPlugin/cactbot. This does not im
 Pending evidence: FRU replays covering both halo sides, FoF element patterns, marked supports/DPS,
 axe/scythe Diamond Dust, LR same-role/cross-role puddles and both orb patterns. Compare actual
 snapshots/damage with marker timing before claiming replay validation.
+
+P3–P5 sources also include the CT presentation:
+https://docs.google.com/presentation/d/1dz7IPrYxMPT1Qc81aLi-s8pVQQ3AzD_P6nheLcdhH0o/edit
+https://slides.com/ultiproject/frup5/scroll
+P4 diagram pages 15 (Darklit) and 20 (CT) inspected visually. CT southern-corner melee
+spots are adjusted to avoid the fixed north crystal, rather than blindly rotating the picture.
+No FRU-named file found among 511 files in the configured default replay directory on
+2026-11-30. This is a filename inventory, not an exhaustive archive/zone-ID scan.

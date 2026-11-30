@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class P5FulgentBlade : Components.Exaflare
 {
@@ -30,8 +30,18 @@ sealed class P5FulgentBlade : Components.Exaflare
         //}
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && SafeSpot() != default && NumCasts <= 6)
+            hints.Add(NumCasts < 2 ? "Find first overlap; WAIT for the lines before stepping in"
+                : NumCasts is 2 or 4 or 6 ? "Step into the cleared overlap" : "Move to next overlap; WAIT for its lines", false);
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && NumCasts > 6 && Module.FindComponent<P5AkhMorn>()?.Source != null)
+            return;
         var safespot = SafeSpot();
         if (safespot != default)
             Arena.ZoneCircleOutline(safespot, 1f, Colors.Safe);

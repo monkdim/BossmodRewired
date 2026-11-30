@@ -7,5 +7,13 @@
     <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/FRUEnums.cs" />
     <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P2NaurLightRampant.cs" />
     <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P1BoundOfFaith.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/FRUNaurLate.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P5ParadiseRegainedTowers.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P5PolarizingStrikes.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P4AkhMorn.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P4DarklitAssignments.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P4CrystallizeTimeAssignments.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P3UltimateRelativityAssignments.cs" />
+    <Compile Include="../../BossMod/Modules/Dawntrail/Ultimate/FRU/P3ApocalypseDarkWater.cs" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class FRUStates : StateMachineBuilder
 {
@@ -59,7 +59,7 @@ sealed class FRUStates : StateMachineBuilder
         P4DarklitDragonsong(id + 0x110000u, 1.9f);
         P4AkhMornMornAfah(id + 0x120000u, 5.8f);
         P4CrystallizeTime(id + 0x130000u, 4.6f);
-        P4AkhMornMornAfah(id + 0x140000u, 0.1f);
+        P4AkhMornMornAfah(id + 0x140000u, 0.1f, true);
         P4Enrage(id + 0x150000u, 2.3f);
     }
 
@@ -577,10 +577,11 @@ sealed class FRUStates : StateMachineBuilder
             .SetHint(StateMachine.StateHint.Tankbuster);
     }
 
-    private void P4AkhMornMornAfah(uint id, float delay)
+    private void P4AkhMornMornAfah(uint id, float delay, bool afterCT = false)
     {
         ActorCast(id, _module.BossP4Usurper, AID.AkhMornUsurper, delay, 4, true)
-            .ActivateOnEnter<P4AkhMorn>();
+            .ActivateOnEnter<P4AkhMorn>()
+            .ExecOnEnter<P4AkhMorn>(comp => comp.AfterCT = afterCT);
         ComponentCondition<P4AkhMorn>(id + 0x10u, 0.9f, static comp => comp.NumCasts >= 1, "Party stack 1");
         ComponentCondition<P4AkhMorn>(id + 0x11u, 1.1f, static comp => comp.NumCasts >= 2, "Party stack 2");
         ComponentCondition<P4AkhMorn>(id + 0x12u, 1.1f, static comp => comp.NumCasts >= 3, "Party stack 3");

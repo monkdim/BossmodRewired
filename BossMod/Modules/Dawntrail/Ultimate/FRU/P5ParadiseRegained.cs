@@ -1,45 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
-
-sealed class P5ParadiseRegainedTowers(BossModule module) : Components.GenericTowers(module, (uint)AID.WingsDarkAndLightExplosion)
-{
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
-    {
-        // TODO: implement hints for non-tanks here...
-    }
-
-    public override void OnMapEffect(byte index, uint state)
-    {
-        if (index is >= 51 and <= 53 && state == 0x00020001u)
-        {
-            var dir = index switch
-            {
-                51 => -120f.Degrees(),
-                52 => 120f.Degrees(),
-                _ => default
-            };
-            var forbidden = Raid.WithSlot(true, true, true).WhereActor(p => p.Role == Role.Tank).Mask(); // TODO: assignments
-            Towers.Add(new(Arena.Center + 7f * dir.ToDirection(), 3f, 2, 2, forbidden, WorldState.FutureTime(9.5d)));
-        }
-    }
-
-    public override void OnEventCast(Actor caster, ActorCastEvent spell)
-    {
-        if (spell.Action.ID == WatchedAction)
-        {
-            ++NumCasts;
-            if (Towers.Count == 0)
-            {
-                ReportError($"Unexpected expolosion @ {caster.Position}");
-            }
-            else
-            {
-                if (!Towers[0].Position.AlmostEqual(caster.Position, 1))
-                    ReportError($"Unexpected position: {caster.Position} instead of {Towers[0].Position}");
-                Towers.RemoveAt(0);
-            }
-        }
-    }
-}
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class P5ParadiseRegainedBaits(BossModule module) : Components.GenericBaitAway(module)
 {
@@ -70,6 +29,12 @@ sealed class P5ParadiseRegainedBaits(BossModule module) : Components.GenericBait
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && _source != null && _firstTarget != null && !ForbiddenPlayers[slot] && NumCasts < 2)
+        {
+            var cleave = (actor == _firstTarget) == (NumCasts == 0);
+            hints.Add(cleave ? "Bait wing CLEAVE away from the party; use the green circle"
+                : _tetherClosest ? "Bait TETHER: be closest to boss" : "Bait TETHER: be farthest from boss", false);
+        }
         if (!ForbiddenPlayers[slot] && CurrentBaits.Count == 2 && _source != null && _firstTarget != null)
         {
             var isFirstTank = actor == _firstTarget;
@@ -97,6 +62,8 @@ sealed class P5ParadiseRegainedBaits(BossModule module) : Components.GenericBait
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         base.DrawArenaForeground(pcSlot, pc);
+        if (pc.IsDead)
+            return;
 
         var safeOffset = SafeOffset(pcSlot, pc);
         if (safeOffset != default)

@@ -129,4 +129,5 @@ for(var a=0;a<8;a++)for(var b=a+1;b<8;b++)foreach(var fastNorth in new[]{true,fa
  foreach(var spot in dest)Check(orbs.Casters.All(o=>!spot!.Value.InCircle(o.Origin,12)),"stack markers clear actual orbs with margin");
  Check(dest.Distinct().Count()==2 && dest.Count(p=>p==dest[0])==4,"exactly two four-player stack points");
 }
+LateTests.Run(Check);
 Console.WriteLine($"FRU NAUR: {checks} checks passed (assignment matrices, source event sequences, marker safety, defaults).");

@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class P5AkhMorn(BossModule module) : Components.UniformStackSpread(module, 4f, 0, 4)
 {
@@ -33,6 +33,28 @@ sealed class P5AkhMorn(BossModule module) : Components.UniformStackSpread(module
                 AddStack(targetL, _activation);
             if (targetR != null)
                 AddStack(targetR, _activation);
+        }
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (_config.NaurP3P5 && Source != null && FRUNaurLate.LightParty(FRUNaurLate.Role(Module, slot)) is var group && group >= 0)
+            hints.Add($"Akh Morn: G{group + 1} stack {(group == 0 ? "LEFT" : "RIGHT")} facing boss — check boss facing", false);
+    }
+
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        var group = FRUNaurLate.LightParty(FRUNaurLate.Role(Module, slot));
+        if (_config.NaurP3P5 && !actor.IsDead && Source != null && group >= 0 && _fulgent?.NumCasts > 6)
+        {
+            var spot = Source.Position + 5f * (Source.Rotation + (group == 0 ? -45f : 45f).Degrees()).ToDirection();
+            var clear = true;
+            foreach (var aoe in _fulgent.ActiveAOEs(slot, actor))
+                clear &= !aoe.Check(spot);
+            if (clear)
+                Arena.ZoneCircleOutline(spot, 0.7f, Colors.Safe);
         }
     }
 

@@ -1,101 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
-
-sealed class P4CrystallizeTime(BossModule module) : BossComponent(module)
-{
-    public enum Mechanic { None, FangEruption, FangWater, FangDarkness, FangBlizzard, ClawAir, ClawBlizzard }
-
-    public readonly Mechanic[] PlayerMechanics = new Mechanic[PartyState.MaxPartySize];
-    public readonly int[] ClawSides = new int[PartyState.MaxPartySize]; // 0 if not assigned (bad config or no claw), +/-1 otherwise for E/W
-    public WDir NorthSlowHourglass;
-    public BitMask Cleansed;
-    private int _numClaws;
-
-    public Actor? FindPlayerByAssignment(Mechanic mechanic, int side)
-    {
-        var len = PlayerMechanics.Length;
-        for (var i = 0; i < len; ++i)
-            if (PlayerMechanics[i] == mechanic && ClawSides[i] == side)
-                return Raid[i];
-        return null;
-    }
-
-    public override void OnStatusGain(Actor actor, ref ActorStatus status)
-    {
-        switch (status.ID)
-        {
-            case (uint)SID.SpellInWaitingDarkEruption:
-                AssignMechanic(actor, Mechanic.FangEruption); // always paired with fang
-                break;
-            case (uint)SID.SpellInWaitingDarkWater:
-                AssignMechanic(actor, Mechanic.FangWater); // always paired with fang
-                break;
-            case (uint)SID.SpellInWaitingUnholyDarkness:
-                AssignMechanic(actor, Mechanic.FangDarkness); // always paired with fang
-                break;
-            case (uint)SID.SpellInWaitingDarkBlizzard:
-                AssignMechanic(actor, Mechanic.FangBlizzard, higherPrio: Mechanic.ClawBlizzard); // paired with either, we'll reassign to claw when reacting to claw buff
-                break;
-            case (uint)SID.SpellInWaitingDarkAero:
-                AssignMechanic(actor, Mechanic.ClawAir); // always paired with claw
-                break;
-            case (uint)SID.Wyrmfang:
-                break; // don't react
-            case (uint)SID.Wyrmclaw:
-                var duration = (status.ExpireAt - WorldState.CurrentTime).TotalSeconds; // 40s for aero, 17s for claw
-                if (duration > 25d)
-                    AssignMechanic(actor, Mechanic.ClawAir);
-                else
-                    AssignMechanic(actor, Mechanic.ClawBlizzard, Mechanic.FangBlizzard);
-                if (++_numClaws == 4)
-                    AssignClawSides();
-                break;
-        }
-    }
-
-    public override void OnStatusLose(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID is (uint)SID.Wyrmclaw or (uint)SID.Wyrmfang)
-            Cleansed.Set(Raid.FindSlot(actor.InstanceID));
-    }
-
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
-    {
-        if (tether.ID == (uint)TetherID.UltimateRelativitySlow && source.PosRot.Z < Arena.Center.Z)
-            NorthSlowHourglass = source.Position - Arena.Center;
-    }
-
-    private void AssignMechanic(Actor player, Mechanic mechanic, Mechanic lowerPrio = Mechanic.None, Mechanic higherPrio = Mechanic.None)
-    {
-        var slot = Raid.FindSlot(player.InstanceID);
-        if (slot < 0)
-            return;
-        ref var mech = ref PlayerMechanics[slot];
-        if (mech == Mechanic.None || mech == lowerPrio)
-            mech = mechanic;
-        else if (mech != higherPrio && mech != mechanic)
-            ReportError($"Trying to assing {mechanic} to {player} who already has {mech}");
-    }
-
-    private void AssignClawSides()
-    {
-        void assign(int slot, int prio, ref (int slot, int prio) prev)
-        {
-            if (prev.prio < 0)
-            {
-                prev = (slot, prio);
-            }
-            else
-            {
-                var prevWest = prev.prio < prio;
-                ClawSides[prev.slot] = prevWest ? -1 : 1;
-                ClawSides[slot] = prevWest ? 1 : -1;
-            }
-        }
-        Span<(int slot, int prio)> prios = [(-1, -1), (-1, -1), (-1, -1), (-1, -1), (-1, -1), (-1, -1), (-1, -1)];
-        foreach (var (slot, group) in Service.Config.Get<FRUConfig>().P4CrystallizeTimeAssignments.Resolve(Raid))
-            assign(slot, group, ref prios[(int)PlayerMechanics[slot]]);
-    }
-}
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class P4CrystallizeTimeDragonHead(BossModule module) : BossComponent(module)
 {
@@ -140,8 +43,42 @@ sealed class P4CrystallizeTimeDragonHead(BossModule module) : BossComponent(modu
         }
     }
 
+    public WPos? CleanseSpot(int slot, Actor actor)
+    {
+        if (_ct == null || _ct.Cleansed[slot] || _numMaelstroms < 6 || actor.IsDead)
+            return null;
+        var matches = _puddles.Where(p => p.soaker != P4CrystallizeTime.Mechanic.None && p.soaker == _ct.PlayerMechanics[slot] && p.puddle.EventState != 7).ToArray();
+        if (matches.Length != 1)
+            return null;
+        var spot = matches[0].puddle.Position;
+        var exas = Module.FindComponent<P4CrystallizeTimeTidalLight>();
+        if (exas != null)
+            foreach (var aoe in exas.ActiveAOEs(slot, actor))
+                if (aoe.Check(spot))
+                    return null;
+        return spot;
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!Service.Config.Get<FRUConfig>().NaurP3P5 || _ct == null || _ct.Cleansed[slot])
+            return;
+        var where = _ct.PlayerMechanics[slot] switch
+        {
+            P4CrystallizeTime.Mechanic.FangEruption => "WEST (D)",
+            P4CrystallizeTime.Mechanic.FangDarkness => "EAST (B)",
+            P4CrystallizeTime.Mechanic.FangBlizzard => "SOUTHWEST (4)",
+            P4CrystallizeTime.Mechanic.FangWater => "SOUTHEAST (3)",
+            _ => null
+        };
+        if (where != null && _numMaelstroms >= 6)
+            hints.Add(CleanseSpot(slot, actor) != null ? $"Cleanse BLUE in {where} puddle — follow cleared exawaves" : $"Cleanse BLUE at {where}; wait for a clear, confirmed puddle", false);
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && CleanseSpot(pcSlot, pc) is { } spot)
+            Arena.ZoneCircleOutline(spot, 0.7f, Colors.Safe);
         var count = Heads.Count;
         if (count == 0)
             return;
@@ -165,7 +102,7 @@ sealed class P4CrystallizeTimeDragonHead(BossModule module) : BossComponent(modu
             {
                 var p = _puddles[i];
                 if (p.puddle.EventState != 7)
-                    Arena.ZoneCircle(p.puddle.Position, 1f, p.soaker == pcAssignment ? Colors.SafeFromAOE : 0);
+                    Arena.ZoneCircle(p.puddle.Position, 1f, p.soaker == pcAssignment && (!Service.Config.Get<FRUConfig>().NaurP3P5 || CleanseSpot(pcSlot, pc) == p.puddle.Position) ? Colors.SafeFromAOE : 0);
             }
         }
     }
@@ -178,10 +115,18 @@ sealed class P4CrystallizeTimeDragonHead(BossModule module) : BossComponent(modu
                 Heads.Add((actor, actor.PosRot.X > Arena.Center.X ? 1 : -1));
                 break;
             case (uint)OID.DragonPuddle:
-                // TODO: this is very arbitrary
-                var mechanic = actor.PosRot.X < Arena.Center.X
-                    ? AssignPuddle(P4CrystallizeTime.Mechanic.FangEruption, P4CrystallizeTime.Mechanic.FangBlizzard)
-                    : AssignPuddle(P4CrystallizeTime.Mechanic.FangDarkness, P4CrystallizeTime.Mechanic.FangWater);
+                var mechanic = Service.Config.Get<FRUConfig>().NaurP3P5
+                    ? FRUNaurLate.CleanseLocation(actor.Position - Arena.Center) switch
+                    {
+                        0 => P4CrystallizeTime.Mechanic.FangEruption,
+                        1 => P4CrystallizeTime.Mechanic.FangDarkness,
+                        2 => P4CrystallizeTime.Mechanic.FangBlizzard,
+                        3 => P4CrystallizeTime.Mechanic.FangWater,
+                        _ => P4CrystallizeTime.Mechanic.None
+                    }
+                    : actor.PosRot.X < Arena.Center.X
+                        ? AssignPuddle(P4CrystallizeTime.Mechanic.FangEruption, P4CrystallizeTime.Mechanic.FangBlizzard)
+                        : AssignPuddle(P4CrystallizeTime.Mechanic.FangDarkness, P4CrystallizeTime.Mechanic.FangWater);
                 _puddles.Add((actor, mechanic));
                 break;
         }
@@ -560,9 +505,47 @@ sealed class P4CrystallizeTimeHints(BossModule module) : BossComponent(module)
         }
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!Service.Config.Get<FRUConfig>().NaurP3P5 || _ct == null || _hourglass == null || _ct.NorthSlowHourglass.X == 0)
+            return;
+        var mech = _ct.PlayerMechanics[slot];
+        var side = _ct.ClawSides[slot] < 0 ? "WEST" : "EAST";
+        var action = mech switch
+        {
+            P4CrystallizeTime.Mechanic.ClawBlizzard when _ct.ClawSides[slot] == 0 => "Waiting for red assignments",
+            P4CrystallizeTime.Mechanic.ClawBlizzard when P4CrystallizeTimeDragonHead.NumHeadHits(_heads?.FindHead(_ct.ClawSides[slot])) == 0 => $"RED ICE: intercept first {side} head; keep others outside your explosion",
+            P4CrystallizeTime.Mechanic.ClawAir when _ct.ClawSides[slot] == 0 => "Waiting for red assignments",
+            P4CrystallizeTime.Mechanic.ClawAir when KnockbacksResolve == default => $"RED WIND: south {side} spot; hold still for knockback",
+            P4CrystallizeTime.Mechanic.ClawAir when _hourglass.NumCasts < 4 && _ct.ClawSides[slot] == Math.Sign(_ct.NorthSlowHourglass.X) => "RED WIND: wait for second hourglasses before intercepting head",
+            P4CrystallizeTime.Mechanic.ClawAir when _heads?.FindHead(_ct.ClawSides[slot]) != null => $"RED WIND: intercept late {side} head near south marker",
+            P4CrystallizeTime.Mechanic.ClawAir => "RED WIND: return SOUTH; dodge exawaves",
+            P4CrystallizeTime.Mechanic.FangEruption when !DarknessDone => "BLUE ERUPTION: north purple hourglass; tuck in away from head pops, then share stack",
+            P4CrystallizeTime.Mechanic.FangWater or P4CrystallizeTime.Mechanic.FangDarkness or P4CrystallizeTime.Mechanic.FangBlizzard when KnockbacksResolve == default => "BLUE: south purple hourglass; share water, then take wind knockback",
+            P4CrystallizeTime.Mechanic.None => "Waiting for debuffs",
+            _ => !DarknessDone ? "Share Unholy stack; keep it away from north crystal" : "Regroup NORTH; dodge exawaves, then cleanse blue"
+        };
+        hints.Add(action, false);
+    }
+
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        var safeOffset = CalculateHint(pcSlot).offset;
+        if (pc.IsDead)
+            return;
+        var (safeOffset, hint) = CalculateHint(pcSlot);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5)
+        {
+            if (hint == Hint.None || pc.PendingKnockbacks.Count > 0)
+                return;
+            if ((hint & Hint.Knockback) != 0 && _ct != null)
+            {
+                var source = _ct.FindPlayerByAssignment(P4CrystallizeTime.Mechanic.ClawAir, _ct.NorthSlowHourglass.X > 0 ? -1 : 1);
+                if (source == null || source.IsDead)
+                    return;
+                var dest = Arena.Center + SafeOffsetDarknessStack(_ct.NorthSlowHourglass.X > 0 ? 1 : -1);
+                safeOffset = source.Position + 2f * (dest - source.Position).Normalized() - Arena.Center;
+            }
+        }
         if (safeOffset != default)
             Arena.ZoneCircleOutline(Arena.Center + safeOffset, 1f, Colors.Safe);
     }
@@ -604,7 +587,8 @@ sealed class P4CrystallizeTimeHints(BossModule module) : BossComponent(module)
             P4CrystallizeTime.Mechanic.ClawAir => clawSide != 0 ? HintClawAir(clawSide, _hourglass.NumCasts, northSlowSide) : default,
             P4CrystallizeTime.Mechanic.ClawBlizzard => clawSide != 0 ? HintClawBlizzard(clawSide, _hourglass.NumCasts, northSlowSide) : default,
             P4CrystallizeTime.Mechanic.FangEruption => HintFangEruption(northSlowSide, _hourglass.NumCasts),
-            _ => HintFangOther(_hourglass.NumCasts, northSlowSide)
+            P4CrystallizeTime.Mechanic.FangWater or P4CrystallizeTime.Mechanic.FangDarkness or P4CrystallizeTime.Mechanic.FangBlizzard => HintFangOther(_hourglass.NumCasts, northSlowSide),
+            _ => default
         };
     }
 
@@ -687,6 +671,8 @@ sealed class P4CrystallizeTimeRewind(BossModule module) : Components.GenericKnoc
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         base.AddHints(slot, actor, hints);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && !RewindDone && _ct?.Cleansed[slot] == true && CornerDirection != default)
+            hints.Add("Place rewind at the exawave source corner; tanks toward wall, party behind tanks", false);
         if (!RewindDone && _ct != null && _exalines != null && _ct.Cleansed[slot])
         {
             var players = Raid.WithoutSlot(false, true, true);
@@ -727,7 +713,7 @@ sealed class P4CrystallizeTimeRewind(BossModule module) : Components.GenericKnoc
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         base.DrawArenaForeground(pcSlot, pc);
-        if (!RewindDone && _exalines != null)
+        if (!RewindDone && !pc.IsDead && _exalines != null && (!Service.Config.Get<FRUConfig>().NaurP3P5 || (_ct?.Cleansed[pcSlot] == true && CornerDirection != default)))
         {
             var midpoint = SafeCorner();
             Arena.ZoneCircleOutline(midpoint, 1f);
@@ -750,6 +736,7 @@ sealed class P4CrystallizeTimeRewind(BossModule module) : Components.GenericKnoc
         }
     }
 
+    public WDir CornerDirection => _exalines?.StartingPositions.Count == 2 ? _exalines.StartingOffsetSum : default;
     private WPos SafeCorner() => _exalines != null ? Arena.Center + 0.5f * _exalines.StartingOffsetSum : default;
 
     private WDir AssignedPositionOffset(Actor actor, PartyRolesConfig.Assignment assignment)
@@ -765,5 +752,25 @@ sealed class P4CrystallizeTimeRewind(BossModule module) : Components.GenericKnoc
     }
 }
 
-// TODO: custom preposition ai hints
-sealed class P4CrystallizeTimeSpiritTaker(BossModule module) : SpiritTaker(module);
+sealed class P4CrystallizeTimeSpiritTaker(BossModule module) : SpiritTaker(module)
+{
+    private readonly P4CrystallizeTimeRewind? _rewind = module.FindComponent<P4CrystallizeTimeRewind>();
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && Spreads.Count > 0)
+            hints.Add("Rewind saved: SPREAD for Spirit Taker — tanks near walls, healers near mid, DPS fan far", false);
+    }
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (!Service.Config.Get<FRUConfig>().NaurP3P5 || actor.IsDead || Spreads.Count == 0 || _rewind?.RewindDone != true)
+            return;
+        if (FRUNaurLate.CTSpread(FRUNaurLate.Role(Module, slot), _rewind.CornerDirection) is { } offset)
+        {
+            var spot = Arena.Center + offset;
+            if (!Module.Enemies((uint)OID.FragmentOfFate).Any(a => spot.InCircle(a.Position, Radius + a.HitboxRadius + 0.5f)))
+                Arena.ZoneCircleOutline(spot, 0.7f, Colors.Safe);
+        }
+    }
+}

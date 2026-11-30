@@ -1,4 +1,4 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 [ConfigDisplay(Order = 0x200, Parent = typeof(DawntrailConfig))]
 public sealed class FRUConfig() : ConfigNode()
@@ -8,6 +8,21 @@ public sealed class FRUConfig() : ConfigNode()
 
     [PropertyDisplay("P1 Bound of Faith: fixed tethers (short south, long north)")]
     public bool P1FixedTethers = true;
+
+    [PropertyDisplay("NAUR P3/P4/P5 personal guidance")]
+    public bool NaurP3P5 = true;
+
+    [PropertyDisplay("NAUR P3 Darkest Dance: OT baits (otherwise MT)")]
+    public bool NaurDarkestDanceOT = true;
+
+    [PropertyDisplay("NAUR P4 Somber Dance: OT takes far bait (otherwise MT)")]
+    public bool NaurSomberDanceOT;
+
+    [PropertyDisplay("NAUR P4 Akh Morn: use 7/1 with tank invulnerability (otherwise 4/4)")]
+    public bool NaurAkhMornSolo;
+
+    [PropertyDisplay("NAUR P4 Akh Morn: OT solos first, MT after CT (otherwise MT then OT)")]
+    public bool NaurAkhMornFirstSoloOT;
 
     public override void Deserialize(System.Text.Json.JsonElement json, System.Text.Json.JsonSerializerOptions options)
     {
@@ -20,6 +35,8 @@ public sealed class FRUConfig() : ConfigNode()
             P1FixedTethers = false;
         if (!json.TryGetProperty(nameof(P4NaurDarklit), out _))
             P4NaurDarklit = false;
+        if (!json.TryGetProperty(nameof(NaurP3P5), out _))
+            NaurP3P5 = NaurP1P2 && P4NaurDarklit;
     }
 
     public override void DrawCustom(UITree tree, WorldState ws)
@@ -35,6 +52,8 @@ public sealed class FRUConfig() : ConfigNode()
     public void ApplyNaurDefaults()
     {
         NaurP1P2 = P1FixedTethers = true;
+        NaurP3P5 = NaurDarkestDanceOT = true;
+        NaurSomberDanceOT = NaurAkhMornSolo = NaurAkhMornFirstSoloOT = false;
         P1BoundOfFaithAssignment = GroupAssignmentUnique.DefaultRoles();
         P1FallOfFaithAssignment = new() { Assignments = [3, 4, 1, 6, 2, 5, 0, 7] };
         P1FallOfFaithEW = true;

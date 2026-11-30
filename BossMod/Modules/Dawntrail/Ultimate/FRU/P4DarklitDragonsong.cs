@@ -1,145 +1,10 @@
-﻿namespace BossMod.Dawntrail.Ultimate.FRU;
-
-// tethers & general assignments
-sealed class P4DarklitDragonsong(BossModule module) : BossComponent(module)
-{
-    public BitMask Stacks;
-    public BitMask TowerSoakers;
-    public BitMask AssignS;
-    public BitMask AssignE;
-    private readonly List<(Actor from, Actor to)> _tethers = [];
-
-    public override void AddGlobalHints(Actor actor, GlobalHints hints)
-    {
-        var southTower = TowerSoakers & AssignS;
-        if (southTower.Any())
-            hints.Add($"Water in {((southTower & Stacks).Any() ? "S" : "N")} tower");
-    }
-
-    public override void DrawArenaForeground(int pcSlot, Actor pc)
-    {
-        foreach (var t in _tethers)
-            Arena.AddLine(t.from.Position, t.to.Position, Colors.Safe); // TODO: min/max break distance
-    }
-
-    public override void OnStatusGain(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID == (uint)SID.SpellInWaitingDarkWater)
-        {
-            Stacks[Raid.FindSlot(actor.InstanceID)] = true;
-            if (_tethers.Count == 4 && Service.Config.Get<FRUConfig>().P4NaurDarklit)
-                InitAssignments();
-        }
-    }
-
-    public override void OnTethered(Actor source, in ActorTetherInfo tether)
-    {
-        if (tether.ID == (uint)TetherID.LightRampantChains)
-        {
-            TowerSoakers[Raid.FindSlot(source.InstanceID)] = true;
-            var target = WorldState.Actors.Find(tether.Target);
-            if (target != null)
-                _tethers.Add((source, target));
-            if (_tethers.Count == 4)
-                InitAssignments();
-        }
-    }
-
-    private void InitAssignments()
-    {
-        if (Service.Config.Get<FRUConfig>().P4NaurDarklit)
-        {
-            var roles = Enumerable.Repeat(-1, 8).ToArray();
-            foreach (var (slot, role) in GroupAssignmentUnique.DefaultRoles().Resolve(Raid))
-                if (slot is >= 0 and < 8)
-                    roles[slot] = role;
-            var positions = FRUNaur.Darklit(roles, Enumerable.Range(0, 8).Select(i => TowerSoakers[i]).ToArray(),
-                _tethers.Select(t => (Raid.FindSlot(t.from.InstanceID), Raid.FindSlot(t.to.InstanceID))).ToArray());
-            if (positions.Any(p => p < 0))
-                return;
-            for (var i = 0; i < 8; ++i)
-            {
-                AssignS[i] = positions[i] >= 2;
-                AssignE[i] = (positions[i] & 1) != 0;
-            }
-            if (Stacks.NumSetBits() == 2 && (AssignS & Stacks).NumSetBits() != 1)
-            {
-                var flex = (Stacks & ~TowerSoakers).LowestSetBit();
-                if (flex < 8)
-                    for (var i = 0; i < 8; ++i)
-                        if (!TowerSoakers[i] && AssignE[i] == AssignE[flex])
-                            AssignS.Toggle(i);
-            }
-            return;
-        }
-        Span<int> ccwOrderSlots = [-1, -1, -1, -1, -1, -1, -1, -1];
-        int[] playerPrios = [-1, -1, -1, -1, -1, -1, -1, -1];
-        foreach (var (slot, group) in Service.Config.Get<FRUConfig>().P4DarklitDragonsongAssignments.Resolve(Raid))
-        {
-            ccwOrderSlots[group] = slot;
-            playerPrios[slot] = group;
-        }
-        if (ccwOrderSlots.Contains(-1))
-            return; // assignments are not valid, bail
-
-        // find the anchor (tethered player with lowest prio), players tethered to him on both sides will take S tower
-        var anchorSlot = TowerSoakers.SetBits().MinBy(i => playerPrios[i]);
-        var anchorPlayer = Raid[anchorSlot];
-        foreach (var t in _tethers)
-        {
-            if (t.from == anchorPlayer)
-                AssignS[Raid.FindSlot(t.to.InstanceID)] = true;
-            else if (t.to == anchorPlayer)
-                AssignS[Raid.FindSlot(t.from.InstanceID)] = true;
-        }
-
-        // E/W assignments for tower soakers
-        AssignE.Set(SelectEastTowerSoaker(TowerSoakers & AssignS, playerPrios));
-        AssignE.Set(SelectEastTowerSoaker(TowerSoakers & ~AssignS, playerPrios));
-
-        // assignments for baiters in prio order
-        var numAssigned = 0;
-        foreach (var slot in ccwOrderSlots)
-        {
-            if (!TowerSoakers[slot])
-            {
-                // first and last go N, last two go E
-                AssignS[slot] = numAssigned is 1 or 2;
-                AssignE[slot] = numAssigned >= 2;
-                ++numAssigned;
-            }
-        }
-
-        // finally, if both stacks are on the same N/S side, bait needs to swap with other bait on same E/W side
-        if ((AssignS & Stacks).NumSetBits() != 1)
-        {
-            var flexStack = Stacks & ~TowerSoakers; // mask containing one set bit, corresponding to non-soaker stack - he will need to flex
-            var flexE = AssignE[flexStack.LowestSetBit()];
-            var flexMask = (AssignE ^ new BitMask(flexE ? 0u : 0xFF)) & ~TowerSoakers; // mask containing both flexers
-            if (flexStack.NumSetBits() != 1 || flexMask.NumSetBits() != 2 || (flexStack & flexMask) != flexStack)
-                ReportError("Some error with swap logic, investigate");
-            AssignS ^= flexMask;
-        }
-    }
-
-    private int SelectEastTowerSoaker(BitMask soakers, ReadOnlySpan<int> prios)
-    {
-        if (soakers.NumSetBits() != 2)
-            return -1;
-        var s1 = soakers.LowestSetBit();
-        var s2 = soakers.HighestSetBit();
-        var p1 = prios[s1];
-        var p2 = prios[s2];
-        return p1 < 4 && p2 < 4 ? (p1 < p2 ? s1 : s2) // both 'western' (one is anchor) - lower (more cw) is east
-            : p1 >= 4 && p2 >= 4 ? (p1 > p2 ? s1 : s2) // both 'eastern' (neither is anchor) - higher (more cw) is east
-            : p1 < 4 ? s2 : s1; // whoever is more eastern
-    }
-}
+namespace BossMod.Dawntrail.Ultimate.FRU;
 
 sealed class P4DarklitDragonsongBrightHunger(BossModule module) : Components.GenericTowers(module, (uint)AID.BrightHunger)
 {
     private readonly P4DarklitDragonsong? _darklit = module.FindComponent<P4DarklitDragonsong>();
     private int _numTethers;
+    private readonly HashSet<ulong> _tetherSources = [];
 
     private const float TowerOffset = 8f;
 
@@ -155,9 +20,23 @@ sealed class P4DarklitDragonsongBrightHunger(BossModule module) : Components.Gen
         hints.AddForbiddenZone(new SDHalfPlane(Arena.Center, new(_darklit.AssignE[slot] ? +1 : -1, default)), Towers[0].Activation);
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && _darklit?.AssignmentsReady == true && _darklit.TowerSoakers[slot] && Towers.Count > 0)
+            hints.Add($"Soak {(_darklit.AssignS[slot] ? "SOUTH" : "NORTH")} tower, {(_darklit.AssignE[slot] ? "east" : "west")} outer edge", false);
+    }
+
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && !actor.IsDead && _darklit?.AssignmentsReady == true && _darklit.TowerSoakers[slot] && Towers.Count > 0)
+            Arena.ZoneCircleOutline(Arena.Center + new WDir(_darklit.AssignE[slot] ? 1.5f : -1.5f, _darklit.AssignS[slot] ? 10f : -10f), 0.7f, Colors.Safe);
+    }
+
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
     {
-        if (tether.ID == (uint)TetherID.LightRampantChains && ++_numTethers == 4 && _darklit != null)
+        if (tether.ID == (uint)TetherID.LightRampantChains && _tetherSources.Add(source.InstanceID) && ++_numTethers == 4 && _darklit != null)
         {
             var allowedN = _darklit.TowerSoakers & ~_darklit.AssignS;
             var allowedS = _darklit.TowerSoakers & _darklit.AssignS;
@@ -190,6 +69,8 @@ sealed class P4DarklitDragonsongPathOfLight(BossModule module) : Components.Gene
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && _darklit?.AssignmentsReady == true && !_darklit.TowerSoakers[slot])
+            hints.Add($"Bait cone CLOSE: {(_darklit.AssignS[slot] ? "S" : "N")}{(_darklit.AssignE[slot] ? "E" : "W")}", false);
         if (CurrentBaits.Count == 0)
             return;
 
@@ -221,6 +102,16 @@ sealed class P4DarklitDragonsongPathOfLight(BossModule module) : Components.Gene
         hints.AddForbiddenZone(new SDPrecisePosition(Arena.Center + 4f * dir.ToDirection(), new(default, 1f), Arena.Bounds.MapResolution, actor.Position, 0.1f), _activation);
     }
 
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && !actor.IsDead && NumCasts == 0 && _source != null && _darklit?.AssignmentsReady == true && !_darklit.TowerSoakers[slot])
+        {
+            var dir = (_darklit.AssignE[slot] ? 1 : -1) * (_darklit.AssignS[slot] ? 60f : 120f).Degrees();
+            Arena.ZoneCircleOutline(Arena.Center + 4f * dir.ToDirection(), 0.7f, Colors.Safe);
+        }
+    }
+
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID == (uint)AID.DarklitDragonsongUsurper)
@@ -239,7 +130,24 @@ sealed class P4DarklitDragonsongPathOfLight(BossModule module) : Components.Gene
 
 sealed class P4DarklitDragonsongSpiritTaker(BossModule module) : SpiritTaker(module)
 {
-    //private readonly P4DarklitDragonsong? _darklit = module.FindComponent<P4DarklitDragonsong>();
+    private readonly P4DarklitDragonsong? _darklit = module.FindComponent<P4DarklitDragonsong>();
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && Spreads.Count > 0)
+            hints.Add("Spread for Spirit Taker — keep clear of the north crystal", false);
+    }
+
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (Service.Config.Get<FRUConfig>().NaurP3P5 && !actor.IsDead && Spreads.Count > 0 && _darklit?.AssignmentsReady == true)
+        {
+            var off = FRUNaurLate.DarklitSpread(_darklit.TowerSoakers[slot], _darklit.AssignE[slot], _darklit.AssignS[slot], actor.Role is Role.Tank or Role.Healer);
+            Arena.ZoneCircleOutline(Arena.Center + off, 0.7f, Colors.Safe);
+        }
+    }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -299,7 +207,11 @@ sealed class P4DarklitDragonsongDarkWater(BossModule module) : Components.Unifor
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         if (_resolveImminent)
+        {
             base.AddHints(slot, actor, hints);
+            if (Service.Config.Get<FRUConfig>().NaurP3P5 && _assignments?.AssignmentsReady == true)
+                hints.Add($"Stack {(_assignments.AssignS[slot] ? "SOUTH" : "NORTH")} on the safe wing side; wait for water before moving", false);
+        }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
@@ -334,6 +246,32 @@ sealed class P4DarklitDragonsongDarkWater(BossModule module) : Components.Unifor
         }
     }
 
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (!Service.Config.Get<FRUConfig>().NaurP3P5 || actor.IsDead || !_resolveImminent || _assignments?.AssignmentsReady != true || Stacks.Count == 0)
+            return;
+        var wings = Module.FindComponent<P4HallowedWings>();
+        if (wings == null)
+            return;
+        var off = 9f * (_assignments.AssignS[slot] ? 20f : 130f).Degrees().ToDirection();
+        foreach (var candidate in new[] { Arena.Center + off, Arena.Center + new WDir(-off.X, off.Z) })
+        {
+            var clear = true;
+            var known = false;
+            foreach (var aoe in wings.ActiveAOEs(slot, actor))
+            {
+                known = true;
+                clear &= !aoe.Check(candidate);
+            }
+            if (known && clear)
+            {
+                Arena.ZoneCircleOutline(candidate, 0.7f, Colors.Safe);
+                break;
+            }
+        }
+    }
+
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
         if (status.ID == (uint)SID.SpellInWaitingDarkWater)
@@ -354,6 +292,36 @@ sealed class P4SomberDance(BossModule module) : Components.GenericBaitAway(modul
     private DateTime _activation;
 
     private static readonly AOEShapeCircle _shape = new(8);
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (!_config.NaurP3P5 || _source == null || NumCasts >= 2)
+            return;
+        var role = FRUNaurLate.Role(Module, slot);
+        var farRole = _config.NaurSomberDanceOT ? 1 : 0;
+        if (role is 0 or 1)
+            hints.Add(NumCasts == 0 ? role == farRole ? "Somber Dance: go FAR after water resolves" : "Let other tank bait FAR; prepare to follow for CLOSE"
+                : role != farRole ? "Somber Dance: go CLOSE to bait second hit" : "First bait done: move OUT of boss hitbox", false);
+        else
+            hints.Add("Stay between tanks; avoid both Somber Dance hits", false);
+    }
+
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (!_config.NaurP3P5 || actor.IsDead || _source == null || NumCasts >= 2)
+            return;
+        var role = FRUNaurLate.Role(Module, slot);
+        var farRole = _config.NaurSomberDanceOT ? 1 : 0;
+        if (NumCasts == 0 && role == farRole)
+        {
+            var east = (Arena.Center + new WDir(19, 0) - _source.Position).LengthSq() > (Arena.Center + new WDir(-19, 0) - _source.Position).LengthSq();
+            Arena.ZoneCircleOutline(Arena.Center + new WDir(east ? 19 : -19, 0), 0.7f, Colors.Safe);
+        }
+        else if (NumCasts == 1 && role == 1 - farRole)
+            Arena.ZoneCircleOutline(_source.Position, 0.7f, Colors.Safe);
+    }
 
     public override void Update()
     {

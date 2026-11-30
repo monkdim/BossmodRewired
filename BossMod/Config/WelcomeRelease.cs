@@ -15,8 +15,8 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("A little guide for your NAUR adventure", "FRU now defaults to NAUR mechanic assignments. Existing setups: open FRU encounter settings and choose Apply NAUR mechanic defaults. Confirm your party role; AI-only settings stay unchanged."),
-        new("Follow your little green circle", "P1 fixed tethers and Fall of Faith gain clearer instructions. P2 adds E/W Light Rampant puddle steps, personal mirror baits, center-tower and Banish spots. Diamond Dust marks where to stand for knockback."),
-        new("Ready for practice", "NAUR Relativity priorities, static Apocalypse spreads and Darklit role quadrants are aligned. Assignment and event-sequence checks pass; FRU replay validation is still pending your first captures. Type /bmr welcome to visit again.")
+        new("Your NAUR adventure continues", "P3–P5 gain personal green circles and next-step instructions: Apocalypse stacks, Darklit towers/cones/spreads, CT cleanses and final spreads, Paradise towers and Polarizing Strikes."),
+        new("A little help with the tricky bits", "Clearer Relativity and water-swap instructions; wing-aware Paradise waiting spots; CT spread spots that respect the north crystal. P4 Akh Morn defaults to 4/4, with an explicit 7/1 option for parties using tank invulnerability."),
+        new("Ready for practice", "Confirm your party roles and apply NAUR mechanic defaults in FRU settings. AI-only preferences stay unchanged. Assignment, geometry and event tests pass; recorded FRU and in-game validation are still pending. Type /bmr welcome to visit again.")
     ];
 }
