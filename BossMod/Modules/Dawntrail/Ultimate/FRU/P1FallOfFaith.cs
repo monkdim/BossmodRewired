@@ -28,14 +28,29 @@ sealed class P1FallOfFaith(BossModule module) : Components.CastCounter(module, d
     {
         var order = _playerOrder[slot];
         if (order > 4)
-            hints.Add($"Help group {(order < 7 ? 1 : 2)}", false);
+            hints.Add($"Help {(_config.P1FallOfFaithEW ? order < 7 ? "WEST" : "EAST" : order < 7 ? "NORTH" : "SOUTH")} group", false);
         else if (order > 0)
-            hints.Add($"Order: {order}", false);
+            hints.Add($"Tether {order}: {(_config.P1FallOfFaithEW ? IsGroupEven(order) ? "EAST" : "WEST" : IsGroupEven(order) ? "SOUTH" : "NORTH")}", false);
+
+        var next = NextAssignedBaitOrder(slot);
+        if (_config.NaurP1P2 && next > 0 && _tetherTargets.Count == 4)
+        {
+            var fire = _fireTethers[next - 1];
+            hints.Add(order == next ? "Tether: hold the green circle; others bait from you"
+                : fire ? "FIRE: stack at green, away from the other group"
+                : $"LIGHTNING: {(order < 5 ? "middle" : order is 5 or 8 ? "north" : "south")} bait at green", false);
+            if (_currentBaiters.Contains(actor) && !ShouldBeBaiting(slot))
+                hints.Add("Too close: you are stealing the other group's bait!");
+            if (ShouldBeBaiting(slot) && !fire && order != next && _currentBaiters.Contains(actor))
+            {
+                var origin = _tetherTargets[NumCasts].Position;
+                if (Raid.WithoutSlot(false, true, true).Any(p => p != actor && p != _tetherTargets[NumCasts] && _shapeLightning.Check(p.Position, origin, Angle.FromDirection(actor.Position - origin))))
+                    hints.Add("Your lightning cone clips another player!");
+            }
+        }
 
         if (ActiveBaits(slot, actor, true).Any(bait => bait.shape.Check(actor.Position, bait.origin, bait.dir)))
             hints.Add("GTFO from baited aoe!");
-        // TODO: hint if actor is baiter while it's not his turn?
-        // TODO: hint if actor is clipping others?
     }
 
     public override void AddGlobalHints(Actor actor, GlobalHints hints)
@@ -93,6 +108,9 @@ sealed class P1FallOfFaith(BossModule module) : Components.CastCounter(module, d
         var id = tether.ID;
         if (id is (uint)TetherID.Fire or (uint)TetherID.Lightning)
         {
+            var targetID = tether.Target;
+            if (_tetherTargets.Count >= 4 || _tetherTargets.Any(t => t.InstanceID == targetID))
+                return;
             _fireTethers[_tetherTargets.Count] = id == (uint)TetherID.Fire;
 
             var target = WorldState.Actors.Find(tether.Target);
@@ -126,7 +144,7 @@ sealed class P1FallOfFaith(BossModule module) : Components.CastCounter(module, d
     {
         List<(int slot, int prio)> conga = [];
         foreach (var (slot, group) in _config.P1FallOfFaithAssignment.Resolve(Raid))
-            if (_playerOrder[slot] == 0)
+            if (slot is >= 0 and < 8 && _playerOrder[slot] == 0)
                 conga.Add((slot, group));
         if (conga.Count != 4)
             return; // no assignments

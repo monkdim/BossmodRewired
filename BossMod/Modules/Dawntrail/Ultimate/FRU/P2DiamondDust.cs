@@ -154,6 +154,16 @@ sealed class P2DiamondDustSafespots(BossModule module) : BossComponent(module)
     private bool? _supportsBaitCones;
     private bool? _conesAtCardinals;
     private readonly WDir[] _safeOffs = new WDir[PartyState.MaxPartySize];
+    private bool _kickDone;
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!_config.NaurP1P2 || _supportsBaitCones == null || _out == null)
+            return;
+        var bait = actor.Class.IsSupport() == _supportsBaitCones;
+        hints.Add(!_kickDone ? $"{(_out.Value ? "OUT (axe)" : "IN (scythe)")}: {(bait ? "bait cone" : "marked — prepare ice drop")} at green"
+            : bait ? "Cone bait done — move in, prepare knockback" : "Drop ice at green, then move in for knockback", false);
+    }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
@@ -198,12 +208,14 @@ sealed class P2DiamondDustSafespots(BossModule module) : BossComponent(module)
         {
             case (uint)AID.AxeKick:
                 // out done => cone baiters go in, ice baiters stay
+                _kickDone = true;
                 for (var i = 0; i < _safeOffs.Length; ++i)
                     if (_safeOffs[i] != default && Raid[i]?.Class.IsSupport() == _supportsBaitCones)
                         _safeOffs[i] = 4f * _safeOffs[i].Normalized();
                 break;
             case (uint)AID.ScytheKick:
                 // in done => cone baiters stay, ice baiters go out
+                _kickDone = true;
                 for (var i = 0; i < _safeOffs.Length; ++i)
                     if (_safeOffs[i] != default && Raid[i]?.Class.IsSupport() != _supportsBaitCones)
                         _safeOffs[i] = 8f * _safeOffs[i].Normalized();
@@ -261,7 +273,19 @@ sealed class P2HeavenlyStrike(BossModule module) : Components.GenericKnockback(m
     {
         base.DrawArenaForeground(pcSlot, pc);
         if (_safeDirs[pcSlot] != default)
-            Arena.ZoneCircleOutline(Arena.Center + 18f * _safeDirs[pcSlot], 1f, Colors.Safe);
+        {
+            var naur = Service.Config.Get<FRUConfig>().NaurP1P2;
+            Arena.ZoneCircleOutline(Arena.Center + (naur ? 6f : 18f) * _safeDirs[pcSlot], 0.7f, Colors.Safe);
+            if (naur)
+                Arena.AddLine(Arena.Center + 6f * _safeDirs[pcSlot], Arena.Center + 18f * _safeDirs[pcSlot], Colors.Safe);
+        }
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (Service.Config.Get<FRUConfig>().NaurP1P2 && _safeDirs[slot] != default)
+            hints.Add("Stand in green — take knockback along the line", false);
     }
 
     private static WDir[] BuildSafeDirs(BossModule module)

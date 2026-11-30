@@ -25,7 +25,11 @@ sealed class P4DarklitDragonsong(BossModule module) : BossComponent(module)
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
     {
         if (status.ID == (uint)SID.SpellInWaitingDarkWater)
+        {
             Stacks[Raid.FindSlot(actor.InstanceID)] = true;
+            if (_tethers.Count == 4 && Service.Config.Get<FRUConfig>().P4NaurDarklit)
+                InitAssignments();
+        }
     }
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
@@ -43,6 +47,31 @@ sealed class P4DarklitDragonsong(BossModule module) : BossComponent(module)
 
     private void InitAssignments()
     {
+        if (Service.Config.Get<FRUConfig>().P4NaurDarklit)
+        {
+            var roles = Enumerable.Repeat(-1, 8).ToArray();
+            foreach (var (slot, role) in GroupAssignmentUnique.DefaultRoles().Resolve(Raid))
+                if (slot is >= 0 and < 8)
+                    roles[slot] = role;
+            var positions = FRUNaur.Darklit(roles, Enumerable.Range(0, 8).Select(i => TowerSoakers[i]).ToArray(),
+                _tethers.Select(t => (Raid.FindSlot(t.from.InstanceID), Raid.FindSlot(t.to.InstanceID))).ToArray());
+            if (positions.Any(p => p < 0))
+                return;
+            for (var i = 0; i < 8; ++i)
+            {
+                AssignS[i] = positions[i] >= 2;
+                AssignE[i] = (positions[i] & 1) != 0;
+            }
+            if (Stacks.NumSetBits() == 2 && (AssignS & Stacks).NumSetBits() != 1)
+            {
+                var flex = (Stacks & ~TowerSoakers).LowestSetBit();
+                if (flex < 8)
+                    for (var i = 0; i < 8; ++i)
+                        if (!TowerSoakers[i] && AssignE[i] == AssignE[flex])
+                            AssignS.Toggle(i);
+            }
+            return;
+        }
         Span<int> ccwOrderSlots = [-1, -1, -1, -1, -1, -1, -1, -1];
         int[] playerPrios = [-1, -1, -1, -1, -1, -1, -1, -1];
         foreach (var (slot, group) in Service.Config.Get<FRUConfig>().P4DarklitDragonsongAssignments.Resolve(Raid))
@@ -297,7 +326,7 @@ sealed class P4DarklitDragonsongDarkWater(BossModule module) : Components.Unifor
                     // otherwise just stack tightly with our target, and avoid other
                     for (var j = 0; j < len; ++j)
                     {
-                        ref var st = ref stacks[i];
+                        ref var st = ref stacks[j];
                         hints.AddForbiddenZone(st.ForbiddenPlayers[slot] ? new SDCircle(st.Target.Position, st.Radius) : new SDInvertedCircle(st.Target.Position, 2f), st.Activation);
                     }
                 }

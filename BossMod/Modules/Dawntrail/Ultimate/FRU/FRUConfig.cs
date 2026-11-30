@@ -3,7 +3,57 @@
 [ConfigDisplay(Order = 0x200, Parent = typeof(DawntrailConfig))]
 public sealed class FRUConfig() : ConfigNode()
 {
-    // TODO: fixed tethers option
+    [PropertyDisplay("NAUR P1/P2 personal guidance", tooltip: "Confirm your party role before pulling. NAUR is the default; use the button below to reset an existing configuration.")]
+    public bool NaurP1P2 = true;
+
+    [PropertyDisplay("P1 Bound of Faith: fixed tethers (short south, long north)")]
+    public bool P1FixedTethers = true;
+
+    public override void Deserialize(System.Text.Json.JsonElement json, System.Text.Json.JsonSerializerOptions options)
+    {
+        base.Deserialize(json, options);
+        // Existing saved assignments can describe a different strategy. Do not silently combine
+        // them with the new route; the explicit preset applies the complete NAUR configuration.
+        if (!json.TryGetProperty(nameof(NaurP1P2), out _))
+            NaurP1P2 = false;
+        if (!json.TryGetProperty(nameof(P1FixedTethers), out _))
+            P1FixedTethers = false;
+        if (!json.TryGetProperty(nameof(P4NaurDarklit), out _))
+            P4NaurDarklit = false;
+    }
+
+    public override void DrawCustom(UITree tree, WorldState ws)
+    {
+        if (Dalamud.Bindings.ImGui.ImGui.Button("Apply NAUR mechanic defaults"))
+        {
+            ApplyNaurDefaults();
+            Modified.Fire();
+        }
+        Dalamud.Bindings.ImGui.ImGui.TextWrapped("NAUR: fixed tethers, RHMTTMHR west/east Fall of Faith, color-pair Diamond Dust, 4/4 + E/W Light Rampant. Confirm party role slots before pulling. Includes Y-relative Relativity, static-spread Apocalypse, role-quadrant Darklit and early-pop CT. Automatic movement is not enabled.");
+    }
+
+    public void ApplyNaurDefaults()
+    {
+        NaurP1P2 = P1FixedTethers = true;
+        P1BoundOfFaithAssignment = GroupAssignmentUnique.DefaultRoles();
+        P1FallOfFaithAssignment = new() { Assignments = [3, 4, 1, 6, 2, 5, 0, 7] };
+        P1FallOfFaithEW = true;
+        P1ExplosionsAssignment = new() { Assignments = [0, 1, 2, 4, 5, 6, 7, 3] };
+        P1ExplosionsPriorityFill = P1ExplosionsTankbusterCheese = false;
+        P2DiamondDustCardinals = new() { Assignments = [0, 1, 3, 2, 6, 5, 7, 4] };
+        P2DiamondDustSupportsCCW = true;
+        P2DiamondDustDDCCW = false;
+        P2DiamondDustKnockbacks = GroupAssignmentLightParties.DefaultLightParties();
+        P2LightRampantAssignment = new() { Assignments = [2, 3, 0, 1, 6, 7, 4, 5] };
+        P3UltimateRelativityAssignment = new() { Assignments = [2, 3, 1, 0, 2, 3, 1, 0] };
+        P3ApocalypseAssignments = GroupAssignmentUnique.DefaultRoles();
+        P3ApocalypseStaticSpreads = true;
+        P3ApocalypseUptime = false;
+        P4NaurDarklit = true;
+        P4DarklitDragonsongAssignments = new() { Assignments = [2, 3, 0, 1, 4, 5, 6, 7] };
+        P4CrystallizeTimeAssignments = new() { Assignments = [3, 2, 1, 0, 4, 5, 6, 7] };
+    }
+
     [PropertyDisplay("P1 Bound of Faith (light party tethers): group assignments & flex priority (lower number flexes)")]
     [GroupDetails(["N prio 1", "N prio 2", "N prio 3", "N prio 4", "S prio 1", "S prio 2", "S prio 3", "S prio 4"])]
     [GroupPreset("Supports N, DD S", [0, 1, 2, 3, 4, 5, 6, 7])]
@@ -12,12 +62,13 @@ public sealed class FRUConfig() : ConfigNode()
 
     [PropertyDisplay("P1 Fall of Faith (cone tethers): conga priority (two people without tethers with lower priorities join odd group)")]
     [GroupDetails(["1", "2", "3", "4", "5", "6", "7", "8"])]
+    [GroupPreset("NAUR RHMTTMHR", [3, 4, 1, 6, 2, 5, 0, 7])]
     [GroupPreset("HHTTMMRR", [2, 3, 0, 1, 4, 5, 6, 7])]
     [GroupPreset("HRMTTMRH", [3, 4, 0, 7, 2, 5, 1, 6])]
-    public GroupAssignmentUnique P1FallOfFaithAssignment = new() { Assignments = [2, 3, 0, 1, 4, 5, 6, 7] };
+    public GroupAssignmentUnique P1FallOfFaithAssignment = new() { Assignments = [3, 4, 1, 6, 2, 5, 0, 7] };
 
     [PropertyDisplay("P1 Fall of Faith (cone tethers): odd groups go W (rather than N)")]
-    public bool P1FallOfFaithEW = false;
+    public bool P1FallOfFaithEW = true;
 
     [PropertyDisplay("P1 Explosions: tower fill priority (lower number goes north)")]
     [GroupDetails(["Tank N", "Tank S", "Fixed N", "Fixed Center", "Fixed S", "Flex 1", "Flex 2", "Flex 3"])]
@@ -32,11 +83,11 @@ public sealed class FRUConfig() : ConfigNode()
 
     [PropertyDisplay("P2 Diamond Dust: cardinal assignments")]
     [GroupDetails(["Support N", "Support E", "Support S", "Support W", "DD N", "DD E", "DD S", "DD W"])]
-    [GroupPreset("Default", [0, 2, 3, 1, 7, 6, 4, 5])]
-    public GroupAssignmentUnique P2DiamondDustCardinals = new() { Assignments = [0, 2, 3, 1, 7, 6, 4, 5] };
+    [GroupPreset("NAUR color pairs", [0, 1, 3, 2, 6, 5, 7, 4])]
+    public GroupAssignmentUnique P2DiamondDustCardinals = new() { Assignments = [0, 1, 3, 2, 6, 5, 7, 4] };
 
     [PropertyDisplay("P2 Diamond Dust: supports go to CCW intercardinal")]
-    public bool P2DiamondDustSupportsCCW;
+    public bool P2DiamondDustSupportsCCW = true;
 
     [PropertyDisplay("P2 Diamond Dust: DD go to CCW intercardinal")]
     public bool P2DiamondDustDDCCW;
@@ -48,12 +99,13 @@ public sealed class FRUConfig() : ConfigNode()
     [PropertyDisplay("P2 Light Rampant: conga spots (lower numbers to the west, assume CW rotation)")]
     [GroupDetails(["N1", "N2", "N3", "N4", "S1", "S2", "S3", "S4"])]
     [GroupPreset("HHTT/RRMM", [2, 3, 0, 1, 6, 7, 4, 5])]
-    public GroupAssignmentUnique P2LightRampantAssignment = GroupAssignmentUnique.DefaultRoles();
+    public GroupAssignmentUnique P2LightRampantAssignment = new() { Assignments = [2, 3, 0, 1, 6, 7, 4, 5] };
 
     [PropertyDisplay("P3 Ultimate Relativity: spot assignments (lower number goes NW/SW)")]
     [GroupDetails(["1", "2", "3", "4"])]
+    [GroupPreset("NAUR role quadrants / G1 adjusts", [2, 3, 1, 0, 2, 3, 1, 0])]
     [GroupPreset("HTTH/RMMR", [1, 2, 0, 3, 1, 2, 0, 3])]
-    public GroupAssignmentDDSupportPairs P3UltimateRelativityAssignment = GroupAssignmentDDSupportPairs.DefaultMeleeTogether();
+    public GroupAssignmentDDSupportPairs P3UltimateRelativityAssignment = new() { Assignments = [2, 3, 1, 0, 2, 3, 1, 0] };
 
     [PropertyDisplay("P3 Apocalypse: assignments (G1 CCW from N, G2 CW from NE, in case of conflict 'lower' number flexes)")]
     [GroupDetails(["G1 prio1", "G1 prio2", "G1 prio3", "G1 prio4", "G2 prio1", "G2 prio2", "G2 prio3", "G2 prio4"])]
@@ -65,9 +117,9 @@ public sealed class FRUConfig() : ConfigNode()
     public bool P3ApocalypseUptime;
 
     [PropertyDisplay("P3 Apocalypse: ignore swaps and use initial static positions for spreads")]
-    public bool P3ApocalypseStaticSpreads;
+    public bool P3ApocalypseStaticSpreads = true;
 
-    [PropertyDisplay("P4 Darklit Dragonsong: assignments (lower prio stays more clockwise, lowest prio support takes N tower)")]
+    [PropertyDisplay("P4 Darklit Dragonsong: custom assignments (only used when NAUR role quadrants is off)")]
     [GroupDetails(["Support prio1", "Support prio2", "Support prio3", "Support prio4", "DD prio1", "DD prio2", "DD prio3", "DD prio4"])]
     [GroupPreset("Default (healer N)", [2, 3, 0, 1, 4, 5, 6, 7])]
     public GroupAssignmentUnique P4DarklitDragonsongAssignments = new() { Assignments = [2, 3, 0, 1, 4, 5, 6, 7] };
@@ -76,6 +128,9 @@ public sealed class FRUConfig() : ConfigNode()
     [GroupDetails(["Prio 1", "Prio 2", "Prio 3", "Prio 4", "Prio 5", "Prio 6", "Prio 7", "Prio 8"])]
     [GroupPreset("Default HTMR", [3, 2, 1, 0, 4, 5, 6, 7])]
     public GroupAssignmentUnique P4CrystallizeTimeAssignments = new() { Assignments = [3, 2, 1, 0, 4, 5, 6, 7] };
+
+    [PropertyDisplay("P4 Darklit Dragonsong: NAUR role quadrants, healer NW") ]
+    public bool P4NaurDarklit = true;
 
     // ai-only settings
     [SectionStart("AI-only settings")]

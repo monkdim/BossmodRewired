@@ -15,8 +15,8 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("A little more help on your adventures", "Lindwurm's Curtain Call cone now tells you to enter or avoid it based on Rotting Flesh. Amon's radar loads with the default module setting."),
-        new("Eyes up, little adventurer", "Angra's marked circles follow their players at the corrected size, with brand and Doom reminders. Phlegethon and Thunder God gain mechanic callouts. Progenitor gains initial raidwide warnings in its work-in-progress module."),
-        new("Timely little reminders", "Fight timers now follow cast starts, sync windows, timeline jumps, combat starts, wipe resets, map effects and director updates. Type /bmr welcome to visit again.")
+        new("A little guide for your NAUR adventure", "FRU now defaults to NAUR mechanic assignments. Existing setups: open FRU encounter settings and choose Apply NAUR mechanic defaults. Confirm your party role; AI-only settings stay unchanged."),
+        new("Follow your little green circle", "P1 fixed tethers and Fall of Faith gain clearer instructions. P2 adds E/W Light Rampant puddle steps, personal mirror baits, center-tower and Banish spots. Diamond Dust marks where to stand for knockback."),
+        new("Ready for practice", "NAUR Relativity priorities, static Apocalypse spreads and Darklit role quadrants are aligned. Assignment and event-sequence checks pass; FRU replay validation is still pending your first captures. Type /bmr welcome to visit again.")
     ];
 }

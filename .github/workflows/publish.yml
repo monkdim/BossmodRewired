@@ -57,6 +57,9 @@ jobs:
       - name: Check welcome version handling
         run: dotnet run --project Tests/Welcome/Welcome.csproj -c Release
 
+      - name: Check FRU NAUR assignments and personal guidance
+        run: dotnet run --project Tests/FRU/FRU.csproj -c Release
+
       - name: Check Banana Codex guidance
         run: dotnet run --project Tests/BananaCodex/BananaCodex.csproj -c Release
 

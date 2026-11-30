@@ -220,9 +220,32 @@ sealed class P2LightRampantBanish(BossModule module) : P2Banish(module)
         }
     }
 
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (_config.NaurP1P2)
+            hints.Add(_tower?.Towers.Count > 0
+                ? _tower.Towers[0].ForbiddenSoakers[slot] ? "Three Lightsteeped: stay OUT of center tower" : "Soak CENTER tower, then prepare Banish"
+                : Stacks.Count > 0 ? "Banish: PARTNERS at green" : "Banish: SPREAD at green", false);
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        base.DrawArenaForeground(pcSlot, pc);
+        if (!_config.NaurP1P2 || pc.IsDead)
+            return;
+        var role = Service.Config.Get<PartyRolesConfig>()[Raid.Members[pcSlot].ContentId];
+        if (role == PartyRolesConfig.Assignment.Unassigned)
+            return;
+        var dest = _tower?.Towers.Count > 0 && !_tower.Towers[0].ForbiddenSoakers[pcSlot]
+            ? Arena.Center : PrepositionLocation(role);
+        if (dest is { } spot && !Module.Enemies((uint)OID.SinboundHolyVoidzone).Any(p => p.EventState != 7 && spot.InCircle(p.Position, 6.2f)))
+            Arena.ZoneCircleOutline(spot, 0.7f, Colors.Safe);
+    }
+
     private WPos? PrepositionLocation(PartyRolesConfig.Assignment assignment)
     {
-        var clockspot = _config.P2Banish2SpreadSpots[assignment];
+        var clockspot = _config.NaurP1P2 && assignment != PartyRolesConfig.Assignment.Unassigned ? new int[] { 0, 2, 6, 4, 5, 3, 7, 1 }[(int)assignment] : _config.P2Banish2SpreadSpots[assignment];
         if (clockspot < 0)
             return null; // no assignment
 
@@ -230,8 +253,8 @@ sealed class P2LightRampantBanish(BossModule module) : P2Banish(module)
         if (Stacks.Count > 0 && Stacks[0].Activation > WorldState.FutureTime(1d))
         {
             var isSupport = assignment is PartyRolesConfig.Assignment.MT or PartyRolesConfig.Assignment.OT or PartyRolesConfig.Assignment.H1 or PartyRolesConfig.Assignment.H2;
-            if (_config.P2Banish2SupportsMoveToStack == isSupport)
-                assignedDirection += (_config.P2Banish2MoveCCWToStack ? 45f : -45f).Degrees();
+            if ((_config.NaurP1P2 || _config.P2Banish2SupportsMoveToStack) == isSupport)
+                assignedDirection += (_config.NaurP1P2 || _config.P2Banish2MoveCCWToStack ? 45f : -45f).Degrees();
             return Arena.Center + 10f * assignedDirection.ToDirection();
         }
         else if (Spreads.Count > 0 && Spreads[0].Activation > WorldState.FutureTime(1d))
@@ -264,6 +287,9 @@ sealed class P2LightRampantAITowers(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP1P2)
+            return;
+
         if (_puddles == null || _towers == null)
             return;
 
@@ -324,6 +350,9 @@ sealed class P2LightRampantAIStackPrepos(BossModule module) : BossComponent(modu
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP1P2)
+            return;
+
         var isPuddleBaiter = _puddles?.IsBaitTarget(actor) ?? false;
         var northCamp = isPuddleBaiter ? actor.PosRot.X < Arena.Center.X : actor.PosRot.Z < Arena.Center.Z; // this assumes CW movement for baiter
         var dest = Arena.Center + new WDir(default, northCamp ? -18f : 18f);
@@ -347,6 +376,9 @@ sealed class P2LightRampantAIStackResolve(BossModule module) : BossComponent(mod
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP1P2)
+            return;
+
         if (_stack == null || _orbs == null)
             return;
 
@@ -402,6 +434,9 @@ sealed class P2LightRampantAIOrbs(BossModule module) : BossComponent(module)
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
+        if (Service.Config.Get<FRUConfig>().NaurP1P2)
+            return;
+
         if (_orbs == null || _orbs.Casters.Count == 0)
             return;
 

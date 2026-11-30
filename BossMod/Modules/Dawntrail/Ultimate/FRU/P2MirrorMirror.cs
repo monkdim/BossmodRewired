@@ -94,12 +94,14 @@ sealed class P2MirrorMirrorHouseOfLight(BossModule module) : Components.GenericB
                 CurrentBaits.Add(new(s.Actor, p, _shape, s.Activation));
     }
 
-    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    private (WPos origin, Angle dir, DateTime activation)? BaitPosition(PartyRolesConfig.Assignment assignment, bool naur)
     {
         var group = (NumCasts == 0 ? _config.P2MirrorMirror1SpreadSpots : _config.P2MirrorMirror2SpreadSpots)[assignment];
+        if (naur && assignment != PartyRolesConfig.Assignment.Unassigned)
+            group = (NumCasts == 0 ? new int[] { 0, 1, 4, 5, 2, 3, 6, 7 } : new int[] { 1, 0, 6, 7, 2, 3, 4, 5 })[(int)assignment];
         var sources = CurrentSources;
         if (sources.Count < 2 || _blueMirror == null || group < 0)
-            return; // inactive or no valid assignments
+            return null; // inactive or no valid assignments
 
         var origin = sources[group < 4 ? 0 : 1];
         Angle dir;
@@ -129,7 +131,28 @@ sealed class P2MirrorMirrorHouseOfLight(BossModule module) : Components.GenericB
                 _ => default
             };
         }
-        hints.AddForbiddenZone(new SDInvertedCone(origin.Actor.Position, 4f, dir, 15f.Degrees()), origin.Activation);
+        return (origin.Actor.Position, dir, origin.Activation);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        if (BaitPosition(assignment, false) is { } bait)
+            hints.AddForbiddenZone(new SDInvertedCone(bait.origin, 4f, bait.dir, 15f.Degrees()), bait.activation);
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        base.DrawArenaForeground(pcSlot, pc);
+        var role = Service.Config.Get<PartyRolesConfig>()[Raid.Members[pcSlot].ContentId];
+        if (_config.NaurP1P2 && !pc.IsDead && BaitPosition(role, true) is { } bait)
+            Arena.ZoneCircleOutline(bait.origin + 3f * bait.dir.ToDirection(), 0.5f, Colors.Safe);
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (_config.NaurP1P2 && CurrentSources.Count == 2)
+            hints.Add(NumCasts == 0 ? "Bait at green: tanks/melee boss, healers/ranged blue mirror" : "Red mirror: bait at green; avoid clipping the other group", false);
     }
 
     public override void OnMapEffect(byte index, uint state)

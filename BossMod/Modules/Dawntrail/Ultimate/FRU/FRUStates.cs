@@ -329,6 +329,7 @@ sealed class FRUStates : StateMachineBuilder
             .ActivateOnEnter<P2LightRampant>()
             .ActivateOnEnter<P2LuminousHammer>()
             .ActivateOnEnter<P2BrightHunger1>()
+            .ActivateOnEnter<P2NaurLightRampant>()
             .ActivateOnEnter<P2LightRampantAITowers>()
             .SetHint(StateMachine.StateHint.DowntimeStart);
         ComponentCondition<P2LuminousHammer>(id + 0x20u, 4.8f, static comp => comp.NumCasts > 0, "Puddle bait");
@@ -352,7 +353,8 @@ sealed class FRUStates : StateMachineBuilder
         ComponentCondition<P2HolyLightBurst>(id + 0x60u, 3, static comp => comp.NumCasts > 3, "Orbs 2")
             .DeactivateOnExit<P2LightRampantAIOrbs>()
             .DeactivateOnExit<P2HolyLightBurst>()
-            .DeactivateOnExit<P2LightRampant>(); // tethers resolve right after first orbs
+            .DeactivateOnExit<P2LightRampant>() // tethers resolve right after first orbs
+            .DeactivateOnExit<P2NaurLightRampant>();
 
         ActorCastStartMulti(id + 0x70u, _module.BossP2, [AID.BanishStack, AID.BanishSpread], 1.7f, true)
             .ActivateOnEnter<P2LightRampantBanish>();

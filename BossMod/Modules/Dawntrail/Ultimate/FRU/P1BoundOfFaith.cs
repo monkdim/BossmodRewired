@@ -10,7 +10,6 @@ sealed class P1TurnOfHeavensBurnout(BossModule module) : BurntOut(module, (uint)
 sealed class P1BrightfireSmall(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BrightfireSmall, 5f);
 sealed class P1BrightfireLarge(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BrightfireLarge, 10f);
 
-// TODO: fixed tethers strat variant (tether target with clone on safe side goes S, other goes N, if any group has 5 players prio1 adjusts)
 sealed class P1BoundOfFaith(BossModule module) : Components.UniformStackSpread(module, 6f, default, 4, 4)
 {
     public WDir SafeSide;
@@ -18,6 +17,45 @@ sealed class P1BoundOfFaith(BossModule module) : Components.UniformStackSpread(m
     public readonly int[] AssignedGroups = new int[PartyState.MaxPartySize];
     private readonly FRUConfig _config = Service.Config.Get<FRUConfig>();
     private uint _safeHalo;
+    private readonly Dictionary<ulong, WPos> _tetherSources = [];
+    private bool _fireLineDone;
+    private bool _knockbackDone;
+    private bool _circlesDone;
+    private bool _fettered;
+
+    public override void Update()
+    {
+        if (_config.P1FixedTethers && Stacks.Count == 2 && AssignedGroups.All(g => g == 0))
+            InitAssignments();
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (!_config.NaurP1P2 || !Active)
+            return;
+        if (AssignedGroups[slot] == 0)
+        {
+            hints.Add("Waiting for tether assignments / safe side", false);
+            return;
+        }
+        var lane = AssignedGroups[slot] < 0 ? "NORTH" : "SOUTH";
+        var tether = IsStackTarget(actor) && _config.P1FixedTethers ? (AssignedGroups[slot] < 0 ? "Long tether: " : "Short tether: ") : "Group: ";
+        hints.Add($"{tether}{lane} — {(_circlesDone ? "join your four-player stack" : !_fireLineDone ? "wait for the fire line" : !_knockbackDone ? "green circle, take knockback" : "hold; wait for circles")}", false);
+    }
+
+    public WPos? PersonalSpot(int slot)
+    {
+        if (!Active || AssignedGroups[slot] == 0 || SafeSide.X == 0 || !_fireLineDone)
+            return null;
+        if (_fettered)
+        {
+            var stack = Stacks.FirstOrDefault(s => Raid.FindSlot(s.Target.InstanceID) is var targetSlot && targetSlot >= 0 && AssignedGroups[targetSlot] == AssignedGroups[slot]);
+            return stack.Target?.Position;
+        }
+        // Blastburn is a 15y knockback. The green preposition is where to stand, not the landing preview.
+        return Arena.Center + SafeSide * (_circlesDone ? 0 : _knockbackDone ? 18.2f : 3.2f) + AssignedLane(slot);
+    }
 
     public WDir AssignedLane(int slot) => new(0, AssignedGroups[slot] * 5.4f);
 
@@ -26,6 +64,12 @@ sealed class P1BoundOfFaith(BossModule module) : Components.UniformStackSpread(m
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         base.DrawArenaForeground(pcSlot, pc);
+        if (_config.NaurP1P2)
+        {
+            if (PersonalSpot(pcSlot) is { } spot)
+                Arena.ZoneCircleOutline(spot, 0.7f, Colors.Safe);
+            return;
+        }
         if (AssignedGroups[pcSlot] != 0 && SafeSide.X != 0)
         {
             Arena.ZoneCircleOutline(Arena.Center + SafeSide * 18.2f + AssignedLane(pcSlot), 1, Colors.Safe);
@@ -47,6 +91,9 @@ sealed class P1BoundOfFaith(BossModule module) : Components.UniformStackSpread(m
         if (tether.ID == (uint)TetherID.Fire && WorldState.Actors.Find(tether.Target) is var target && target != null)
         {
             Activation = WorldState.FutureTime(10.6d);
+            if (_tetherSources.ContainsKey(target.InstanceID))
+                return;
+            _tetherSources[target.InstanceID] = source.Position;
             AddStack(target, Activation);
             if (Stacks.Count == 2)
                 InitAssignments();
@@ -55,8 +102,20 @@ sealed class P1BoundOfFaith(BossModule module) : Components.UniformStackSpread(m
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
+        if (spell.Action.ID is (uint)AID.BrightfireSmall or (uint)AID.BrightfireLarge)
+            _circlesDone = true;
+        if (spell.Action.ID == (uint)AID.FloatingFetters)
+            _fettered = true;
         if (spell.Action.ID == (uint)AID.BoundOfFaithSinsmoke)
             Stacks.Clear();
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.TurnOfHeavensBurntStrikeFire)
+            _fireLineDone = true;
+        if (spell.Action.ID == (uint)AID.TurnOfHeavensBlastburn)
+            _knockbackDone = true;
     }
 
     private void InitAssignments()
@@ -66,8 +125,38 @@ sealed class P1BoundOfFaith(BossModule module) : Components.UniformStackSpread(m
             WDir averageOffset = default;
             foreach (var aoe in Module.Enemies(_safeHalo))
                 averageOffset += aoe.Position - Arena.Center;
+            if (_config.P1FixedTethers && Math.Abs(averageOffset.X) < 1)
+                return;
             var safeSideX = averageOffset.X > 0 ? 1 : -1;
             SafeSide = new(safeSideX, SafeSide.Z);
+        }
+
+        if (_config.P1FixedTethers)
+        {
+            Array.Clear(AssignedGroups);
+            if (SafeSide.X == 0 || _tetherSources.Count != 2)
+                return;
+            var order = Enumerable.Repeat(-1, 8).ToArray();
+            foreach (var (slot, priority) in _config.P1BoundOfFaithAssignment.Resolve(Raid))
+                if (slot is >= 0 and < 8)
+                    order[slot] = priority;
+            int north = -1, south = -1;
+            foreach (var (target, source) in _tetherSources)
+            {
+                if ((source.X - Arena.Center.X) * SafeSide.X > 1)
+                    south = Raid.FindSlot(target);
+                else if ((source.X - Arena.Center.X) * SafeSide.X < -1)
+                    north = Raid.FindSlot(target);
+            }
+            FRUNaur.FixedTethers(order, north, south).CopyTo(AssignedGroups, 0);
+            foreach (ref var stack in CollectionsMarshal.AsSpan(Stacks))
+            {
+                var targetSlot = Raid.FindSlot(stack.Target.InstanceID);
+                if (targetSlot >= 0 && AssignedGroups[targetSlot] != 0)
+                    for (var i = 0; i < 8; ++i)
+                        stack.ForbiddenPlayers[i] = AssignedGroups[i] != AssignedGroups[targetSlot];
+            }
+            return;
         }
 
         // initial assignments
