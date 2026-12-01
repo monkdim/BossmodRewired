@@ -15,8 +15,8 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Your NAUR adventure continues", "P3–P5 gain personal green circles and next-step instructions: Apocalypse stacks, Darklit towers/cones/spreads, CT cleanses and final spreads, Paradise towers and Polarizing Strikes."),
-        new("A little help with the tricky bits", "Clearer Relativity and water-swap instructions; wing-aware Paradise waiting spots; CT spread spots that respect the north crystal. P4 Akh Morn defaults to 4/4, with an explicit 7/1 option for parties using tank invulnerability."),
-        new("Ready for practice", "Confirm your party roles and apply NAUR mechanic defaults in FRU settings. AI-only preferences stay unchanged. Assignment, geometry and event tests pass; recorded FRU and in-game validation are still pending. Type /bmr welcome to visit again.")
+        new("A clearer path through Replication", "M12S Clone Relative spots now check clone cones and the full bait formation. Fire and dark instructions stay assigned through resolution, with warnings when the party's live bait order is wrong."),
+        new("Little circles, clearer cones", "Banana Codex gains separated stack spots and early facing guidance: red is your current direction, green points toward the boss when the party is clear. Cone holders stand inside the boss ring. Replay movement lines are withheld when a known hazard blocks the path."),
+        new("Ready for your next pull", "Checked against saved M12S formations and event sequences, with assignment and geometry regressions. Use Clone Relative for Rep 1 and Banana Codex for Rep 2. In-game visual validation is still pending. Your FRU NAUR updates are included too.")
     ];
 }

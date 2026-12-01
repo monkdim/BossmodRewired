@@ -77,10 +77,17 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
         if (!Module.Bounds.Contains(position - Module.Center))
             return (null, "Stay inside the arena; adjust for the boss position");
         var aoes = Module.FindComponent<Replication2ReenactmentAOEs>();
-        if (_step == Step.Replay && aoes != null)
+        if ((_step == Step.Replay || _step == Step.Netherwrath) && aoes != null)
             foreach (var aoe in aoes.ActiveAOEs(slot, actor))
-                if (aoe.Risky && aoe.Check(position))
-                    return (null, "Wait for the replay AOE to clear, then move to your next spot");
+            {
+                if (!aoe.Risky)
+                    continue;
+                var distance = Replication1Positions.Distance(actor.Position, position);
+                var segments = Math.Max(1, (int)MathF.Ceiling(distance / 0.25f));
+                for (var i = 0; i <= segments; ++i)
+                    if (aoe.Check(actor.Position + ((float)i / segments) * (position - actor.Position)))
+                        return (null, "Replay AOE blocks the direct path; go around it before moving to your spot");
+            }
         return plan;
     }
 
@@ -111,9 +118,15 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
         switch (_step)
         {
             case Step.Baits:
-                if (_jumpPosition is { } jump && !jump.InCircle(Module.Center + BananaCodexPositions.Opening(Replication2Role.Boss), 3f))
+                if (_jumpPosition is { } jump && !jump.InCircle(Module.Center + BananaCodexPositions.Opening(Replication2Role.Boss), 3f)
+                    && (role.IsCone || role.IsStack || role == Replication2Role.Boss
+                        || jump.InCircle(Module.Center + BananaCodexPositions.Opening(role), 20)))
                     return (null, "Boss jump landed off position; adjust to the live proteans");
                 var opening = Module.Center + BananaCodexPositions.Opening(role);
+                if (role == Replication2Role.None && _jumpPosition is { } source)
+                    foreach (var other in Raid.WithoutSlot())
+                        if (other != actor && !other.IsDead && Replication1Positions.Distance(other.Position, source) >= Replication1Positions.Distance(opening, source) - 0.5f)
+                            return (null, "Far defamation bait is contested: stay east while the party moves closer to the boss");
                 if (_jumpPosition is { } landed && (role.IsCone || role.IsStack))
                 {
                     // Follow a small landing displacement without changing the bait order.
@@ -139,12 +152,14 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
                 {
                     var stackSlot = Raid.FindSlot(stack.Target.InstanceID);
                     if (stackSlot >= 0 && Role(stackSlot) == stackRole)
-                        return (stack.Target.Position, stack.Target == actor ? "Hold your stack; let your group join" : "Join your marked light-party stack");
+                        return (BananaCodexPositions.Stack(role, Module.PrimaryActor.Position),
+                            role.IsCone ? "Stack at the inner green circle; prepare to face the boss"
+                                : stackRole == Replication2Role.Stack1 ? "North group: stack at the green circle; keep clear of the south stack" : "South group: stack at the green circle; keep clear of the north stack");
                 }
                 return (null, "Join your light-party stack");
             case Step.Projection:
                 return role.IsCone
-                    ? (actor.Position, "Hold your cone bait; face away from the party")
+                    ? (BananaCodexPositions.Stack(role, Module.PrimaryActor.Position), "Cone: stand inside the boss ring at the green circle; face the boss")
                     : (null, "Avoid the player cones; prepare to get behind the boss");
             case Step.Kick:
                 if (Module.PrimaryActor.CastInfo is { } kick && kick.Action.ID == (uint)AID.SnakingKick)
@@ -207,6 +222,50 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
         var (position, instruction) = Destination(slot, actor);
         if (!string.IsNullOrEmpty(instruction))
             hints.Add(instruction, position is { } p && !actor.Position.InCircle(p, 2f));
+        if ((_step == Step.Projection || _step == Step.Stacks) && Enabled && !actor.IsDead && Role(slot) is { } role && role.IsCone)
+            hints.Add(SafeFacing(actor) == null ? "No clear cone direction: separate from the party" : "Aim your red facing line along the green line", true);
+    }
+
+    // Banana Codex slide 21: cone players stand inside the boss ring and look at the boss.
+    // Keep a 30-degree exclusion angle around living players and stay near that intended facing.
+    // Never label a direction safe if a living party member occupies that cone or the same position.
+    private WDir? SafeFacing(Actor actor)
+    {
+        var towardBoss = Module.PrimaryActor.Position - actor.Position;
+        if (towardBoss.X * towardBoss.X + towardBoss.Z * towardBoss.Z < 1)
+            return null;
+        var preferred = MathF.Atan2(towardBoss.X, towardBoss.Z);
+        WDir? best = null;
+        var bestTurn = float.MaxValue;
+        var party = Raid.WithoutSlot();
+        for (var i = 0; i < 72; ++i)
+        {
+            var angle = i * (2 * MathF.PI / 72);
+            var direction = new WDir(MathF.Sin(angle), MathF.Cos(angle));
+            var clear = true;
+            for (var j = 0; j < party.Length; ++j)
+            {
+                var other = party[j];
+                if (other == actor || other.IsDead)
+                    continue;
+                var delta = other.Position - actor.Position;
+                var length = MathF.Sqrt(delta.X * delta.X + delta.Z * delta.Z);
+                if (length > 50)
+                    continue;
+                if (length < 1 || (direction.X * delta.X + direction.Z * delta.Z) / length >= MathF.Cos(MathF.PI / 6))
+                {
+                    clear = false;
+                    break;
+                }
+            }
+            var turn = MathF.Abs(MathF.Atan2(MathF.Sin(angle - preferred), MathF.Cos(angle - preferred)));
+            if (clear && turn <= MathF.PI / 6 && turn < bestTurn)
+            {
+                bestTurn = turn;
+                best = direction;
+            }
+        }
+        return best;
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
@@ -216,9 +275,13 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
             return;
 
         Arena.AddLine(pc.Position, target, Colors.Safe);
-        Arena.ZoneCircleOutline(target, 1.5f, pc.Position.InCircle(target, 2f) ? Colors.Safe : Colors.Vulnerable);
-        if (_step == Step.Projection && Role(pcSlot) is { } role && role.IsCone)
-            Arena.AddLine(pc.Position, pc.Position + 8f * pc.Rotation.ToDirection(), Colors.Vulnerable);
+        Arena.ZoneCircleOutline(target, 1f, Colors.Safe);
+        if ((_step == Step.Projection || _step == Step.Stacks) && Role(pcSlot) is { } role && role.IsCone)
+        {
+            Arena.AddLine(pc.Position, pc.Position + 8f * pc.Rotation.ToDirection(), 0xff0000ff); // red current facing
+            if (SafeFacing(pc) is { } facing)
+                Arena.AddLine(pc.Position, pc.Position + 8f * facing, Colors.Safe);
+        }
     }
 }
 
@@ -238,12 +301,21 @@ static class BananaCodexPositions
         _ => new(19, 0)
     };
 
+    // Raidplan slide 21, rotated from D-up to true north: stacks are east of the west boss;
+    // cone holders take the inner edge of each stack and face back toward the boss.
+    public static WPos Stack(Replication2Role role, WPos boss)
+    {
+        var north = role is Replication2Role.Boss or Replication2Role.Cone1 or Replication2Role.Stack1 or Replication2Role.Defam1;
+        var offset = role.IsCone ? 3.5f : 5f;
+        return boss + new WDir(offset, north ? -offset : offset);
+    }
+
     public static WPos Netherwrath(Replication2Role role, WPos boss) => role switch
     {
-        Replication2Role.Cone1 => boss + new WDir(0, -9),
-        Replication2Role.Stack1 => boss + new WDir(0, -4),
-        Replication2Role.Stack2 => boss + new WDir(0, 4),
-        Replication2Role.Cone2 => boss + new WDir(0, 9),
+        Replication2Role.Cone1 => boss + new WDir(0, -7),
+        Replication2Role.Stack1 => boss + new WDir(2, -3.5f),
+        Replication2Role.Stack2 => boss + new WDir(2, 3.5f),
+        Replication2Role.Cone2 => boss + new WDir(0, 7),
         _ => boss + new WDir(-5, 0)
     };
 }

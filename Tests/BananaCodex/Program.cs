@@ -65,20 +65,20 @@ Hit(AID.ManaBurstAOE);
 Check(Destination().Instruction.Contains("defamation"),"Wait until all three defamations resolve");
 Hit(AID.ManaBurstAOE);
 Hit(AID.ManaBurstAOE);
-Check(Destination().Position==carrier.Position,"No-tether player joins south light-party stack");
+Check(Destination().Position==new WPos(95,105),"No-tether player joins separated south assembly spot");
 carrier.Position=new(92,103);
-Check(Destination().Position==carrier.Position,"Stack destination follows actual stack target");
+Check(Destination().Position==new WPos(95,105),"Moving stack holder cannot pull assembly spot into the other stack");
 Hit(AID.HeavySlam);
-Check(Destination().Position==carrier.Position,"First stack event keeps stack guidance active");
+Check(Destination().Position==new WPos(95,105),"First stack event keeps stack guidance active");
 slam.NumCasts=2;
 Hit(AID.HeavySlam);
 Check(Destination().Instruction.Contains("Avoid the player cones"),"Both stacks resolving advances to projection");
 staging.WurmsBySlot[0]=new(){AssignedRole=Replication2Role.Cone1};
-Check(Destination().Instruction.Contains("face away"),"Projection player receives facing instruction");
+Check(Destination().Instruction.Contains("face the boss"),"Projection player receives facing instruction");
 var projection=new Replication2HemorrhagicProjection(){NumCasts=1};
 module.Components[typeof(Replication2HemorrhagicProjection)]=projection;
 Hit(AID.HemorrhagicProjection);
-Check(Destination().Instruction.Contains("face away"),"First projection keeps the second cone active");
+Check(Destination().Instruction.Contains("face the boss"),"First projection keeps the second cone active");
 Hit(AID.HemorrhagicProjection);
 module.PrimaryActor.CastInfo=new(new((uint)AID.SnakingKick),new(0));
 Check(Destination().Position==new WPos(90,92),"Kick marker uses boss cast facing");
@@ -138,12 +138,12 @@ foreach(var pull in data.RootElement.EnumerateArray())
         {
             if(aid==AID.HeavySlam)slam.NumCasts++;
             if(aid==AID.HemorrhagicProjection)projection.NumCasts++;
-            replay.OnEventCast(module.PrimaryActor,new(new((uint)aid),new(90,100)));
+            replay.OnEventCast(module.PrimaryActor,new(new((uint)aid),e.TryGetProperty("location",out var location) ? new(location[0].GetSingle(),location[1].GetSingle()) : new(90,100)));
         }
     }
     windows++;
 }
-Check(windows==34,"Replayed event order from all 34 newer Replication 2 windows");
+Check(windows==47,"Replayed event order from all 47 saved Replication 2 windows, including November 24");
 using(var data=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Fixtures/jump-landings.json"))))
 foreach(var landing in data.RootElement.EnumerateArray())
 {
@@ -152,7 +152,7 @@ foreach(var landing in data.RootElement.EnumerateArray())
     guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),point));
     var destination=Destination();
     if(!point.InCircle(boss,3))
-        Check(destination.Position==null,"Captured off-position jump vetoes fixed spot");
+        Check(destination.Position is not { } safeSpread || !safeSpread.InCircle(point,20),"Displaced jump cannot retain a spread marker overlapping the jump target");
     else
         foreach(var role in baitRoles)
             Check(!(module.Center+BananaCodexPositions.Opening(role)).InCircle(point,5),"Bait spot avoids captured west jump splash");
@@ -172,9 +172,45 @@ foreach(var cast in data.RootElement.EnumerateArray())
         Check(plan.Position is not {} point || module.Bounds.Contains(point-module.Center),"Netherwrath marker stays in arena at captured boss position");
     }
 }
-Console.WriteLine(checks+" checks passed.");
+var facingMethod=typeof(BananaCodexGuidance).GetMethod("SafeFacing",BindingFlags.NonPublic|BindingFlags.Instance)!;
+foreach(var other in module.Raid.Actors) { other.Position=module.Center; other.IsDead=false; }
+var me=module.Raid.Actors[0];
+module.PrimaryActor.Position=module.Center;
+for(var i=0;i<72;i++)
+{
+    var angle=i*MathF.PI/36;
+    me.Position=module.Center+new WDir(10*MathF.Sin(angle),10*MathF.Cos(angle));
+    foreach(var other in module.Raid.Actors.Skip(1)) other.Position=me.Position+new WDir(3*MathF.Sin(angle),3*MathF.Cos(angle));
+    var facing=(WDir?)facingMethod.Invoke(guide,[me]);
+    Check(facing.HasValue,"Separated cone player receives a safe facing");
+    var inward=module.Center-me.Position;
+    Check(facing!.Value.X*inward.X+facing.Value.Z*inward.Z>0,"Recommended cone faces boss with the party behind");
+}
+module.Raid.Actors[1].Position=me.Position;
+Check(facingMethod.Invoke(guide,[me])==null,"No green safe-facing direction when another player overlaps the cone origin");
+module.Raid.Actors[1].IsDead=true;
+Check(facingMethod.Invoke(guide,[me])!=null,"Dead player does not block safe-facing guidance");
+module.PrimaryActor.Position=new(90,100);
+Start(AID.FirefallSplashCast);
+guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),new(95.3f,100.6f)));
+staging.WurmsBySlot[0]=null;
+Check(Destination().Position==new WPos(119,100),"Displaced jump retains no-tether east defamation marker");
+staging.WurmsBySlot[0]=new(){AssignedRole=Replication2Role.Defam2};
+guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),new(86.7f,100.05f)));
+Check(Destination().Position==new WPos(103,119),"Displaced jump retains south defamation marker");
+Start(AID.FirefallSplashCast);
+Hit(AID.HeavySlam); Hit(AID.HeavySlam);
+staging.WurmsBySlot[0]=new(){AssignedRole=Replication2Role.Cone1};
+me.Position=new(93.5f,96.5f); me.Rotation=new(0);
+foreach(var other in module.Raid.Actors.Skip(1)) other.Position=new(95,95);
+module.Arena.Lines.Clear(); module.Arena.LineColors.Clear();
+guide.DrawArenaForeground(0,me);
+Check(module.Arena.LineColors.Contains(0xff0000ff),"Current cone-facing line is red");
+Check(module.Arena.Lines.Where((line,i)=>module.Arena.LineColors[i]==Colors.Safe).Any(line=>!line.Item1.InCircle(line.Item2,7)),"Recommended facing has a green direction line");
 
 
 
 
 
+
+checks += ReplicationRegression.Run(); checks += ComponentRegression.Run(); Console.WriteLine(checks+" checks passed.");
