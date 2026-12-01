@@ -15,9 +15,9 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("More memories from every pull", "Complete combat recordings now keep recorded positions and facing, debuffs, tethers, casts, actions, damage, healing and arena events. The same anonymised combat evidence is saved locally and uploaded when you enable complete recording sharing."),
-        new("Big raids fit too", "Large recordings travel in checked pieces. Missing or corrupted pieces cannot count as a completed upload. Failed transfers keep their local evidence and can be retried with Export every recording."),
-        new("Your sharing choice", "Existing summary-only choices stay in place. Enable Share complete recordings above or in settings to contribute full combat evidence. Names and account IDs are replaced; personal notes, raw packets and system logs are excluded."),
-        new("Bring older pulls along", "Re-export your original recordings to add the combat events older summaries left out. Existing TEA, M12S and FRU guidance remains included.")
+        new("Your old pulls can help too", "Saved recordings now re-export and upload automatically after this welcome and setup close. The backlog runs outside duties, one recording at a time, and skips verified uploads. No Export every recording step needed."),
+        new("Names stay out", "Character names are omitted and account IDs are replaced. Shared combat evidence includes positions, facing, debuffs, tethers, actions, damage, healing and arena events. Personal notes and raw network packets stay out."),
+        new("On by default, always your choice", "Full sharing is now the default for new installs and existing summary contributors. Previous explicit opt-outs stay off. Use the switch above or settings to turn sharing off at any time."),
+        new("Pick up where you left off", "Interrupted uploads resume without repeating recordings already verified. Failures retry in the background, and unfinished work is checked again next launch. Existing TEA, M12S and FRU guidance remains included.")
     ];
 }

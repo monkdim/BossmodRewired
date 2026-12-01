@@ -13,11 +13,22 @@ public sealed class SetupConfig : ConfigNode
     public int CompletedVersion = 0;
 
     [PropertyDisplay("Share anonymised fight data", tooltip: "Master sharing switch. Sends summaries, and complete combat evidence when the separate option below is enabled.")]
-    public bool ShareFightData = false;
+    public bool ShareFightData = true;
 
     [PropertyDisplay("Share complete anonymised combat recordings", tooltip: "Uploads the same verified combat evidence saved locally: all recorded positions and facing, debuffs, tethers, casts, actions, damage, healing and arena events. Character names and account IDs are replaced. This includes combat details even when the optional summary switches below are off.")]
-    public bool ShareFullReplayEvidence = false;
+    public bool ShareFullReplayEvidence = true;
     public bool FullReplaySharingDecided = false;
+    public int FullSharingDefaultsVersion = 0;
+    public int CompletedEvidenceBackfillVersion = 0;
+    public string CompletedEvidenceBackfillDirectory = "";
+    public string CompletedEvidenceBackfillEndpoint = "";
+
+    public void ApplySharingDefaults()
+    {
+        if (SharingDefaults.Apply(ref ShareFightData, ref ShareFullReplayEvidence, ShareDecided,
+            FullReplaySharingDecided, ref FullSharingDefaultsVersion))
+            Modified.Fire();
+    }
 
 
     [PropertyDisplay("Relay address", tooltip: "The relay that receives shared exports. Leave empty to use whatever address this build ships with, if any.")]
@@ -46,7 +57,7 @@ public sealed class SetupConfig : ConfigNode
 
 /// <summary>
 /// The walkthrough shown once, covering the settings worth having before a first pull and ending on the one
-/// question that has to be asked rather than assumed.
+/// explanation of automatic sharing and its off switch.
 ///
 /// It exists because a setting nobody navigates to is a setting nobody uses. The radar is the most useful
 /// thing here and lives behind a config tree; roles are what make the position hints work at all and are
@@ -72,8 +83,7 @@ public sealed class SetupWizard : UIWindow
 
     public override void OnClose()
     {
-        // Closing settles the walkthrough but never the question. Dismissing a window is not somebody saying
-        // yes to anything, so an unanswered question stays unanswered and the setting stays off.
+        // Closing keeps the displayed defaults or the user's current settings.
         var config = Config;
         config.CompletedVersion = SetupConfig.CurrentVersion;
         config.Modified.Fire();
@@ -123,7 +133,7 @@ public sealed class SetupWizard : UIWindow
         ImGui.Spacing();
         ImGui.TextWrapped("Reborn tells you a mechanic is coming. This also tries to tell you where you, in your role, should be standing for it, learned from recordings of fights you have actually been in.");
         ImGui.Spacing();
-        ImGui.TextWrapped("Four short steps. Two are settings worth having before your next pull, one is a thing to do later, and the last is a question about data that you get to answer rather than have assumed.");
+        ImGui.TextWrapped("Four short steps. Two are settings worth having before your next pull, one is a thing to do later, and the last explains automatic sharing and lets you turn it off.");
     }
 
     private static void RadarPage()
@@ -209,13 +219,13 @@ public sealed class SetupWizard : UIWindow
 
     private void SharingPage()
     {
-        ImGui.TextWrapped("Would you like complete combat recordings shared?");
+        ImGui.TextWrapped("Complete combat recording sharing is on by default.");
         ImGui.Spacing();
         ImGui.TextWrapped("What it is for: the plugin can only tell you where to stand for fights it has seen enough of. Pooling recordings is what makes that work for content you personally have not run twenty times, and for roles other than your own.");
         ImGui.Spacing();
         ImGui.TextWrapped("What is sent: the combat recording, including positions, facing, debuffs, tethers, casts, actions, damage, healing, and arena events. Names and account IDs are replaced. Chat, personal notes, and raw network packets are excluded. The same combat evidence is saved locally and uploaded without trimming.");
         ImGui.Spacing();
-        ImGui.TextWrapped("Either answer is a normal answer, and you can change it later in the settings under Sharing.");
+        ImGui.TextWrapped("Saved recordings will be re-exported and uploaded automatically in the background after setup. You can turn sharing off here or in settings at any time.");
 
         // Said plainly rather than hidden, because a yes that quietly does nothing is worse than a no.
         if (ExportUploader.Endpoint.Length == 0)
@@ -226,16 +236,15 @@ public sealed class SetupWizard : UIWindow
 
         ImGui.Separator();
 
-        // Deliberately identical buttons. The moment one of them is the obvious one to press, this stops being
-        // a question and becomes a default wearing the costume of one.
+        // Keep the off switch as accessible as the default.
         var size = new Vector2(200f, 0f);
-        if (ImGui.Button("Yes, share them", size))
+        if (ImGui.Button("Keep sharing on", size))
         {
             Decide(true);
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("No, keep them local", size))
+        if (ImGui.Button("Turn sharing off", size))
         {
             Decide(false);
         }

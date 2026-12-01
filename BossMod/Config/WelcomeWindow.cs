@@ -92,23 +92,21 @@ public sealed class WelcomeWindow : UIWindow
         var width = ImGui.GetContentRegionAvail().X;
         Hero(width, scale);
         var sharing = Service.Config.Get<SetupConfig>();
-        if (sharing.ShareFightData && !sharing.ShareFullReplayEvidence && !sharing.FullReplaySharingDecided)
+        ImGui.Spacing();
+        var shareComplete = sharing.ShareFightData && sharing.ShareFullReplayEvidence;
+        if (ImGui.Checkbox("Share complete recordings automatically", ref shareComplete))
         {
-            ImGui.Spacing();
-            ImGui.TextWrapped("Help us see the whole mechanic? Complete anonymous recordings include facing, debuffs, tethers, actions, damage and healing. The same combat evidence is kept locally and uploaded unchanged. Names and account IDs are replaced.");
-            if (ImGui.Button("Share complete recordings"))
-            {
-                sharing.ShareFullReplayEvidence = true;
-                sharing.FullReplaySharingDecided = true;
-                sharing.Modified.Fire();
-            }
-            ImGui.SameLine();
-            if (ImGui.Button("Keep summaries only"))
-            {
-                sharing.FullReplaySharingDecided = true;
-                sharing.Modified.Fire();
-            }
+            sharing.ShareFightData = shareComplete;
+            sharing.ShareFullReplayEvidence = shareComplete;
+            sharing.ShareDecided = sharing.FullReplaySharingDecided = true;
+            sharing.Modified.Fire();
         }
+        ImGui.TextWrapped("Character names are omitted from uploads and account IDs are replaced. Combat evidence includes positions, facing, debuffs, tethers, actions, damage and healing.");
+        ImGui.TextWrapped(shareComplete
+            ? "After you close this welcome, saved recordings will be re-exported and uploaded automatically in the background outside duties. Verified uploads are skipped. Turn this off here or in settings at any time."
+            : sharing.ShareFightData
+                ? "Complete recording uploads are off. Summary-only sharing remains enabled in settings."
+                : "Automatic sharing and historical uploads are off. Your recordings stay local.");
 
         ImGui.Dummy(new(0, 12f * scale));
         ImGui.TextColored(new Vector4(0.73f, 0.88f, 0.82f, 1), $"WHAT'S NEW  /  v{WelcomeRelease.Version}");

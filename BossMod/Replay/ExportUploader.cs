@@ -4,40 +4,13 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using System.Threading;
 
 namespace BossMod;
 
 /// <summary>
-/// Sends a finished fight somewhere, if and only if somebody has asked for that.
-///
-/// Two things have to be true before anything leaves: somebody answered yes during setup, and the build has
-/// somewhere to send to. The answer has no default and is asked outright, so a fresh install sends nothing
-/// while the question is still unanswered. The address may be shipped, because a build that asks the question
-/// and then has nowhere to put the answer is asking for nothing.
-///
-/// The address is a relay, not a final destination. Posting an export straight at storage would mean shipping
-/// that storage's credential inside the plugin, where anybody who installs it can read it back out. The relay
-/// holds the credential instead and decides what to do with what it receives. That also means a chat webhook
-/// is not a valid address here: those want their own message shape, not a fight export, and would refuse
-/// every submission.
-///
-/// Failures are quiet in the game and loud in the log. An upload that did not happen costs nothing, since the
-/// export it was made from is still sitting on disk and can be sent again; an error box during a pull costs a
-/// pull.
-///
-/// Loud means loud, though, and this used to say so without meaning it. Service.Log writes at debug level and
-/// Dalamud shows information and above, so every line here was filtered out of the log before anybody could
-/// read it. Alliance raids then stopped arriving for days without leaving a mark: the relay was refusing them,
-/// the plugin was saying so, and the saying went nowhere. Outcomes are written straight to the plugin log at a
-/// level that survives now, because the whole point of failing quietly in the game is that the failure is
-/// recoverable somewhere else.
-///
-/// It sends whatever gets exported, when it gets exported, which today means once per duty. Sending once per
-/// boss instead would need something that does not exist: the analysis reads a finished log file, and while a
-/// duty is running the recorder is still writing one. Nothing keeps a parsed replay in memory alongside it, so
-/// a per-boss send means either flushing and re-reading a partial log at every boss or maintaining a second
-/// live copy of the whole replay. That is a piece of work rather than a setting, and a switch promising it
-/// before it exists would be worse than not offering one.
+/// Serializes uploads to the configured relay. Full combat sharing defaults on, can be disabled at any
+/// time, and never sends character names. Local files remain available when a transfer fails.
 /// </summary>
 public static class ExportUploader
 {
@@ -55,6 +28,23 @@ public static class ExportUploader
     // for the same branch. A queue costs nothing here: nothing is waiting on the result.
     private static readonly object _gate = new();
     private static Task _chain = Task.CompletedTask;
+    private static readonly CancellationTokenSource Shutdown = new();
+
+    public static Task WaitForPendingAsync(CancellationToken token)
+    {
+        lock (_gate)
+            return _chain.WaitAsync(token);
+    }
+
+    public static async Task StopAsync()
+    {
+        Shutdown.Cancel();
+        Task pending;
+        lock (_gate)
+            pending = _chain;
+        try { await pending.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+    }
 
     /// <summary>
     /// The relay a build ships pointed at, used when nobody has set one by hand.
@@ -82,7 +72,7 @@ public static class ExportUploader
     }
 
     /// <summary>Whether anything would be sent at all, so the caller can skip the work of preparing it.</summary>
-    public static bool Wanted => Config.ShareFightData && Endpoint.Length > 0;
+    public static bool Wanted => !Shutdown.IsCancellationRequested && Config.ShareFightData && Endpoint.Length > 0;
 
     /// <summary>
     /// Sends one export, on a thread that is not the game's.
@@ -145,18 +135,20 @@ public static class ExportUploader
                         {
                             try
                             {
+                                if (!Wanted || !Config.ShareFullReplayEvidence)
+                                    return;
                                 using var body = new ByteArrayContent(bytes);
                                 body.Headers.ContentType = new("application/json");
-                                using var response = await _http.PostAsync(endpoint, body);
+                                using var response = await _http.PostAsync(endpoint, body, Shutdown.Token);
                                 response.EnsureSuccessStatusCode();
                                 using var receipt = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                                 if (receipt.RootElement.GetProperty("sha256").GetString() != sha)
                                     throw new InvalidDataException("Evidence receipt checksum mismatch");
                                 break;
                             }
-                            catch when (attempt < 2)
+                            catch when (attempt < 2 && Wanted && Config.ShareFullReplayEvidence)
                             {
-                                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt + 1)));
+                                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt + 1)), Shutdown.Token);
                             }
                         }
                     }
@@ -180,8 +172,10 @@ public static class ExportUploader
     {
         try
         {
+            if (!Wanted)
+                return false;
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var res = await _http.PostAsync(endpoint, content);
+            using var res = await _http.PostAsync(endpoint, content, Shutdown.Token);
             var reply = await res.Content.ReadAsStringAsync();
 
             if (res.IsSuccessStatusCode)

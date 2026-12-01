@@ -17,6 +17,26 @@ static class EvidenceTests
  static void Check(bool value,string message){++checks;if(!value)throw new Exception(message);}
  public static void Run(string[] args)
  {
+  var settings = new SetupConfig();
+  Check(settings.ShareFightData && settings.ShareFullReplayEvidence, "fresh installs default to full sharing");
+  using (var oldConfig = JsonDocument.Parse("{\"ShareFightData\":true,\"ShareDecided\":true,\"ShareFullReplayEvidence\":false,\"FullReplaySharingDecided\":false}"))
+      settings.Deserialize(oldConfig.RootElement, new JsonSerializerOptions());
+  settings.ApplySharingDefaults();
+  Check(settings.ShareFightData && settings.ShareFullReplayEvidence, "actual old config migrates to full sharing");
+  settings.ShareFightData = settings.ShareFullReplayEvidence = false;
+  settings.CompletedEvidenceBackfillVersion = 9;
+  settings.CompletedEvidenceBackfillDirectory = "saved-recordings";
+  settings.CompletedEvidenceBackfillEndpoint = "https://relay.invalid";
+  using (var saved = new MemoryStream())
+  {
+      using (var writer = new Utf8JsonWriter(saved)) settings.Serialize(writer, new JsonSerializerOptions());
+      using var data = JsonDocument.Parse(saved.ToArray());
+      var restored = new SetupConfig();
+      restored.Deserialize(data.RootElement, new JsonSerializerOptions());
+      restored.ApplySharingDefaults();
+      Check(!restored.ShareFightData && !restored.ShareFullReplayEvidence, "opt-out survives actual config save/reload");
+      Check(restored.CompletedEvidenceBackfillVersion == 9 && restored.CompletedEvidenceBackfillDirectory == "saved-recordings" && restored.CompletedEvidenceBackfillEndpoint == "https://relay.invalid", "backfill checkpoint survives actual config save/reload");
+  }
   var output=args.Length>1?Path.GetFullPath(args[1]):Path.Combine(Path.GetTempPath(),"bossmod-evidence-tests-"+Guid.NewGuid().ToString("N"));
   var replay=args.Length>0?ReplayParserLog.ReadOperations(args[0]):Synthetic();
   var artifact=ReplayEvidence.Write(replay,output,"EvidenceRegression",1327);

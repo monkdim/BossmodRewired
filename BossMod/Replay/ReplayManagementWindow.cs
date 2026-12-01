@@ -20,6 +20,8 @@ public sealed class ReplayManagementWindow : UIWindow
     private readonly EventSubscriptions _subscriptions;
     private readonly BossModuleManager _bmm;
     private readonly BulkExport _bulkExport = new();
+    private readonly AutomaticReplayBackfill _backfill = new();
+    public Func<bool> AllowAutomaticBackfill = () => false;
     private ReplayRecorder? _recorder;
 
     /// <summary>Fired with the log path once a recording is closed and the file is complete.</summary>
@@ -67,6 +69,7 @@ public sealed class ReplayManagementWindow : UIWindow
         _subscriptions.Dispose();
         _manager.Dispose();
         _bulkExport.Dispose();
+        _backfill.Dispose();
         base.Dispose(disposing);
     }
 
@@ -80,6 +83,9 @@ public sealed class ReplayManagementWindow : UIWindow
     }
 
     public override void PreOpenCheck() => _manager.Update();
+
+    public void UpdateAutomaticBackfill()
+        => _backfill.Update(_logDir, AllowAutomaticBackfill() && !IsRecording() && !_bulkExport.IsBusy);
 
     public override void Draw()
     {
@@ -131,7 +137,7 @@ public sealed class ReplayManagementWindow : UIWindow
         }
 
         ImGui.SameLine();
-        _bulkExport.DrawButton(_logDir);
+        _bulkExport.DrawButton(_backfill.IsRunning ? null : _logDir);
 
         if (_lastErrorMessage.Length > 0)
         {
@@ -141,13 +147,18 @@ public sealed class ReplayManagementWindow : UIWindow
         }
 
         _bulkExport.DrawProgress();
+        _backfill.DrawProgress();
 
         ImGui.Separator();
         _manager.Draw();
     }
 
     /// <summary>Stops a folder-wide export and does not return until it has actually stopped.</summary>
-    public Task StopExportingAsync() => _bulkExport.StopAsync();
+    public async Task StopExportingAsync()
+    {
+        await _backfill.StopAsync();
+        await _bulkExport.StopAsync();
+    }
 
     public bool IsRecording() => _recorder != null;
 

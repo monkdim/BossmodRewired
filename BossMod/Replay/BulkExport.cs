@@ -19,6 +19,7 @@ namespace BossMod;
 /// </summary>
 public sealed class BulkExport : IDisposable
 {
+    public bool IsBusy => _task != null && !_task.IsCompleted;
     private Task? _task;
     private CancellationTokenSource? _cancel;
 

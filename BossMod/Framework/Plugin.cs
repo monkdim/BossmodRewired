@@ -136,6 +136,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         Service.Config.Modified.Subscribe(() => Task.Run(() => Service.Config.SaveToFile(_dalamud.ConfigFile)));
 
+        Service.Config.Get<SetupConfig>().ApplySharingDefaults();
+
         CommandManager.AddHandler("/bmr", new CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI" });
 
         ActionDefinitions.Instance.UnlockCheck = QuestUnlocked; // ensure action definitions are initialized and set unlock check functor (we don't really store the quest progress in clientstate, for now at least)
@@ -194,6 +196,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
             _wndSetup.IsOpen = false;
         }
 
+        _wndReplay.AllowAutomaticBackfill = () => Service.ClientState.IsLoggedIn
+            && !_wndWelcome.IsOpen && !_wndSetup.IsOpen && _ws.CurrentCFCID == 0
+            && !Service.Condition[ConditionFlag.InCombat];
+
         _dalamud.UiBuilder.DisableAutomaticUiHide = true;
         _dalamud.UiBuilder.Draw += DrawUI;
         _dalamud.UiBuilder.OpenMainUi += () => OpenConfigUI();
@@ -209,6 +215,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         // export needs that thread for.
         await _wndDutyExport.StopAsync();
         await _wndReplay.StopExportingAsync();
+        await ExportUploader.StopAsync();
 
         await Service.Framework.RunOnFrameworkThread(() =>
         {
@@ -390,6 +397,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _ai.Update();
         _broadcast.Update();
         _amex.FinishActionGather();
+        _wndReplay.UpdateAutomaticBackfill();
 
         var uiHidden = Service.GameGui.GameUiHidden || Service.Condition[ConditionFlag.OccupiedInCutSceneEvent] || Service.Condition[ConditionFlag.WatchingCutscene78] || Service.Condition[ConditionFlag.WatchingCutscene];
         UpdateScreenRiskBorder(uiHidden);

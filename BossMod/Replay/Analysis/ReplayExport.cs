@@ -111,7 +111,14 @@ static class ReplayExport
     }
 
     /// <summary>Writes the export next to the others and returns a line describing where it went.</summary>
-    public static string Write(Replay replay)
+    private static readonly object WriteGate = new();
+    public static string Write(Replay replay, bool throwOnFailure = false)
+    {
+        lock (WriteGate)
+            return WriteCore(replay, throwOnFailure);
+    }
+
+    private static string WriteCore(Replay replay, bool throwOnFailure)
     {
         var export = new PositionExport();
         var learned = new LearnedPositions();
@@ -165,6 +172,8 @@ static class ReplayExport
         catch (Exception e)
         {
             Service.Logger.Error($"[ReplayExport] combat evidence export failed: {e}");
+            if (throwOnFailure)
+                throw;
             return $"Text exported, but combat evidence failed: {e.Message}";
         }
 

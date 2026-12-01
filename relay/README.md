@@ -79,7 +79,7 @@ decide what gets written.
 ## Complete combat evidence (schema 5)
 
 Deploy this relay before releasing a plugin that sends complete evidence. Summary-only sharing remains
-supported. Complete sharing is a separate choice because it includes recorded actions, damage and healing.
+supported. Full sharing defaults on for new installs and existing summary contributors; prior explicit opt-outs are preserved. It can be disabled in the welcome screen or settings.
 
 The plugin writes `CombatEvidence/<sha256>/combat.log` beside its local summaries. This is an anonymized,
 compressed BossMod replay, not a position sample collection. It preserves actor creation/destruction,
@@ -98,7 +98,10 @@ whole-file hash; the relay does not decompress and interpret the full recording.
 Storage: `data/evidence/zone-<zone>/<recording-sha256>/part-<index>-<part-sha256>.json` and `manifest.json`.
 The existing summary retains its usual path and points to this manifest. The `.uploaded` local marker is
 written only after every part, the manifest and the summary succeed. Failed transfers keep their local
-files and are eligible for retry by **Export every recording**, including otherwise-current exports.
+files. A one-time automatic backfill re-exports saved logs and awaits upload receipts one recording at a time.
+It starts after welcome/setup close, pauses between recordings in duties, and persists completion only after
+every file is acknowledged. Failures retry after five minutes, up to three attempts per launch, then resume
+next launch; verified files are skipped. **Export every recording** remains available manually.
 Changing the destination relay invalidates the previous receipt for retry purposes.
 
 Reconstruct a checked-out recording without installing the plugin:
