@@ -389,8 +389,40 @@ public sealed class ReplayParserLog : IDisposable
         }
     }
 
+    // Read the event stream without running modules or requiring a live game. Used to verify evidence exports.
+    public static Replay ReadOperations(string path)
+    {
+        using Stream raw = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Span<byte> magic = stackalloc byte[4];
+        Input input;
+        raw.ReadExactly(magic);
+        if (new FourCC(magic) == ReplayLogFormatMagic.CompressedBinary)
+            input = new BinaryInput(new BrotliStream(raw, CompressionMode.Decompress));
+        else if (new FourCC(magic) == ReplayLogFormatMagic.RawBinary)
+            input = new BinaryInput(raw);
+        else
+        {
+            raw.Position = 0;
+            input = new TextInput(raw);
+        }
+        var replay = new Replay { Path = path };
+        var time = default(DateTime);
+        using var parser = new ReplayParserLog(input, op =>
+        {
+            if (op is WorldState.OpFrameStart frame)
+                time = frame.Frame.Timestamp;
+            op.Timestamp = time;
+            replay.Ops.Add(op);
+        }, (qpf, game, start) => { replay.QPF = qpf; replay.GameVersion = game; time = start; });
+        while (parser.ParseLine()) { }
+        if (replay.Ops.Count == 0)
+            throw new InvalidDataException("Recording contains no operations");
+        return replay;
+    }
+
     private readonly Input _input;
-    private readonly ReplayBuilder _builder;
+    private readonly Action<WorldState.Operation> _addOperation;
+    private readonly Action<ulong, string, DateTime> _startReplay;
     private readonly Dictionary<FourCC, Func<WorldState.Operation?>> _dispatch;
     private int _version;
     private DateTime _tsStart;
@@ -400,9 +432,13 @@ public sealed class ReplayParserLog : IDisposable
     private double _invQPF = 1.0 / TimeSpan.TicksPerSecond;
 
     private ReplayParserLog(Input input, ReplayBuilder builder)
+        : this(input, builder.AddOp, (qpf, game, _) => builder.Start(qpf, game)) { }
+
+    private ReplayParserLog(Input input, Action<WorldState.Operation> addOperation, Action<ulong, string, DateTime> startReplay)
     {
         _input = input;
-        _builder = builder;
+        _addOperation = addOperation;
+        _startReplay = startReplay;
         _dispatch = new()
         {
             [new("VER "u8)] = ParseVersion,
@@ -518,7 +554,7 @@ public sealed class ReplayParserLog : IDisposable
 
         if (_version is > 0 and < 5 && _input is TextInput ti && _legacyPrevTS < ti.Timestamp)
         {
-            _builder.AddOp(new WorldState.OpFrameStart(new() { Timestamp = ti.Timestamp }, default, default, default));
+            _addOperation(new WorldState.OpFrameStart(new() { Timestamp = ti.Timestamp }, default, default, default));
             _legacyPrevTS = ti.Timestamp;
         }
 
@@ -530,7 +566,7 @@ public sealed class ReplayParserLog : IDisposable
         var op = parse();
         if (op != null)
         {
-            _builder.AddOp(op);
+            _addOperation(op);
         }
 
         return true;
@@ -548,7 +584,7 @@ public sealed class ReplayParserLog : IDisposable
         var gameVersion = _version >= 11 ? _input.ReadString() : "old";
         _tsStart = _input is TextInput ti ? ti.Timestamp : new(_input.ReadLong());
         _invQPF = 1.0 / qpf;
-        _builder.Start(qpf, gameVersion);
+        _startReplay(qpf, gameVersion, _tsStart);
         return null;
     }
 

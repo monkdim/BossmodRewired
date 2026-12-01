@@ -74,3 +74,42 @@ That is also why the relay does not start anything. An issue it files sits there
 access reads it and applies a label. The work an agent does on this repository begins with that label, never
 with an arriving report, because a report is text from a stranger and the alternative is letting a stranger
 decide what gets written.
+
+
+## Complete combat evidence (schema 5)
+
+Deploy this relay before releasing a plugin that sends complete evidence. Summary-only sharing remains
+supported. Complete sharing is a separate choice because it includes recorded actions, damage and healing.
+
+The plugin writes `CombatEvidence/<sha256>/combat.log` beside its local summaries. This is an anonymized,
+compressed BossMod replay, not a position sample collection. It preserves actor creation/destruction,
+movement/facing, cast starts and effects, statuses, tethers, HP/MP/shields, party slots, client combat state,
+waymarks and arena events. Actor names and typed actor/account references are replaced consistently within
+the recording. User notes, system logs, raw network packets, RSV strings, inventory and level history are
+excluded; the manifest lists excluded operation types and counts. Role assignments in the manifest are
+explicitly **at export time**, not proof of the assignments used historically.
+
+The compressed replay is split into 2 MiB pieces, each wrapped in JSON with a SHA-256 checksum. The exact
+local JSON bytes are submitted, and each successful response contains their SHA-256. The manifest is sent
+last, after all pieces are acknowledged. The relay checks each part's content hash and requires every
+content-addressed filename before committing the manifest. A consumer must also verify the reconstructed
+whole-file hash; the relay does not decompress and interpret the full recording.
+
+Storage: `data/evidence/zone-<zone>/<recording-sha256>/part-<index>-<part-sha256>.json` and `manifest.json`.
+The existing summary retains its usual path and points to this manifest. The `.uploaded` local marker is
+written only after every part, the manifest and the summary succeed. Failed transfers keep their local
+files and are eligible for retry by **Export every recording**, including otherwise-current exports.
+Changing the destination relay invalidates the previous receipt for retry purposes.
+
+Reconstruct a checked-out recording without installing the plugin:
+
+```sh
+python relay/reassemble-evidence.py /path/to/manifest.json /path/to/combat.log
+```
+
+The resulting file opens in the plugin replay viewer. Older summaries cannot recover events already
+omitted: re-export the original `.log` recordings with the new plugin. No plugin can recreate events the
+recorder never captured. Keeping the original log, canonical evidence and upload pieces uses additional
+local storage; compression and content-addressed reuse avoid duplicating an identical re-export.
+
+Tests: `node --test relay/evidence.test.mjs`, plus `Tests/ReplayEvidence` against the built plugin.

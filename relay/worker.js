@@ -61,7 +61,12 @@ export default {
       return text(400, "not an export");
     }
 
-    const name = await fileName(payload);
+    let name;
+    try {
+      name = payload.evidence?.kind ? await evidenceName(payload) : await fileName(payload);
+    } catch (e) {
+      return text(400, `invalid evidence: ${e.message}`);
+    }
 
     // Named rather than lumped together, because the two ways to get this wrong (a secret never added, and a
     // secret added under a slightly different name) look identical from the outside and are fixed differently.
@@ -72,6 +77,13 @@ export default {
     }
 
     try {
+      if (payload.evidence?.kind === "manifest") {
+        const directory = `data/${name.slice(0, name.lastIndexOf("/"))}`;
+        const listing = await api(env, `contents/${directory}?ref=${encodeURIComponent(env.GITHUB_BRANCH || "main")}`);
+        const present = new Set(Array.isArray(listing) ? listing.map(f => f.name) : []);
+        if (payload.evidence.parts.some(p => !present.has(p.file)))
+          return text(409, "evidence parts missing; upload them before the manifest");
+      }
       await toGitHub(env, name, body);
     } catch (e) {
       // The plugin is told plainly, because an export silently going nowhere is worse than one that failed
@@ -79,6 +91,8 @@ export default {
       return text(502, `could not file it: ${e.message}`);
     }
 
+    if (payload.evidence?.kind)
+      return Response.json({ path: `data/${name}`, sha256: await sha256(new TextEncoder().encode(body)) });
     return text(200, `filed as ${name}`);
   },
 };
@@ -331,4 +345,43 @@ async function alreadyThere(env, path, branch) {
 
 function text(status, message) {
   return new Response(message, { status, headers: { "content-type": "text/plain" } });
+}
+
+
+async function sha256(bytes) {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+export async function evidenceName(payload) {
+  const e = payload.evidence;
+  const hash = x => typeof x === "string" && /^[a-f0-9]{64}$/.test(x);
+  if (payload.schema !== 5 || e?.schema !== 1 || !hash(e.id) || !Number.isInteger(payload.zone) || payload.zone < 0 || payload.zone > 65535)
+    throw new Error("invalid version, zone or recording hash");
+  if (!Number.isInteger(e.count) || e.count < 1 || e.count > 512)
+    throw new Error("invalid part count");
+  const prefix = `evidence/zone-${payload.zone}/${e.id}/`;
+  if (e.kind === "part") {
+    if (!Number.isInteger(e.index) || e.index < 0 || e.index >= e.count || !hash(e.sha256) || !Number.isInteger(e.bytes) || e.bytes < 1 || e.bytes > 2 * 1024 * 1024)
+      throw new Error("invalid part metadata");
+    if (typeof payload.data !== "string" || payload.data.length > 2800000)
+      throw new Error("invalid part encoding");
+    const binary = atob(payload.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; ++i) bytes[i] = binary.charCodeAt(i);
+    if (bytes.length !== e.bytes || await sha256(bytes) !== e.sha256)
+      throw new Error("part checksum mismatch");
+    return prefix + `part-${String(e.index).padStart(5, "0")}-${e.sha256}.json`;
+  }
+  if (e.kind !== "manifest" || !Array.isArray(e.parts) || e.parts.length !== e.count || e.format !== "bossmod-brotli-replay")
+    throw new Error("invalid manifest");
+  let size = 0;
+  for (let i = 0; i < e.count; ++i) {
+    const p = e.parts[i];
+    if (p.index !== i || p.file !== `part-${String(i).padStart(5, "0")}-${p.sha256}.json` || !hash(p.sha256) || !Number.isInteger(p.bytes) || p.bytes < 1 || p.bytes > 2 * 1024 * 1024)
+      throw new Error("invalid manifest part");
+    size += p.bytes;
+  }
+  if (size !== e.bytes || !Number.isInteger(e.operations) || e.operations < 1)
+    throw new Error("invalid manifest totals");
+  return prefix + "manifest.json";
 }

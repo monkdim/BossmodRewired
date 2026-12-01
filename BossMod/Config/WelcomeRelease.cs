@@ -15,9 +15,9 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Tiny dolls, clearer jobs", "TEA P1 fixes doll assignments and adds HP, stop-attacking, and NAUR feeding instructions. Melee feed after Exhaust 1; ranged wait for Exhaust 2. Doll HP must be below 25%, with pending damage confirmed first."),
-        new("Little green circles for Living Liquid", "NAUR guidance is on by default for the first boss Protean pair: tanks and melee in first, healers and ranged in second. Personal destinations rotate with the tornado layout and hide when known hazards or teammates obstruct them. Lines point to destinations, not safe walking routes."),
-        new("Watch those splashes!", "New warnings identify overlapping doll Exhausts, double tornado cones, and Drainage tethers on the wrong player. Drainage circles follow their actual holder; separate tanks no longer get a false overlap warning."),
-        new("Ready for another pull", "Checked against 37 saved TEA pulls plus assignment, geometry, and event regressions. Later combined Proteans retain live warnings without first-set personal spots. In-game visual validation is pending. Your M12S Clone Relative/Banana Codex defaults and FRU NAUR updates remain included.")
+        new("More memories from every pull", "Complete combat recordings now keep recorded positions and facing, debuffs, tethers, casts, actions, damage, healing and arena events. The same anonymised combat evidence is saved locally and uploaded when you enable complete recording sharing."),
+        new("Big raids fit too", "Large recordings travel in checked pieces. Missing or corrupted pieces cannot count as a completed upload. Failed transfers keep their local evidence and can be retried with Export every recording."),
+        new("Your sharing choice", "Existing summary-only choices stay in place. Enable Share complete recordings above or in settings to contribute full combat evidence. Names and account IDs are replaced; personal notes, raw packets and system logs are excluded."),
+        new("Bring older pulls along", "Re-export your original recordings to add the combat events older summaries left out. Existing TEA, M12S and FRU guidance remains included.")
     ];
 }

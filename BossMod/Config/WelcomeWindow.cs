@@ -91,6 +91,25 @@ public sealed class WelcomeWindow : UIWindow
         var scale = Scale;
         var width = ImGui.GetContentRegionAvail().X;
         Hero(width, scale);
+        var sharing = Service.Config.Get<SetupConfig>();
+        if (sharing.ShareFightData && !sharing.ShareFullReplayEvidence && !sharing.FullReplaySharingDecided)
+        {
+            ImGui.Spacing();
+            ImGui.TextWrapped("Help us see the whole mechanic? Complete anonymous recordings include facing, debuffs, tethers, actions, damage and healing. The same combat evidence is kept locally and uploaded unchanged. Names and account IDs are replaced.");
+            if (ImGui.Button("Share complete recordings"))
+            {
+                sharing.ShareFullReplayEvidence = true;
+                sharing.FullReplaySharingDecided = true;
+                sharing.Modified.Fire();
+            }
+            ImGui.SameLine();
+            if (ImGui.Button("Keep summaries only"))
+            {
+                sharing.FullReplaySharingDecided = true;
+                sharing.Modified.Fire();
+            }
+        }
+
         ImGui.Dummy(new(0, 12f * scale));
         ImGui.TextColored(new Vector4(0.73f, 0.88f, 0.82f, 1), $"WHAT'S NEW  /  v{WelcomeRelease.Version}");
         ImGui.Dummy(new(0, 4f * scale));

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -107,7 +109,74 @@ public static class ExportUploader
         }
     }
 
-    private static async Task SendOne(string path, string json, string endpoint)
+    public static bool EvidenceWasUploaded(string manifestPath, string hash)
+    {
+        try
+        {
+            using var receipt = JsonDocument.Parse(File.ReadAllBytes(manifestPath + ".uploaded"));
+            return receipt.RootElement.GetProperty("sha256").GetString() == hash
+                && receipt.RootElement.GetProperty("endpoint").GetString() == Submit(Endpoint)
+                && receipt.RootElement.GetProperty("manifestSha256").GetString() == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(manifestPath)));
+        }
+        catch { return false; }
+    }
+
+    public static void SendEvidence(ReplayEvidence.Artifact evidence, string summaryName, string summary)
+    {
+        if (!Wanted || !Config.ShareFullReplayEvidence)
+            return;
+        var endpoint = Submit(Endpoint);
+        lock (_gate)
+        {
+            _chain = _chain.ContinueWith(async _ =>
+            {
+                try
+                {
+                    string? manifestSha256 = null;
+                    foreach (var path in evidence.UploadPaths)
+                    {
+                        if (!Wanted || !Config.ShareFullReplayEvidence)
+                            return;
+                        var bytes = await File.ReadAllBytesAsync(path);
+                        var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
+                        if (path == evidence.ManifestPath)
+                            manifestSha256 = sha;
+                        for (var attempt = 0; ; ++attempt)
+                        {
+                            try
+                            {
+                                using var body = new ByteArrayContent(bytes);
+                                body.Headers.ContentType = new("application/json");
+                                using var response = await _http.PostAsync(endpoint, body);
+                                response.EnsureSuccessStatusCode();
+                                using var receipt = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                                if (receipt.RootElement.GetProperty("sha256").GetString() != sha)
+                                    throw new InvalidDataException("Evidence receipt checksum mismatch");
+                                break;
+                            }
+                            catch when (attempt < 2)
+                            {
+                                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt + 1)));
+                            }
+                        }
+                    }
+                    // The summary points at a complete, acknowledged manifest, never a partially uploaded replay.
+                    if (!Wanted || !Config.ShareFullReplayEvidence)
+                        return;
+                    if (!await SendOne(summaryName, summary, endpoint))
+                        throw new IOException("Combat evidence arrived but its summary failed; retry required");
+                    await File.WriteAllTextAsync(evidence.ManifestPath + ".uploaded", JsonSerializer.Serialize(new { sha256 = evidence.Sha256, endpoint, manifestSha256 }));
+                    Service.Logger.Information($"[upload] complete combat evidence verified: {evidence.Sha256} ({evidence.Bytes} bytes, {evidence.Operations} events)");
+                }
+                catch (Exception e)
+                {
+                    Service.Logger.Error($"[upload] combat evidence incomplete; retained locally for re-export: {evidence.Sha256}: {e.Message}");
+                }
+            }, TaskScheduler.Default).Unwrap();
+        }
+    }
+
+    private static async Task<bool> SendOne(string path, string json, string endpoint)
     {
         try
         {
@@ -118,6 +187,7 @@ public static class ExportUploader
             if (res.IsSuccessStatusCode)
             {
                 Service.Logger.Information($"[upload] sent {Path.GetFileName(path)} ({json.Length} bytes): {reply}");
+                return true;
             }
             else
             {
@@ -133,6 +203,7 @@ public static class ExportUploader
             // sent again, and a raid is the worst possible moment to be told about a network error.
             Service.Logger.Error($"[upload] could not send {Path.GetFileName(path)} ({json.Length} bytes): {e.Message}");
         }
+        return false;
     }
 
     /// <summary>

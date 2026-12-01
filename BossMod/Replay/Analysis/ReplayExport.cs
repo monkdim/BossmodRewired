@@ -23,7 +23,7 @@ static class ReplayExport
     /// The number is the only thing that changed, and it changed on every row, which is exactly the case this
     /// version exists to catch: without the bump a re-export would look current and be skipped.
     /// </summary>
-    public const int FormatVersion = 8;
+    public const int FormatVersion = 9;
 
     private static string Stamp => $"Export format {FormatVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)}.";
 
@@ -91,7 +91,16 @@ static class ReplayExport
             }
 
             using var reader = new StreamReader(target);
-            return reader.ReadLine()?.StartsWith(Stamp, StringComparison.Ordinal) == true;
+            if (reader.ReadLine()?.StartsWith(Stamp, StringComparison.Ordinal) != true)
+                return false;
+            using var data = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(dir, DataFileName(logPath))));
+            var hash = data.RootElement.GetProperty("evidence").GetProperty("sha256").GetString();
+            if (hash == null || hash.Length != 64 || !hash.All(Uri.IsHexDigit))
+                return false;
+            var manifest = Path.Combine(dir, "CombatEvidence", hash, "manifest.json");
+            return File.Exists(manifest) && File.Exists(Path.Combine(dir, "CombatEvidence", hash, "combat.log"))
+                && (!ExportUploader.Wanted || !Service.Config.Get<SetupConfig>().ShareFullReplayEvidence
+                    || ExportUploader.EvidenceWasUploaded(manifest, hash));
         }
         catch (Exception)
         {
@@ -117,18 +126,23 @@ static class ReplayExport
         try
         {
             var setup = Service.Config.Get<SetupConfig>();
+            // The artifact is built once. Uploads read these exact files; they never rebuild a reduced copy.
+            var evidence = ReplayEvidence.Write(replay, Path.Combine(dir, "CombatEvidence"), export.Boss, export.Zone,
+                Service.Config.Get<PartyRolesConfig>().Assignments);
+
 
             // The copy kept here carries whatever was captured. The copy that leaves is built separately when
             // the two switches disagree, so what is shared never contains something that was meant to be
             // removed on the way out.
             var mine = export.Build(setup.CaptureContributions, setup.CaptureRotations, true);
+            var reference = System.Text.Json.JsonSerializer.Serialize(new { schema = ReplayEvidence.Schema, sha256 = evidence.Sha256, bytes = evidence.Bytes, path = evidence.RepositoryPath });
+            mine = mine.Insert(mine.LastIndexOf('}'), ",\n  \"evidence\": " + reference + "\n");
             File.WriteAllText(Path.Combine(dir, DataFileName(replay.Path)), mine);
             LearnedPositions.Merge(Path.Combine(dir, LearnedPositions.FileName), learned);
 
-            // Only the data file, only if somebody asked, and only if there is anything in it. A duty that
-            // produced no samples still writes a file locally, because "nothing happened here" is worth
-            // knowing on your own disk; sending it is just an empty file in somebody else's pile.
-            if (export.HasContent)
+            // Full evidence remains useful even when the summary does not recognize any mechanics.
+            // Summary-only sharing continues to skip empty summaries.
+            if (export.HasContent || setup.ShareFullReplayEvidence)
             {
                 // Rebuilt whenever anything captured is not also shared. The button list is excluded from the
                 // shared copy unconditionally, so a recording that captured it always needs the second build.
@@ -139,7 +153,10 @@ static class ReplayExport
                     ? export.Build(setup.CaptureContributions && setup.ShareContributions,
                                    setup.CaptureRotations && setup.ShareRotations, false)
                     : mine;
-                ExportUploader.Send(DataFileName(replay.Path), shared);
+                if (setup.ShareFullReplayEvidence)
+                    ExportUploader.SendEvidence(evidence, DataFileName(replay.Path), mine);
+                else
+                    ExportUploader.Send(DataFileName(replay.Path), shared);
             }
 
             // So the next pull uses what this export just learned, without restarting the game.
@@ -147,7 +164,8 @@ static class ReplayExport
         }
         catch (Exception e)
         {
-            Service.Log($"[ReplayExport] positions written to text but not to data: {e.Message}");
+            Service.Logger.Error($"[ReplayExport] combat evidence export failed: {e}");
+            return $"Text exported, but combat evidence failed: {e.Message}";
         }
 
         return $"Exported {summary} to {target}";

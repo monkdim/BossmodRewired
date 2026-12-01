@@ -12,22 +12,27 @@ public sealed class SetupConfig : ConfigNode
 
     public int CompletedVersion = 0;
 
-    [PropertyDisplay("Share anonymised fight data", tooltip: "Sends the position summaries your exports already produce, with handles instead of names. Asked during setup; changeable here whenever you like.")]
+    [PropertyDisplay("Share anonymised fight data", tooltip: "Master sharing switch. Sends summaries, and complete combat evidence when the separate option below is enabled.")]
     public bool ShareFightData = false;
+
+    [PropertyDisplay("Share complete anonymised combat recordings", tooltip: "Uploads the same verified combat evidence saved locally: all recorded positions and facing, debuffs, tethers, casts, actions, damage, healing and arena events. Character names and account IDs are replaced. This includes combat details even when the optional summary switches below are off.")]
+    public bool ShareFullReplayEvidence = false;
+    public bool FullReplaySharingDecided = false;
+
 
     [PropertyDisplay("Relay address", tooltip: "The relay that receives shared exports. Leave empty to use whatever address this build ships with, if any.")]
     public string ShareEndpoint = "";
 
-    [PropertyDisplay("Also record damage, healing and deaths", tooltip: "Adds what each player dealt and took, per pull, to the exports written on this machine. It is what tells you whether a pull was worth learning positions from. Off by default, and kept out of anything shared unless the setting below is also on.")]
+    [PropertyDisplay("Also record damage, healing and deaths", tooltip: "Adds what each player dealt and took, per pull, to the exports written on this machine. It is what tells you whether a pull was worth learning positions from. Controls the local summary. Full combat recordings already contain these events; complete recording sharing is controlled separately.")]
     public bool CaptureContributions = false;
 
-    [PropertyDisplay("Include those figures when sharing", tooltip: "Off by default and deliberately separate. The question asked during setup was about positions, so these numbers are removed before an export is sent unless this is turned on as well.")]
+    [PropertyDisplay("Include those figures when sharing", tooltip: "Controls damage and healing in summary-only sharing. Complete recording sharing includes these events regardless of this summary setting.")]
     public bool ShareContributions = false;
 
     [PropertyDisplay("Also record what everybody pressed", tooltip: "Adds every ability each player used, per pull, and how much of the pull they spent on weaponskills. It is what turns a position into a cost: a spot that drops two casts is a worse spot than one that drops none. Off by default, and heavier than the rest, since a busy pull is a few thousand button presses.")]
     public bool CaptureRotations = false;
 
-    [PropertyDisplay("Include the uptime summary when sharing", tooltip: "Off by default and separate again. Only the summary can ever be shared, never the button list itself: an alliance raid's positions already fill most of what the relay will carry, and the presses would not fit beside them. Those stay on this machine whatever this is set to.")]
+    [PropertyDisplay("Include the uptime summary when sharing", tooltip: "Off by default and separate again. Controls the legacy uptime summary. Complete combat recording sharing, when enabled separately above, includes recorded actions as part of the replay.")]
     public bool ShareRotations = false;
 
     /// <summary>
@@ -193,27 +198,22 @@ public sealed class SetupWizard : UIWindow
 
     private static void IdentityPage()
     {
-        ImGui.TextWrapped("Before the last question, here is what an export of a fight actually contains.");
+        ImGui.TextWrapped("Recordings contain combat events: where actors moved and faced, casts, debuffs, tethers, damage, healing, and arena changes.");
         ImGui.Spacing();
-        ImGui.TextWrapped("One row per player per mechanic, like this:");
+        ImGui.TextWrapped("Exports also include a smaller summary for browsing. Complete combat evidence keeps the event stream, so we can investigate mechanics the summary did not know to look for.");
         ImGui.Spacing();
-        ImGui.TextUnformatted("  {\"ability\": 46518, \"who\": \"H1\",");
-        ImGui.TextUnformatted("   \"t\": 14.6, \"cast\": [98.2, 104.7]}");
+        ImGui.TextWrapped("Character names and account IDs are replaced. Replay aliases stay consistent within a recording; summary handles use your private local sharing key. Personal notes, raw network packets, inventory history, and system logs are excluded.");
         ImGui.Spacing();
-        ImGui.TextWrapped("An ability, a role, a time, and where somebody stood. No character names anywhere: a player with no role assigned reads as a short handle instead, and that handle is a hash of an account number with a private key that is generated on your machine and never leaves it.");
-        ImGui.Spacing();
-        ImGui.TextWrapped("So the same person reads the same way throughout one file, which is what makes the file useful, and means nothing at all to anybody outside it.");
-        ImGui.Spacing();
-        ImGui.TextDisabled("Sharing that key with friends is what lets several people's recordings of the same pull be pooled. That is in the settings under Sharing, and is entirely optional.");
+        ImGui.TextWrapped("The next page lets you choose whether to share these combat recordings or keep them on your machine.");
     }
 
     private void SharingPage()
     {
-        ImGui.TextWrapped("Would you like those summaries shared?");
+        ImGui.TextWrapped("Would you like complete combat recordings shared?");
         ImGui.Spacing();
         ImGui.TextWrapped("What it is for: the plugin can only tell you where to stand for fights it has seen enough of. Pooling recordings is what makes that work for content you personally have not run twenty times, and for roles other than your own.");
         ImGui.Spacing();
-        ImGui.TextWrapped("What is sent: the position summaries above, after a fight ends. Not chat, not your name, not who you played with, not anything outside a duty.");
+        ImGui.TextWrapped("What is sent: the combat recording, including positions, facing, debuffs, tethers, casts, actions, damage, healing, and arena events. Names and account IDs are replaced. Chat, personal notes, and raw network packets are excluded. The same combat evidence is saved locally and uploaded without trimming.");
         ImGui.Spacing();
         ImGui.TextWrapped("Either answer is a normal answer, and you can change it later in the settings under Sharing.");
 
@@ -254,6 +254,8 @@ public sealed class SetupWizard : UIWindow
     {
         var config = Config;
         config.ShareFightData = share;
+        config.ShareFullReplayEvidence = share;
+        config.FullReplaySharingDecided = true;
         config.ShareDecided = true;
         config.Modified.Fire();
         IsOpen = false;
