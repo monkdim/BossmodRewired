@@ -73,6 +73,9 @@ jobs:
       - name: Check FRU NAUR assignments and personal guidance
         run: dotnet run --project Tests/FRU/FRU.csproj -c Release
 
+      - name: Check TEA P1 NAUR guidance against recordings
+        run: dotnet run --project Tests/TEA/TEA.csproj -c Release
+
       - name: Check Banana Codex guidance
         run: dotnet run --project Tests/BananaCodex/BananaCodex.csproj -c Release
 

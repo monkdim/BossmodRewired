@@ -19,6 +19,8 @@ public sealed class GroupAssignmentFourUnique : GroupAssignment
 
         for (var i = 0; i < (int)PartyRolesConfig.Assignment.Unassigned; ++i)
         {
+            if (Assignments[i] >= assigned.Length)
+                return false;
             if (Assignments[i] >= 0)
                 ++assigned[Assignments[i]];
         }
@@ -34,6 +36,9 @@ public sealed class GroupAssignmentFourUnique : GroupAssignment
 [ConfigDisplay(Order = 0x200, Parent = typeof(ShadowbringersConfig))]
 public sealed class TEAConfig() : ConfigNode()
 {
+    [PropertyDisplay("P1: NAUR personal guidance", tooltip: "Doll feeding order and personal spots for the first boss Protean pair. MT/OT, H1 regen/H2 shield, M1/M2, R1 physical ranged/R2 caster. Relative south is the middle tornado. Green circles are destinations, not safe routes.")]
+    public bool P1NaurGuidance = true;
+
     [PropertyDisplay("P1: Doll assignments (middle tornado = relative south)")]
     [GroupDetails(["NW", "NE", "SE", "SW", "Ignore"])]
     [GroupPreset("NA standard", [4, 4, 4, 4, 3, 2, 1, 0])]

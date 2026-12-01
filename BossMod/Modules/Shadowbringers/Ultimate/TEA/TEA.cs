@@ -4,7 +4,6 @@ sealed class P1FluidSwing(BossModule module) : Components.Cleave(module, (uint)A
 sealed class P1FluidStrike(BossModule module) : Components.Cleave(module, (uint)AID.FluidStrike, new AOEShapeCone(11.6f, 45f.Degrees()), [(uint)OID.LiquidHand]);
 sealed class P1Sluice(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Sluice, 5f);
 sealed class P1Splash(BossModule module) : Components.CastCounter(module, (uint)AID.Splash);
-sealed class P1Drainage(BossModule module) : Components.TankbusterTether(module, (uint)AID.DrainageP1, (uint)TetherID.Drainage, 6f);
 
 sealed class P2JKick(BossModule module) : Components.CastCounter(module, (uint)AID.JKick);
 sealed class P2HawkBlasterOpticalSight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HawkBlasterP2, 10f);

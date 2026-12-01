@@ -119,6 +119,7 @@ sealed class TEAStates : StateMachineBuilder
         P1HandOfPain(id + 0x10u, 0.2f, 2)
             .ActivateOnEnter<P1ProteanWaveLiquidInvisFixed>()
             .ActivateOnEnter<P1ProteanWaveLiquidInvisBaited>()
+            .ExecOnEnter<P1ProteanWaveLiquidInvisBaited>(static comp => comp.FirstSet = true)
             .ActivateOnEnter<P1Sluice>();
         ComponentCondition<P1ProteanWaveLiquidInvisFixed>(id + 0x20u, 1.9f, static comp => comp.NumCasts > 0, "Protean 1");
         ComponentCondition<P1ProteanWaveLiquidInvisFixed>(id + 0x30u, 3.0f, static comp => comp.NumCasts > 1, "Protean 2")

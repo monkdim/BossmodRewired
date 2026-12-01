@@ -21,6 +21,20 @@ abstract class P1ProteanWaveTornado : Components.GenericBaitAway
                 CurrentBaits.Add(new(tornado, target, cone));
         }
     }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (!EnableHints || actor.IsDead)
+            return;
+        var count = CurrentBaits.Count(b => b.Target == actor);
+        if (count > 1)
+            hints.Add("Baiting TWO tornadoes - let another baiter take one!");
+        else if (count == 1)
+            hints.Add("Tornado: hold your bait away from the party", false);
+        if (CurrentBaits.Count(b => b.Shape.Check(actor.Position, b.Source.Position, b.Rotation)) > 1)
+            hints.Add("Double Protean - move out of the other cone!");
+    }
 }
 
 sealed class P1ProteanWaveTornadoVisCast(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ProteanWaveTornadoVis, new AOEShapeCone(40f, 15f.Degrees()));
