@@ -1,13 +1,13 @@
 namespace BossMod
 {
-    readonly partial record struct WDir
+    public readonly partial record struct WDir
     {
         public static WDir operator /(WDir d,float n)=>new(d.X/n,d.Z/n);
         public float LengthSq()=>X*X+Z*Z;
         public WDir Normalized()=>this/MathF.Sqrt(LengthSq());
         public Angle ToAngle()=>new(MathF.Atan2(X,Z));
     }
-    readonly partial record struct Angle
+    public readonly partial record struct Angle
     {
         public static Angle operator -(Angle a)=>new(-a.Rad);
         public static Angle operator +(Angle a,Angle b)=>new(a.Rad+b.Rad);
@@ -67,15 +67,6 @@ namespace BossMod.Components
 }
 namespace BossMod.Dawntrail.Savage.M12S2Lindwurm
 {
-    partial class M12S2LindwurmConfig
-    {
-        public readonly record struct Replication1Effective(bool IsStatic=false,bool IsDN=false);
-        public Replication1Effective GetReplication1()=>new();
-        public Replication2Effective GetReplication2()=>new();
-    }
-    enum Clockspot { W }
-    class Replication2Effective { public Clockspot RelativeNorth=>Clockspot.W; }
-    static class ClockspotExtensions { extension(Clockspot c) { public Angle Angle=>new(-MathF.PI/2); } }
     class WingedScourge
     {
         public AOEInstance[] AOEs=[];

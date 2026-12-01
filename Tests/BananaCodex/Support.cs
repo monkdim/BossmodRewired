@@ -1,6 +1,6 @@
 namespace BossMod
 {
-    readonly partial record struct WDir(float X,float Z)
+    public readonly partial record struct WDir(float X,float Z)
     {
         public static WDir operator *(float a,WDir b)=>new(a*b.X,a*b.Z);
     }
@@ -11,7 +11,7 @@ namespace BossMod
         public static WDir operator -(WPos p,WPos q)=>new(p.X-q.X,p.Z-q.Z);
         public bool InCircle(WPos p,float r)=>(this-p) is var d && d.X*d.X+d.Z*d.Z<=r*r;
     }
-    readonly partial record struct Angle(float Rad) { public WDir ToDirection()=>new(MathF.Sin(Rad),MathF.Cos(Rad)); }
+    public readonly partial record struct Angle(float Rad) { public WDir ToDirection()=>new(MathF.Sin(Rad),MathF.Cos(Rad)); }
     record ActionID(uint ID);
     record ActorCastInfo(ActionID Action,Angle Rotation=default);
     record ActorCastEvent(ActionID Action, WPos TargetXZ = default);
@@ -63,16 +63,6 @@ namespace BossMod
 }
 namespace BossMod.Dawntrail.Savage.M12S2Lindwurm
 {
-    enum Replication2Strategy { DN,BananaCodex }
-    enum Replication2Role { Boss,None,Cone1,Cone2,Stack1,Stack2,Defam1,Defam2 }
-    static class RoleExtensions {
-        extension(Replication2Role r) {
-            public bool IsCone=>r is Replication2Role.Cone1 or Replication2Role.Cone2;
-            public bool IsStack=>r is Replication2Role.Stack1 or Replication2Role.Stack2;
-            public bool IsDefam=>r is Replication2Role.Defam1 or Replication2Role.Defam2;
-        }
-    }
-    partial class M12S2LindwurmConfig { public Replication2Strategy Rep2Strategy=Replication2Strategy.BananaCodex; }
     class Replication2Staging {
         public class Player { public Replication2Role? WantedRole; }
         public class Clone { public Replication2Role AssignedRole; public Actor? Target; public bool Locked; }

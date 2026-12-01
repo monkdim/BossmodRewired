@@ -40,7 +40,22 @@ public sealed class M12S2LindwurmConfig : ConfigNode
     // ============================================================
 
     [PropertyDisplay("Replication 2 strategy")]
-    public Replication2Strategy Rep2Strategy = Replication2Strategy.DN;
+    public Replication2Strategy Rep2Strategy = Replication2Strategy.BananaCodex;
+
+    // Persist the migration so a later manual strategy choice survives future loads.
+    public int ReplicationDefaultsVersion = 1;
+
+    public override void Deserialize(System.Text.Json.JsonElement json, System.Text.Json.JsonSerializerOptions options)
+    {
+        base.Deserialize(json, options);
+        if (!json.TryGetProperty(nameof(ReplicationDefaultsVersion), out _) || ReplicationDefaultsVersion < 1)
+        {
+            // Upgrade the former default pair without replacing other saved strategy combinations.
+            if (Rep1Strategy == Replication1Strategy.CloneRelative && Rep2Strategy == Replication2Strategy.DN)
+                Rep2Strategy = Replication2Strategy.BananaCodex;
+            ReplicationDefaultsVersion = 1;
+        }
+    }
 
     // ============================================================
     // Replication 3 — Idyllic Dream

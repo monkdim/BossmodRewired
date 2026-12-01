@@ -9,5 +9,6 @@
 <Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication1SecondBait.cs" />
 <Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication1Guidance.cs" />
 <Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication2ManaBurst.cs" />
+<Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/M12S2LindwurmConfig.cs" />
 </ItemGroup>
 </Project>

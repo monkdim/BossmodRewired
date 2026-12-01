@@ -213,4 +213,4 @@ Check(module.Arena.Lines.Where((line,i)=>module.Arena.LineColors[i]==Colors.Safe
 
 
 
-checks += ReplicationRegression.Run(); checks += ComponentRegression.Run(); Console.WriteLine(checks+" checks passed.");
+checks += ReplicationRegression.Run(); checks += ComponentRegression.Run(); checks += DefaultsRegression.Run(); Console.WriteLine(checks+" checks passed.");
