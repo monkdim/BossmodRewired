@@ -20,6 +20,7 @@ public sealed class AutomaticReplayBackfill : IDisposable
     private string _current = "";
     private int _done;
     private int _total;
+    private ReplayBackfillRunner.Result? _status;
     private float _progress;
     public bool IsRunning => _task != null;
 
@@ -73,6 +74,7 @@ public sealed class AutomaticReplayBackfill : IDisposable
         ++_attempts;
         _directory = logDir.FullName;
         _endpoint = ExportUploader.Endpoint;
+        _status = null;
         _cancel = new();
         var token = _cancel.Token;
         var target = ReplayAnalysis.EncounterDump.TargetDirectory();
@@ -97,7 +99,8 @@ public sealed class AutomaticReplayBackfill : IDisposable
                     return Enabled && ReplayAnalysis.ReplayExport.AlreadyCurrent(target, path);
                 },
                 (done, total, path) => { _done = done; _total = total; _current = Path.GetFileName(path); },
-                (path, error) => Service.Logger.Error($"[backfill] {Path.GetFileName(path)}: {error.Message}"), token).ConfigureAwait(false);
+                (path, error) => Service.Logger.Error($"[backfill] {Path.GetFileName(path)}: {error.Message}"), token,
+                status: result => _status = result).ConfigureAwait(false);
         }, token);
         Service.ChatGui.Print("[BMR] Saved recordings are being uploaded automatically. Character names are omitted. Turn sharing off in the welcome screen or settings to stop.");
     }
@@ -107,6 +110,8 @@ public sealed class AutomaticReplayBackfill : IDisposable
         if (_task == null)
             return;
         ImGui.TextWrapped($"Automatic recording uploads: {Math.Min(_done + 1, _total)} of {_total}. {(_ready ? _current : "Paused until outside a duty")}");
+        if (_status is { } status)
+            ImGui.TextWrapped($"{status.Uploaded} uploaded, {status.Skipped} already verified, {status.Failed} need retry, {status.Total - status.Uploaded - status.Skipped - status.Failed} pending.");
         ImGui.ProgressBar(_progress, new Vector2(-1, 10));
         if (ImGui.Button("Turn off sharing and backfill"))
         {

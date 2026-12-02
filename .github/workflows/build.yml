@@ -73,6 +73,9 @@ jobs:
       - name: Check automatic recording backfill and sharing defaults
         run: dotnet run --project Tests/ReplayBackfill/ReplayBackfill.csproj -c Release
 
+      - name: Check resumable uploads and service cooldowns
+        run: dotnet run --project Tests/Uploads/Uploads.csproj -c Release
+
       - name: Check FRU NAUR assignments and personal guidance
         run: dotnet run --project Tests/FRU/FRU.csproj -c Release
 

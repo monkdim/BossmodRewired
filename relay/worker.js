@@ -12,6 +12,9 @@
 // Deploy with `wrangler deploy`, and set the secrets named below with `wrangler secret put`. Neither belongs
 // in this file or in the repository around it.
 
+import { Buffer } from 'node:buffer';
+import { createHash } from 'node:crypto';
+
 const MAX_BYTES = 32 * 1024 * 1024;
 
 // Feedback is prose somebody typed into a text box, so it needs nothing like the room an export does.
@@ -34,6 +37,44 @@ export default {
     if (url.pathname !== "/submit") {
       return text(404, "nothing here");
     }
+
+    // Forward the stream, without parsing/copying megabytes in the entry Worker's small CPU budget.
+    // All installations share one coordinator for this repository and branch.
+    if (!env.UPLOAD_COORDINATOR)
+      return text(503, "upload coordinator unavailable", { "retry-after": "60" });
+    const id = env.UPLOAD_COORDINATOR.idFromName(`${env.GITHUB_REPO}/${env.GITHUB_BRANCH || "main"}`);
+    try { return await env.UPLOAD_COORDINATOR.get(id).fetch(request); }
+    catch { return text(503, "upload interrupted; retry safely", { "retry-after": "30" }); }
+  },
+};
+
+// A single Durable Object serializes read/modify/write commits across clients. Only an acknowledged
+// GitHub commit is success; object eviction loses no accepted data, and replaying a request is idempotent.
+export class UploadCoordinator {
+  constructor(state, env) {
+    this.env = env;
+    this.tail = Promise.resolve();
+    this.pending = 0;
+  }
+
+  async fetch(request) {
+    if (request.method !== "POST" || new URL(request.url).pathname !== "/submit")
+      return text(404, "nothing here");
+    if (Number(request.headers.get("content-length") || 0) > MAX_BYTES)
+      return text(413, "too large");
+    // Do not read queued bodies into JS memory. Bound the queue and let clients back off.
+    if (this.pending >= 4)
+      return text(503, "upload queue busy", { "retry-after": "30" });
+    ++this.pending;
+    const task = this.tail.then(() => acceptUpload(request, this.env));
+    this.tail = task.catch(() => {});
+    try { return await task; }
+    catch { return text(503, "upload interrupted; retry safely", { "retry-after": "30" }); }
+    finally { --this.pending; }
+  }
+}
+
+async function acceptUpload(request, env) {
 
     // A size check before reading, so a large body is refused rather than buffered. The header can lie, which
     // is why the real length is checked again after reading.
@@ -88,14 +129,12 @@ export default {
     } catch (e) {
       // The plugin is told plainly, because an export silently going nowhere is worse than one that failed
       // loudly: the recording still exists on disk and can be sent again.
-      return text(502, `could not file it: ${e.message}`);
+      return text(e.retryAfter ? 503 : 502, `could not file it: ${e.message}`,
+        e.retryAfter ? { "retry-after": String(e.retryAfter) } : {});
     }
 
-    if (payload.evidence?.kind)
-      return Response.json({ path: `data/${name}`, sha256: await sha256(new TextEncoder().encode(body)) });
-    return text(200, `filed as ${name}`);
-  },
-};
+    return Response.json({ path: `data/${name}`, sha256: createHash('sha256').update(body, 'utf8').digest('hex') });
+}
 
 // Somebody in the game said something is wrong, and this turns that into an issue.
 //
@@ -279,7 +318,12 @@ function bossHint(payload) {
 async function toGitHub(env, name, body) {
   const path = `data/${name}`;
   const branch = env.GITHUB_BRANCH || "main";
-  const message = (await alreadyThere(env, path, branch)) ? `export: ${name} (re-exported)` : `export: ${name}`;
+  const existing = await alreadyThere(env, path, branch);
+  const gitHash = createHash('sha1').update(`blob ${Buffer.byteLength(body)}\0`).update(body, 'utf8').digest('hex');
+  if (existing?.sha === gitHash) return; // Lost response or another uploader: no duplicate commit.
+  const message = existing ? `export: ${name} (re-exported)` : `export: ${name}`;
+  // Immutable blob creation is outside the branch-conflict retry loop.
+  const blob = await api(env, "git/blobs", { content: body, encoding: "utf-8" });
 
   for (let attempt = 0; ; ++attempt) {
     try {
@@ -287,7 +331,6 @@ async function toGitHub(env, name, body) {
       const parent = ref.object.sha;
       const commit = await api(env, `git/commits/${parent}`);
 
-      const blob = await api(env, "git/blobs", { content: body, encoding: "utf-8" });
       const tree = await api(env, "git/trees", {
         base_tree: commit.tree.sha,
         tree: [{ path, mode: "100644", type: "blob", sha: blob.sha }],
@@ -298,7 +341,7 @@ async function toGitHub(env, name, body) {
       return;
     } catch (e) {
       // A reference that moved is the ordinary case and simply means going again. Anything else is real.
-      if (!`${e.message}`.includes("github 422") || attempt >= 4) {
+      if (![409, 422].includes(e.status) || attempt >= 4) {
         throw e;
       }
 
@@ -321,7 +364,13 @@ async function api(env, route, payload, method) {
   });
 
   if (!res.ok) {
-    throw new Error(`github ${res.status} on ${route}: ${(await res.text()).slice(0, 200)}`);
+    const error = new Error(`github ${res.status} on ${route}: ${(await res.text()).slice(0, 200)}`);
+    error.status = res.status;
+    if (res.status === 429 || res.status === 403 && (res.headers.has('retry-after') || res.headers.get('x-ratelimit-remaining') === '0')) {
+      error.retryAfter = Math.max(1, Number(res.headers.get('retry-after')) ||
+        Number(res.headers.get('x-ratelimit-reset')) - Math.floor(Date.now() / 1000) || 60);
+    }
+    throw error;
   }
 
   return res.json();
@@ -337,14 +386,15 @@ async function alreadyThere(env, path, branch) {
   const dir = path.slice(0, path.lastIndexOf("/"));
   try {
     const listing = await api(env, `contents/${dir}?ref=${encodeURIComponent(branch)}`);
-    return Array.isArray(listing) && listing.some((f) => f.path === path);
-  } catch {
-    return false;
+    return Array.isArray(listing) ? listing.find((f) => f.path === path) : null;
+  } catch (e) {
+    if (e.status !== 404) throw e;
+    return null;
   }
 }
 
-function text(status, message) {
-  return new Response(message, { status, headers: { "content-type": "text/plain" } });
+function text(status, message, headers = {}) {
+  return new Response(message, { status, headers: { "content-type": "text/plain", ...headers } });
 }
 
 
@@ -365,9 +415,11 @@ export async function evidenceName(payload) {
       throw new Error("invalid part metadata");
     if (typeof payload.data !== "string" || payload.data.length > 2800000)
       throw new Error("invalid part encoding");
-    const binary = atob(payload.data);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; ++i) bytes[i] = binary.charCodeAt(i);
+    // Native decoding avoids a multi-million-iteration JS loop. Buffer decoding is permissive,
+    // so canonical re-encoding must match before accepting the checksum.
+    const bytes = Buffer.from(payload.data, 'base64');
+    if (bytes.toString('base64') !== payload.data)
+      throw new Error("invalid part encoding");
     if (bytes.length !== e.bytes || await sha256(bytes) !== e.sha256)
       throw new Error("part checksum mismatch");
     return prefix + `part-${String(e.index).padStart(5, "0")}-${e.sha256}.json`;

@@ -116,3 +116,29 @@ recorder never captured. Keeping the original log, canonical evidence and upload
 local storage; compression and content-addressed reuse avoid duplicating an identical re-export.
 
 Tests: `node --test relay/evidence.test.mjs`, plus `Tests/ReplayEvidence` against the built plugin.
+
+## Resumable uploads (1.28)
+
+The entry Worker forwards the request stream to one SQLite-backed `UploadCoordinator` Durable Object
+per destination repository/branch. Parsing, native base64 decoding, checksum validation and GitHub commits
+run there, outside the entry Worker's small CPU allowance. The object serializes the complete commit
+operation across installations, bounds its in-memory queue to four requests, and returns a retry delay
+when busy. Deploy `wrangler.toml` with its binding and migration before releasing the plugin. This uses
+the existing account plan; no paid-plan upgrade is required by the configuration.
+
+The coordinator does not acknowledge queued work: success is returned only after GitHub accepts the
+commit. It skips identical Git blobs, creates immutable blobs once even during branch-conflict retries,
+and forwards GitHub rate-limit cooldowns. Object eviction can interrupt a request, but retrying it cannot
+lose an acknowledged recording or create another identical commit. No player names or installation IDs
+are added to the protocol.
+
+All successful submissions, including summaries, now return JSON `{path, sha256}`. Older clients accept
+this response too. New clients save endpoint-and-checksum-bound `.receipt` files for each part, manifest
+and summary; the existing recording-level `.uploaded` file still means the entire transaction succeeded.
+Interrupted uploads skip acknowledged chunks, retry transient failures up to six attempts with exponential
+backoff and jitter, and honor `Retry-After`. Permanent rejections or checksum mismatches remain failures.
+Sharing opt-outs and shutdown prevent further requests. Failed backfills remain eligible on next launch.
+
+Transport tests: `dotnet run --project Tests/Uploads/Uploads.csproj -c Release`. Its `--live` mode accepts
+an endpoint, two pairs of anonymized manifest/summary paths, and a separate test receipt directory to run
+two independent clients without altering the game's own upload receipts.

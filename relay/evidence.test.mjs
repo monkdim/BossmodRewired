@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import worker, { evidenceName } from './worker.js';
+import worker, { evidenceName, UploadCoordinator } from './worker.js';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const data = Buffer.from('BLCB regression payload');
@@ -40,7 +40,7 @@ test('upload receipt matches exactly the committed bytes; manifest requires all 
     let result;
     if (route.startsWith('contents/')) {
       const folder = route.slice(9).split('?')[0];
-      result = [...stored.keys()].filter(p => p.startsWith(folder + '/')).map(path => ({ path, name: path.split('/').at(-1) }));
+      result = [...stored.keys()].filter(p => p.startsWith(folder + '/')).map(path => ({ path, name: path.split('/').at(-1), sha: gitHash(stored.get(path)) }));
     } else if (route === 'git/ref/heads/main') result = { object: { sha: 'head' } };
     else if (route === 'git/commits/head') result = { tree: { sha: 'tree' } };
     else if (route === 'git/blobs') { const sha = hash(body.content); blobs.set(sha, body.content); result = { sha }; }
@@ -51,6 +51,8 @@ test('upload receipt matches exactly the committed bytes; manifest requires all 
     return Response.json(result);
   };
   const env = { GITHUB_TOKEN: 'test-only', GITHUB_REPO: 'test/evidence' };
+  const coordinator = new UploadCoordinator({}, env);
+  env.UPLOAD_COORDINATOR = { idFromName: name => name, get: () => coordinator };
   const send = body => worker.fetch(new Request('https://relay.invalid/submit', { method: 'POST', body }), env);
   try {
     assert.equal((await send(JSON.stringify(manifest()))).status, 409);
@@ -64,4 +66,79 @@ test('upload receipt matches exactly the committed bytes; manifest requires all 
     assert.equal((await send('{broken')).status, 400);
     const corrupt = part(); corrupt.data = 'AA=='; assert.equal((await send(JSON.stringify(corrupt))).status, 400);
   } finally { globalThis.fetch = original; }
+});
+
+const gitHash = body => createHash('sha1').update(`blob ${Buffer.byteLength(body)}\0`).update(body).digest('hex');
+
+test('two uploaders are serialized; identical retries do not create commits; failed request does not poison queue', async () => {
+  const original = globalThis.fetch;
+  const stored = new Map(), blobs = new Map(), trees = new Map(), commits = new Map();
+  let head = '0', serial = 0, inCommit = 0, peak = 0, writes = 0, rejectNext = false;
+  globalThis.fetch = async (url, options = {}) => {
+    const route = String(url).split('/repos/test/evidence/')[1];
+    const body = options.body && JSON.parse(options.body);
+    let result;
+    if (rejectNext) { rejectNext = false; return new Response('temporarily unavailable', { status: 503 }); }
+    if (route.startsWith('contents/')) {
+      const dir = route.slice(9).split('?')[0];
+      result = [...stored].filter(([p]) => p.startsWith(dir + '/')).map(([path, content]) => ({ path, name: path.split('/').at(-1), sha: gitHash(content) }));
+    } else if (route === 'git/ref/heads/main') {
+      ++inCommit; peak = Math.max(peak, inCommit);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      result = { object: { sha: head } };
+    } else if (route.startsWith('git/commits/')) result = { tree: { sha: 'base' } };
+    else if (route === 'git/blobs') { const sha = gitHash(body.content); blobs.set(sha, body.content); result = { sha }; }
+    else if (route === 'git/trees') { const sha = 'tree' + ++serial; trees.set(sha, body.tree); result = { sha }; }
+    else if (route === 'git/commits') { const sha = 'commit' + ++serial; commits.set(sha, body); result = { sha }; }
+    else if (route === 'git/refs/heads/main') {
+      const c = commits.get(body.sha);
+      assert.equal(c.parents[0], head, 'no competing branch updates');
+      for (const f of trees.get(c.tree)) stored.set(f.path, blobs.get(f.sha));
+      head = body.sha; --inCommit; ++writes; result = {};
+    } else assert.fail(route);
+    return Response.json(result);
+  };
+  const env = { GITHUB_TOKEN: 'test-only', GITHUB_REPO: 'test/evidence' };
+  const coordinator = new UploadCoordinator({}, env);
+  env.UPLOAD_COORDINATOR = { idFromName: name => name, get: () => coordinator };
+  const send = payload => worker.fetch(new Request('https://relay.invalid/submit', { method: 'POST', body: JSON.stringify(payload) }), env);
+  try {
+    const a = part(), b = part(); b.zone = 1326;
+    const results = await Promise.all([send(a), send(b)]);
+    assert.deepEqual(results.map(r => r.status), [200, 200]);
+    assert.equal(peak, 1); assert.equal(stored.size, 2);
+    const before = writes;
+    assert.deepEqual((await Promise.all([send(a), send(b)])).map(r => r.status), [200, 200]);
+    assert.equal(writes, before, 'acknowledged identical bytes require no extra commit');
+    rejectNext = true;
+    assert.equal((await send(manifest())).status, 502);
+    assert.equal((await send(manifest())).status, 200, 'failure leaves coordinator usable');
+    const corrupt = part(); corrupt.data += '!!';
+    assert.equal((await send(corrupt)).status, 400, 'reject permissive base64 decoding');
+  } finally { globalThis.fetch = original; }
+});
+
+test('entry worker requires coordinator and does not parse the large request', async () => {
+  const request = new Request('https://relay.invalid/submit', { method: 'POST', body: 'not parsed here' });
+  const env = { GITHUB_REPO: 'test/evidence', UPLOAD_COORDINATOR: { idFromName: name => name, get: () => ({ fetch: r => {
+    assert.equal(r, request); assert.equal(r.bodyUsed, false); return new Response('forwarded');
+  } }) } };
+  assert.equal(await (await worker.fetch(request, env)).text(), 'forwarded');
+  const failed = await worker.fetch(request, {});
+  assert.equal(failed.status, 503); assert.equal(failed.headers.get('retry-after'), '60');
+});
+
+test('coordinator bounds pending requests and returns a cooldown without reading the rejected body', async () => {
+  let release;
+  const coordinator = new UploadCoordinator({}, {});
+  coordinator.tail = new Promise(resolve => release = resolve);
+  const request = () => new Request('https://relay.invalid/submit', { method: 'POST', body: '{broken' });
+  const queued = Array.from({ length: 4 }, () => coordinator.fetch(request()));
+  const excess = request();
+  const response = await coordinator.fetch(excess);
+  assert.equal(response.status, 503); assert.equal(response.headers.get('retry-after'), '30');
+  assert.equal(excess.bodyUsed, false);
+  release();
+  assert.deepEqual((await Promise.all(queued)).map(r => r.status), [400, 400, 400, 400]);
+  assert.equal(coordinator.pending, 0);
 });

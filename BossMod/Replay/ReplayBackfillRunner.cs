@@ -18,7 +18,7 @@ public static class ReplayBackfillRunner
     public static async Task<Result> RunAsync(IReadOnlyList<string> files, Func<bool> ready, Func<bool> enabled,
         Func<string, bool> acknowledged, Func<string, CancellationToken, Task<bool>> upload,
         Action<int, int, string> progress, Action<string, Exception> failure, CancellationToken token,
-        Func<CancellationToken, Task>? pause = null)
+        Func<CancellationToken, Task>? pause = null, Action<Result>? status = null)
     {
         pause ??= ct => Task.Delay(1000, ct);
         var uploaded = 0;
@@ -57,6 +57,7 @@ public static class ReplayBackfillRunner
             token.ThrowIfCancellationRequested();
             if (!enabled())
                 throw new OperationCanceledException("Sharing disabled");
+            status?.Invoke(new(files.Count, uploaded, skipped, failed));
         }
         return new(files.Count, uploaded, skipped, failed);
     }

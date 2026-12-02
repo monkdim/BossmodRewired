@@ -1,0 +1,48 @@
+{
+  "release": "1.28.0.0",
+  "verifiedAtUtc": "2026-12-02T04:10:29.837746+00:00",
+  "relayVersion": "022fd44c-041a-4145-88d8-3232e6349061",
+  "simultaneousClients": 2,
+  "deliberatelyInterruptedAndResumed": true,
+  "resumedChunksSkipped": 18,
+  "remoteVerification": "Every part, manifest and summary downloaded from GitHub; decoded recording SHA-256 and bytes match local canonical replay.",
+  "recordings": [
+    {
+      "sha256": "77723f190415033f716b4897790429823c33b1c3ea353dafdb609a89b344f8d8",
+      "bytes": 35974019,
+      "events": 3049436,
+      "parts": 18,
+      "summary_bytes": 18794937,
+      "summary_path": "data/zone-1368/2026-11-01/165528-A30Shantoto-be3fa7.json",
+      "byte_identical": true
+    },
+    {
+      "sha256": "d8ac986b9fa0e25cd809d087bf4d1e5ea2d2bc9b928a6e9562833bcd4fd717d6",
+      "bytes": 35562078,
+      "events": 3034599,
+      "parts": 17,
+      "summary_bytes": 17536991,
+      "summary_path": "data/zone-1368/2026-11-15/225304-A30Shantoto-9ae0f3.json",
+      "byte_identical": true
+    }
+  ],
+  "observedRelayResponses": {
+    "success200": 30,
+    "intentionalClientCancellations": 2,
+    "exceptions": 0
+  },
+  "automatedChecks": {
+    "relayTests": 6,
+    "uploadTransport": 19,
+    "backfill": 26,
+    "replayEvidence": 78,
+    "welcome": 11,
+    "fru": 241487,
+    "tea": 9655,
+    "bananaCodex": 31384,
+    "encounters": 1664,
+    "positionLearning": 88,
+    "timelines": 52957
+  },
+  "scope": "Two independent test clients used the owner\u2019s failed anonymized recordings. This does not certify completion of Lasseth\u2019s local backlog."
+}

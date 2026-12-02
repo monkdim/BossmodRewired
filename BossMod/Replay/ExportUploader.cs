@@ -21,6 +21,7 @@ public static class ExportUploader
     // requests once it arrives, none of which has finished when the thirty seconds this used to allow are up.
     // Nothing is waiting on the result, so a long ceiling costs nothing and a short one loses the recording.
     private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(3) };
+    private static readonly VerifiedUploadClient _transport = new(_http);
 
     // Sends run one after another rather than all at once. A duty finishing produces a single export and would
     // not care either way, but exporting a folder of recordings produces a hundred within a few seconds, and a
@@ -131,33 +132,18 @@ public static class ExportUploader
                         var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
                         if (path == evidence.ManifestPath)
                             manifestSha256 = sha;
-                        for (var attempt = 0; ; ++attempt)
-                        {
-                            try
-                            {
-                                if (!Wanted || !Config.ShareFullReplayEvidence)
-                                    return;
-                                using var body = new ByteArrayContent(bytes);
-                                body.Headers.ContentType = new("application/json");
-                                using var response = await _http.PostAsync(endpoint, body, Shutdown.Token);
-                                response.EnsureSuccessStatusCode();
-                                using var receipt = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                                if (receipt.RootElement.GetProperty("sha256").GetString() != sha)
-                                    throw new InvalidDataException("Evidence receipt checksum mismatch");
-                                break;
-                            }
-                            catch when (attempt < 2 && Wanted && Config.ShareFullReplayEvidence)
-                            {
-                                await Task.Delay(TimeSpan.FromSeconds(2 * (attempt + 1)), Shutdown.Token);
-                            }
-                        }
+                        await _transport.SendAsync(bytes, endpoint, path + ".receipt",
+                            () => Wanted && Config.ShareFullReplayEvidence, Shutdown.Token).ConfigureAwait(false);
                     }
                     // The summary points at a complete, acknowledged manifest, never a partially uploaded replay.
                     if (!Wanted || !Config.ShareFullReplayEvidence)
                         return;
-                    if (!await SendOne(summaryName, summary, endpoint))
-                        throw new IOException("Combat evidence arrived but its summary failed; retry required");
-                    await File.WriteAllTextAsync(evidence.ManifestPath + ".uploaded", JsonSerializer.Serialize(new { sha256 = evidence.Sha256, endpoint, manifestSha256 }));
+                    await _transport.SendAsync(Encoding.UTF8.GetBytes(summary), endpoint, evidence.ManifestPath + ".summary.receipt",
+                        () => Wanted && Config.ShareFullReplayEvidence, Shutdown.Token).ConfigureAwait(false);
+                    if (!Wanted || !Config.ShareFullReplayEvidence) return;
+                    var receiptPath = evidence.ManifestPath + ".uploaded";
+                    await File.WriteAllTextAsync(receiptPath + ".tmp", JsonSerializer.Serialize(new { sha256 = evidence.Sha256, endpoint, manifestSha256 }));
+                    File.Move(receiptPath + ".tmp", receiptPath, true);
                     Service.Logger.Information($"[upload] complete combat evidence verified: {evidence.Sha256} ({evidence.Bytes} bytes, {evidence.Operations} events)");
                 }
                 catch (Exception e)
@@ -174,22 +160,9 @@ public static class ExportUploader
         {
             if (!Wanted)
                 return false;
-            using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var res = await _http.PostAsync(endpoint, content, Shutdown.Token);
-            var reply = await res.Content.ReadAsStringAsync();
-
-            if (res.IsSuccessStatusCode)
-            {
-                Service.Logger.Information($"[upload] sent {Path.GetFileName(path)} ({json.Length} bytes): {reply}");
-                return true;
-            }
-            else
-            {
-                // The size goes in the line because it is the thing most likely to be at fault. A relay has
-                // limits, and the export that trips them is the twenty-four player fight nobody else has
-                // recorded, which is exactly the one worth having.
-                Service.Logger.Error($"[upload] {Path.GetFileName(path)} ({json.Length} bytes) refused with {(int)res.StatusCode}: {reply}");
-            }
+            var reply = await _transport.SendAsync(Encoding.UTF8.GetBytes(json), endpoint, null, () => Wanted, Shutdown.Token).ConfigureAwait(false);
+            Service.Logger.Information($"[upload] sent {Path.GetFileName(path)} ({Encoding.UTF8.GetByteCount(json)} bytes): {reply}");
+            return true;
         }
         catch (Exception e)
         {
