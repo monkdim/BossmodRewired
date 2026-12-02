@@ -1,0 +1,198 @@
+[
+  {
+    "module": "BossMod.RealmReborn.Alliance.A11BoneDragon.A11BoneDragon",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A12Thanatos.A12Thanatos",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A13KingBehemoth.A13KingBehemoth",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A14Phlegethon.A14Phlegethon",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A21Scylla.A21Scylla",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A22Glasya.A22Glasya",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A24Xande.A24Xande",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A31AngraMainyu.A31AngraMainyu",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A32FiveheadedDragon.A32FiveheadedDragon",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A33Cerberus.A33Cerberus",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.RealmReborn.Alliance.A34CloudofDarkness.A34CloudofDarkness",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Dawntrail.Ultimate.DMU.DMU",
+    "enabled": false
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A21ArachneEve.A21ArachneEve",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A22Forgall.A22Forgall",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A23Headstone.A23Headstone",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A24Ozma.A24Ozma",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A25Calofisteri.A25Calofisteri",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A31DeathgazeHollow.A31DeathgazeHollow",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A32FerdiadHollow.A32FerdiadHollow",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A33ProtoUltima.A33ProtoUltima",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A34Scathach.A34Scathach",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A35Diabolos.A35Diabolos",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A36DiabolosHollow.A36DiabolosHollow",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Raid.O1NAlteRoite.O1NAlteRoite",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Extreme.Ex2Lakshmi.Ex2Lakshmi",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Dawntrail.Trial.T06Arkveld.GuardianArkveld",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Dungeon.PharosSiriusHard.Progenitor",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A31Mustadio.A31Mustadio",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A32Agrias.A32Agrias",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A33ThunderGod.A33ThunderGod",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A34UltimaP1.A34UltimaP1",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A35UltimaP2.A35UltimaP2",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Endwalker.Dungeon.D07Smileton.D071Face.D071Face",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Endwalker.Dungeon.D07Smileton.D072Frameworker.D072Frameworker",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Endwalker.Dungeon.D07Smileton.D073BigCheese.D073BigCheese",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A11Cetus.A11Cetus",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A12IrminsulSawtooth.A12IrminsulSawtooth",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A13Cuchulainn.A13Cuchulainn",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Heavensward.Alliance.A14Echidna.A14Echidna",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A21Famfrit.A21Famfrit",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A22Belias.A22Belias",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A23Construct7.A23Construct7",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Alliance.A24Yiazmat.A24Yiazmat",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Stormblood.Trial.T07Byakko.T07Byakko",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Endwalker.Dungeon.D08Stigma.D081ProtoOmega.D081ProtoOmega",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Endwalker.Dungeon.D08Stigma.D082ArchLambda.D082ArchLambda",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Endwalker.Dungeon.D08Stigma.D083Stigma4.D083Stigma4",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Shadowbringers.Alliance.A13Engels.A13MarxEngels",
+    "enabled": true
+  },
+  {
+    "module": "BossMod.Shadowbringers.Raid.E05Ramuh.E05Ramuh.Ramuh",
+    "enabled": true
+  }
+]

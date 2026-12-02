@@ -8,6 +8,10 @@ class A31AngraMainyuStates : StateMachineBuilder
             .ActivateOnEnter<DoubleVision>()
             .ActivateOnEnter<MortalGaze>()
             .ActivateOnEnter<Level100Flare>()
-            .ActivateOnEnter<Level150Death>();
+            .ActivateOnEnter<Level150Death>()
+            .ActivateOnEnter<DoomPads>()
+            .ActivateOnEnter<Roulette>()
+            .ActivateOnEnter<Stare>()
+            .ActivateOnEnter<EyesOnMe>();
     }
 }

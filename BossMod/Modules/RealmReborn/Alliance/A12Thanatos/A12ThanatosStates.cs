@@ -9,6 +9,6 @@ class A12ThanatosStates : StateMachineBuilder
             .ActivateOnEnter<BlackCloud>()
             .ActivateOnEnter<Cloudscourge>()
             .ActivateOnEnter<VoidFireII>()
-            .ActivateOnEnter<AstralLight>();
+            .ActivateOnEnter<CrepusculeBlade>();
     }
 }

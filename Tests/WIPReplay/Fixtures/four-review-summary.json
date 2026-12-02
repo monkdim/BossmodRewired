@@ -1,0 +1,57 @@
+{
+  "release": "1.31.0.0",
+  "basedOn": "1.30.0.0",
+  "dataSnapshot": "3fab1b7260a68023dc75799c3ca4b3a79c01dbab",
+  "upstream": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+  "recordings": 24,
+  "operations": 32298826,
+  "frames": 2102106,
+  "runtimeFailures": [],
+  "moduleErrors": [],
+  "recordedDamagePositions": 163,
+  "boundaryDiagnostics": [
+    {
+      "module": "BossMod.RealmReborn.Alliance.A34CloudofDarkness.A34CloudofDarkness",
+      "action": 3297,
+      "at": "2026-08-27T09:28:34.0496921",
+      "margin": 1.6364441,
+      "shape": "Rect: l=74.000+0.000, w=24, off=0.000, ifz=False"
+    }
+  ],
+  "focusedChecks": 3197,
+  "regressionMechanicChecks": 712,
+  "newlyEnabled": [
+    "Pharos Sirius (Hard): Progenitrix and Progenitor",
+    "Labyrinth of the Ancients: Thanatos",
+    "World of Darkness: Cloud of Darkness"
+  ],
+  "stillWIP": "Angra Mainyu: all four Roulette quadrants not independently verified",
+  "sources": [
+    "0394f240a5b53e4f4f68bac5c9856f4f57032f56287fbac99ba39d8773628e13",
+    "09d8c0ade17625076c39feca5be3f4d355a6ead5933930c16de5beb974747108",
+    "1f2c949d23cde72102156026df3f9a8de6092c1027cd9d042c44c0c27af33918",
+    "205f38750047ca71e3fee5ceca7312cc9fc5b2eec39a7273b9ef2e5ee078d9f4",
+    "222fef41fd919818513feb651f6f01159a3bd181aec53f6f0e70ce2e39a5d54d",
+    "24982818f9ae1c5bc2ffbb05612920f21178fb7930002b969742ca9dfab32a97",
+    "2fd2510d4ef8fd3b67b609d9544609adfa20f849bd414e595a95d536061727d1",
+    "41e92e50a30fc725ff3c0e249ba3817c299126eb90fd03b4c24d6bbfec577cb8",
+    "44d7f6e31434eb7fccdaecb2b83a07766fd8fe53c1b44d01c1d25ce99da300d2",
+    "4ba6d5f3c8351a82693e4bac162c592264098b4a7ae582d1c9bdfc5204ae34ae",
+    "51c7ce846826c695a8b06defa1375316f36bb5189f6960d136f9e4ef7f5d5914",
+    "5cb30548a901ea4e304c8f4a1637cb2ffdf88bcdb71ca5f9d0df84e45ee6daf1",
+    "8bcadda9396ec820a47bd4fd57529d50fb87707e835aa1182e2dccadec2b108c",
+    "94bca5ad95993e5a457c281159e123c5ba8f6e3832132626b538b4576b6cf180",
+    "99ee7e7b5249aa3dcb179e8c267615f8f7fa393b4044b5a12feabf732d6ba889",
+    "a51c52c6217effa17314a9f1b9308b2c8d973c6e4c36ecc6de5f4c918cce56f8",
+    "db987ff77c767bf2abd4412f30e20b2f895e067909de457f8c03049c48c262c6",
+    "dc16173ecf3d565b14b6aab71dbe2cd380094e0a2b28520b5f71eb94d9c194cb",
+    "e8202729fdf36e61498726fc2d4ffaf9ac0777ddc290069837fa979371b0972d",
+    "ec597a64c1553411824076ef76af21aaec2f4a3b8e5c10dfe48b26d61aed100b",
+    "ec5f198afe934b9846e899fd420d77584a861be69b0f6ea181dafcaa59ad38fd",
+    "ed31e35b7f20b76028fe122c79a49dac048293b4e2496c94139a3e566116dc91",
+    "f9d5e2aa42baa2196bcd24958133586437c58f9268416c6470baa639ba82e490",
+    "fe320243eed9808a6a3274a1f1a68192b64de64a967221532a2d22dd9bba8b98"
+  ],
+  "testedAssemblyVersion": "1.31.0.0",
+  "globalHintsExercised": true
+}

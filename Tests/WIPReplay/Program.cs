@@ -9,7 +9,7 @@ AssemblyLoadContext.Default.Resolving += (context, name) => {
     }
     return null;
 };
-if(args[0]=="--probe")Probe.Go(args[1..]);else if(args[0]=="--checks")Checks.Go(args[1..]);else Run.Go(args);
+if(args[0]=="--four-checks")FourChecks.Go(args[1..]);else if(args[0]=="--four-probe")FourProbe.Go(args[1..]);else if(args[0]=="--probe")Probe.Go(args[1..]);else if(args[0]=="--checks")Checks.Go(args[1..]);else Run.Go(args);
 static class Run {
     sealed class Stats {
         public string Name { get; set; } = "";
@@ -69,7 +69,9 @@ static class Run {
         try {
             while(player.TickForward()) {
                 ++frames;
-                foreach(var (id,m) in modules.ToArray()) if(ws.Actors.Find(id)==null) {m.Dispose();modules.Remove(id);}
+                // Like the in-game manager, retain an active multi-phase module after its first
+                // boss disappears. Its state machine decides when the encounter is finished.
+                foreach(var (id,m) in modules.ToArray()) if((ws.Actors.Find(id)==null && m.StateMachine.ActiveState==null)||m.CheckReset()) {m.Dispose();modules.Remove(id);}
                 foreach(var actor in ws.Actors) {
                     if(modules.ContainsKey(actor.InstanceID))continue;
                     var info=BossModuleRegistry.FindByOID(actor.OID);
@@ -90,6 +92,10 @@ static class Run {
                     if(!float.IsFinite(m.Center.X)||!float.IsFinite(m.Center.Z))failures.Add($"{s.Name}: invalid arena");
                     foreach(var c in m.Components) {
                         s.Components.Add(c.GetType().Name);
+                        var global = new BossComponent.GlobalHints();
+                        c.AddGlobalHints(m.Raid[0] ?? m.PrimaryActor, global);
+                        s.HintSamples += global.Count;
+                        foreach (var hint in global) s.Hints[hint] = s.Hints.GetValueOrDefault(hint) + 1;
                         foreach(var (slot,actor) in m.Raid.WithSlot()) {
                             // Thin Ice reads live movement input, which a saved replay cannot reproduce.
                             if(c is ThinIce){s.LiveClientOnly.Add(c.GetType().Name);continue;}

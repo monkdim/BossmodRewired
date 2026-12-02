@@ -104,7 +104,7 @@ static class Checks {
                 Check((info.Maturity>=BossModuleInfo.Maturity.Contributed)==ready,"Only reviewed ready modules pass the default maturity gate");
                 if(ready)++enabled;
             }
-            Check(enabled==39 && catalog.RootElement.GetArrayLength()==49,"All 49 reviewed; 39 enabled, 10 retained WIP");
+            Check(enabled==42 && catalog.RootElement.GetArrayLength()==49,"All 49 reviewed; 42 enabled, 7 retained WIP");
             Check(Service.Config.Get<BossModuleConfig>().MinMaturity==BossModuleInfo.Maturity.Contributed,"Global WIP activation remains off by default");
         }
         Console.WriteLine($"{count} production mechanic checks passed");
