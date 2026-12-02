@@ -22,6 +22,8 @@ static class DefaultsRegression
             Check(config.GetReplication2().RelativeNorth==Clockspot.W,"Runtime default resolves the Banana Codex preset");
         }
         Preferred(new());Preferred(Load("{}"));
+        Check(Load("{}").Rep2PersonalFocus,"Personal focus defaults on for existing configurations");
+        Check(!Load("{\"Rep2PersonalFocus\":false}").Rep2PersonalFocus,"Full overview preference survives loading");
         var migrated=Load("{\"Rep1Strategy\":\"CloneRelative\",\"Rep2Strategy\":\"DN\"}");
         Preferred(migrated);
         Preferred(Load("{\"Rep1Strategy\":0,\"Rep2Strategy\":0,\"ReplicationDefaultsVersion\":0}"));

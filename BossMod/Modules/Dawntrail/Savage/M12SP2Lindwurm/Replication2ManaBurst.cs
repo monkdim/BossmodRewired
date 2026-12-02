@@ -92,6 +92,11 @@ class Replication2ManaBurst : Components.UniformStackSpread
         if (spell.Action.ID != (uint)AID.ManaBurstAOE)
             return;
 
+        // A single actual recipient is unambiguous, even when stale positions predicted
+        // a different far bait on another client's event stream.
+        if (spell.Targets.Count == 1)
+            _staging.RecordDefamation(Raid.FindSlot(spell.Targets[0].ID));
+
         // find closest spread target to explosion location
         var spreads = CollectionsMarshal.AsSpan(Spreads);
         var count = spreads.Length;
@@ -99,10 +104,18 @@ class Replication2ManaBurst : Components.UniformStackSpread
         var bestIndex = -1;
         var bestDist = float.MaxValue;
         var targetPos = spell.TargetXZ;
+        var hitIndex = -1;
+        var hitCount = 0;
 
         for (var i = 0; i < count; ++i)
         {
             ref var spread = ref spreads[i];
+            var targetID = spread.Target.InstanceID;
+            if (spell.Targets.Any(t => t.ID == targetID))
+            {
+                hitIndex = i;
+                ++hitCount;
+            }
             var dist = (spread.Target.Position - targetPos).LengthSq();
             if (dist < bestDist)
             {
@@ -111,9 +124,18 @@ class Replication2ManaBurst : Components.UniformStackSpread
             }
         }
 
+        // Older/non-local recordings can have a zero ground-target position. The actual
+        // recipient is authoritative when exactly one predicted bait target was hit.
+        if (hitCount == 1)
+            bestIndex = hitIndex;
         if (bestIndex >= 0)
+        {
+            if (hitCount == 1 || bestDist <= 4 && spell.Targets.Any(t => t.ID == Spreads[bestIndex].Target.InstanceID))
+                _staging.RecordDefamation(Raid.FindSlot(spreads[bestIndex].Target.InstanceID));
             Spreads.RemoveAt(bestIndex);
+        }
 
         ++NumCasts;
+        _staging.DefamationsRecorded = NumCasts >= 3 && _staging.RecordedDefamations.Count(recorded => recorded) == 3;
     }
 }

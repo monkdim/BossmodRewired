@@ -1,0 +1,881 @@
+{
+  "date": "2026-12-02",
+  "release": "1.29.0.0",
+  "scope": "Whole-fight code/strategy comparison; Replication 2 implementation and replay validation. Other gaps are findings, not implemented claims.",
+  "strategies": [
+    "Role Mortal Slayer",
+    "Clone Relative",
+    "Banana Codex",
+    "DN Uptime"
+  ],
+  "roles_reviewed": [
+    "MT / G1",
+    "OT / G2",
+    "H1 / G1",
+    "H2 / G2",
+    "M1 / G1",
+    "M2 / G2",
+    "R1 / G1",
+    "R2 / G2"
+  ],
+  "conditional_clone_variants_reviewed": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "sources": {
+    "guide": {
+      "url": "https://wtfdig.info/74/m12s#modified::clonerel:bc:dnuptime",
+      "repository": "https://github.com/mczub/wtfdig",
+      "commit": "aa793755343179259e211eb60def2d85d59c33ac",
+      "file": "src/routes/74/m12s/data.ts",
+      "selected_steps": 68
+    },
+    "cactbot": {
+      "repository": "https://github.com/OverlayPlugin/cactbot",
+      "commit": "33896d3e20a0e0e69d5ab3d5b8bc0129a13615bd",
+      "files": [
+        "ui/raidboss/data/07-dt/raid/r12s.ts",
+        "ui/raidboss/data/07-dt/raid/r12s.txt"
+      ],
+      "bundled_m12s_timeline_matches_current": true
+    },
+    "bossmod_reborn": {
+      "repository": "https://github.com/FFXIV-CombatReborn/BossmodReborn",
+      "commit": "3014155f0cd118ad3ba30028bf768f142b5c2232"
+    },
+    "data_commit": "0027f972c783eae144804bb6008cf9482cb75044",
+    "provided_pdfs": {
+      "files": [
+        "mt1.pdf",
+        "ot2.pdf",
+        "h1.pdf",
+        "h2.pdf",
+        "m1.pdf",
+        "m2.pdf",
+        "r1.pdf",
+        "r2.pdf"
+      ],
+      "pages_each": 17,
+      "content": "Image-only phase-one exports; role/group and strategy headers visually checked. Public guide source supplies phase two and all conditional variants."
+    }
+  },
+  "recording_coverage": {
+    "parsed_recordings": 34,
+    "deduplicated_phase_attempts": 388,
+    "phase_one_attempts": 252,
+    "phase_two_attempts": 136,
+    "blood_mana_attempts": 6,
+    "early_idyllic_attempts": 1,
+    "temporal_curtain_attempts": 0,
+    "enrage_attempts": 0,
+    "deduplication": "Combat action sequence IDs and aligned timestamps; client recordings remain separate for the runtime regression suite."
+  },
+  "source_conflicts": [
+    {
+      "step": 38,
+      "finding": "Player Cleaves text says no-tether E clone stays at 4 and boss-tether W clone stays at 3, reversing their preceding stack-step destinations. Module retains the preceding light-party assignment. No automatic side-swap is added."
+    },
+    {
+      "step": 48,
+      "finding": "Idyllic SE overview says bottom-right while naming D/4 + CW. Detailed tether step 51 says top-left. Treat detailed quadrant assignment and mechanic evidence as the source to validate; do not copy the overview typo."
+    }
+  ],
+  "sections": [
+    {
+      "section": "Mortal Slayer",
+      "guide_step_indexes": [
+        0
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/MortalSlayer.cs"
+      ],
+      "present": "Existing role order and side selection agree with Role Mortal Slayer. Closest-player baits are drawn.",
+      "gap": "No fixed personal next-orb destination for every role.",
+      "evidence": "P1 code and guide comparison; recordings available, no new exhaustive P1 replay assertion."
+    },
+    {
+      "section": "Act 1",
+      "guide_step_indexes": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/GrotesquerieAct1.cs"
+      ],
+      "present": "Debuff-based spreads, stacks and directed cones exist.",
+      "gap": "Missing complete Toxic role lanes, outward-facing personal instructions and tank movement to the opposite side after the stack.",
+      "evidence": "P1 code and guide comparison."
+    },
+    {
+      "section": "Act 2",
+      "guide_step_indexes": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/GrotesquerieAct2.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/CruelCoil.cs"
+      ],
+      "present": "Tower mapping I/II/III/IV to 3/4/1/2 and A/B tower type agree.",
+      "gap": "Assigned markers can turn red on arrival. Chain-break inside/outside and wait/soak/break sequence need clearer personal instructions.",
+      "evidence": "P1 code and guide comparison."
+    },
+    {
+      "section": "Act 3",
+      "guide_step_indexes": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/GrotesquerieAct3.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/M12SLindwurm.cs"
+      ],
+      "present": "Direction debuffs, platform choice, clockwise intercardinal rotation and role split exist.",
+      "gap": "Upstream has live closest-player Split Scourge line baits and three-eastmost/three-westmost Venomous Scourge spreads; ours has only the simple cast-based Split Scourge AOE. Assigned safe markers also turn red on arrival.",
+      "evidence": "P1 code and guide comparison. Concrete upstream candidates to port and validate against P1 recordings."
+    },
+    {
+      "section": "Curtain Call",
+      "guide_step_indexes": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/GrotesquerieCurtainCall.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/RavenousReach.cs"
+      ],
+      "present": "Purple get-in/yellow avoid cone guidance and center grouping exist.",
+      "gap": "Chain indicator chooses the first opposite-role alpha player rather than resolving the actual tether. It lacks fixed support-west/DPS-east ordered rows; its moving break destination is not a stable role spot.",
+      "evidence": "P1 code and guide comparison. Priority follow-up before claiming complete personal P1 strategy coverage."
+    },
+    {
+      "section": "Slaughtershed",
+      "guide_step_indexes": [
+        27,
+        28,
+        29,
+        30
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/Slaughtershed.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP1Lindwurm/M12SLindwurm.cs"
+      ],
+      "present": "Stack/spread recognition, dragon cleave hints and hand knockback guidance exist.",
+      "gap": "No complete role-ordered north-corner placement through all variants. Upstream additionally predicts Slaughtershed/Splattershed delayed raidwides; ours still uses simple cast components.",
+      "evidence": "P1 code and guide comparison; upstream delay values need recorded-event validation before porting."
+    },
+    {
+      "section": "Replication 1",
+      "guide_step_indexes": [
+        31,
+        32,
+        33
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication1Guidance.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication1Positions.cs"
+      ],
+      "present": "Clone Relative personal positions distinguish paired Fire hits from solo Dark hits and role/group assignment. Existing regression fixtures cover 85 recorded waves.",
+      "gap": "No new strategy change in this release; whole-fight review is not a fresh exhaustive Rep 1 replay test.",
+      "evidence": "Existing fixtures plus all eight role/group variants compared with guide source."
+    },
+    {
+      "section": "Replication 2",
+      "guide_step_indexes": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/BananaCodexGuidance.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/BananaCodexNavigation.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication2Route.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication2.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication2ManaBurst.cs"
+      ],
+      "present": "All eight clone/tether assignments mapped; personal spots and cone facing retained. New route arrows avoid boss and pending hazards. Stack destination remains until resolution; personal focus reduces unrelated shapes.",
+      "gap": "Uncertain assignments and unsafe/unreachable routes are withheld. Guide has an inconsistent cone-step side entry; preserve the consistent preceding stack assignment.",
+      "evidence": "New production-module replay validation: 34 recordings, 5,314 sampled routes, zero route/filter violations and zero normal replay-prediction mismatches."
+    },
+    {
+      "section": "Superchain / Blood Mana",
+      "guide_step_indexes": [
+        43,
+        44,
+        45
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/BloodMana.cs"
+      ],
+      "present": "Sphere selection, replay AOEs, debuff tracking and near/far stack restrictions exist.",
+      "gap": "Missing a complete personal object-pop and subsequent dodge-side sequence.",
+      "evidence": "Six distinct attempts reach Blood Mana; five in Dec 1 data. Existing coverage does not prove complete personal strategy guidance."
+    },
+    {
+      "section": "Idyllic staging and memory",
+      "guide_step_indexes": [
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/IdyllicDream.cs"
+      ],
+      "present": "Stack versus defamation clone assignment and tether handling exist; this section is not empty.",
+      "gap": "No complete DN Uptime personal sequence combining initial clone, north boss shape, temporary group and later recollections.",
+      "evidence": "One distinct attempt reaches early Idyllic, including first stack/defamation events. No Temporal Curtain events in this corpus."
+    },
+    {
+      "section": "Idyllic platforms and towers",
+      "guide_step_indexes": [
+        54,
+        55,
+        56
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/IdyllicDreamTowers.cs"
+      ],
+      "present": "Elemental towers, light-vulnerability handling, swaps and role assignments have substantial existing implementation.",
+      "gap": "Needs a dedicated all-role DN Uptime comparison of exact positions and swap instructions before claiming full strategy parity.",
+      "evidence": "Only one early Idyllic attempt; no new full-corpus tower-route assertion in this release."
+    },
+    {
+      "section": "Idyllic DN Uptime stacks and defamations",
+      "guide_step_indexes": [
+        57,
+        58,
+        59
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/IdyllicDream.cs"
+      ],
+      "present": "Generic stack/spread shapes exist.",
+      "gap": "Stack/spread component suppresses default hints and has no full DN Uptime personal positioning guide for temporary groups, defamation order and 4/2 stacks.",
+      "evidence": "Highest-priority later-phase personal guidance gap. Early evidence only; no complete successful sequence validation."
+    },
+    {
+      "section": "Idyllic elements and Portent",
+      "guide_step_indexes": [
+        60,
+        61
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/IdyllicDreamTowers.cs"
+      ],
+      "present": "Wind knockback, doom lines/cleanse, hot blood/stone and Portent positions exist.",
+      "gap": "Need all-role validation of post-swap elemental destinations and readable next-step instructions.",
+      "evidence": "Code and strategy comparison; later variants insufficiently covered by captures."
+    },
+    {
+      "section": "Idyllic Temporal Curtain and final replays",
+      "guide_step_indexes": [
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+      ],
+      "module_files": [
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/IdyllicDream.cs",
+        "BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/IdyllicDreamTowers.cs"
+      ],
+      "present": "Clone/cone and replay prediction machinery exists.",
+      "gap": "Replay stack/defamation predictors still contain placeholder ten-second timing. Need strategy-specific platform memory, cardinal/intercardinal personal destinations and actual event-based timing validation.",
+      "evidence": "Zero Temporal Curtain/Temporal Tear events, zero enrage in the audited corpus. Do not label this section replay-validated."
+    }
+  ],
+  "step_index": [
+    {
+      "index": 0,
+      "phase": "Mortal Slayer",
+      "mechanic": "DPS/Support Sides",
+      "guide_url": "https://raidplan.io/plan/KbxeCHoPkzWbt_HB#2",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 1,
+      "phase": "Grotesquerie: Act 1",
+      "mechanic": "Debuffs + Starting",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#6",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 2,
+      "phase": "Grotesquerie: Act 1",
+      "mechanic": "Puddles",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#7",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 3,
+      "phase": "Grotesquerie: Act 1",
+      "mechanic": "Stack/Spread (DPS spread)",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#8",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 4,
+      "phase": "Grotesquerie: Act 1",
+      "mechanic": "Stack/Spread (Support spread)",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#9",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 5,
+      "phase": "Grotesquerie: Act 1",
+      "mechanic": "Stack + TB",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#10",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 6,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "Cheatsheet",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#21",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 7,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "Debuffs",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#11",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 8,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "Blobs",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#12",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 9,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "1 (I) Debuffs",
+      "guide_url": {
+        "First break": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#13",
+        "Third towers": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#18"
+      },
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 10,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "2 (II) Debuffs",
+      "guide_url": {
+        "Second break": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#15",
+        "Fourth towers": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#20"
+      },
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 11,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "3 (III) Debuffs",
+      "guide_url": {
+        "First towers": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#14",
+        "Third break": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#17"
+      },
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 12,
+      "phase": "Grotesquerie: Act 2 (Glooper)",
+      "mechanic": "4 (IV) Debuffs",
+      "guide_url": {
+        "Second towers": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#16",
+        "Fourth break": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#19"
+      },
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 13,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Platforms Cheatsheet",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#28",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 14,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Cardinal Platforms",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#22",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 15,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Cardinal TBs",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#23",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 16,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Cardinal AOEs",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#24",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 17,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Intercard Platforms",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#25",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 18,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Intercard TBs",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#26",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 19,
+      "phase": "Grotesquerie: Act 3",
+      "mechanic": "Intercard AOEs",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#27",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 20,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Cardinal Puddles",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#29",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 21,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Cardinal Spreads",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#30",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 22,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Intercard Puddles",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#31",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 23,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Intercard Spreads",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#32",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 24,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Chain Start",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#33",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 25,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Chain Break",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#34",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 26,
+      "phase": "Grotesquerie: Curtain Call",
+      "mechanic": "Blob Dodge",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#35",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 27,
+      "phase": "Slaughtershed",
+      "mechanic": "Start",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#36",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 28,
+      "phase": "Slaughtershed",
+      "mechanic": "Stack/Spread",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#37",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 29,
+      "phase": "Slaughtershed",
+      "mechanic": "Dragon Arms",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#38",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 30,
+      "phase": "Slaughtershed",
+      "mechanic": "Hands",
+      "guide_url": "https://raidplan.io/plan/44JJjqZ6Mcgaxnnn#39",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 31,
+      "phase": "Replication 1",
+      "mechanic": "Setup",
+      "guide_url": "https://raidplan.io/plan/t19hrfQcixmMdMmr#2",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 32,
+      "phase": "Replication 1",
+      "mechanic": "Dark Debuff",
+      "guide_url": null,
+      "role_variants": 8,
+      "tether_variants": 0
+    },
+    {
+      "index": 33,
+      "phase": "Replication 1",
+      "mechanic": "Fire/No Debuff",
+      "guide_url": null,
+      "role_variants": 8,
+      "tether_variants": 0
+    },
+    {
+      "index": 34,
+      "phase": "Replication 2 Overview",
+      "mechanic": "What does my tether do?",
+      "guide_url": null,
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 35,
+      "phase": "Replication 2 Details",
+      "mechanic": "Tether Assignments",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#17",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 36,
+      "phase": "Replication 2 Details",
+      "mechanic": "Player Defamations",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#19",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 37,
+      "phase": "Replication 2 Details",
+      "mechanic": "Player Stacks",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#21",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 38,
+      "phase": "Replication 2 Details",
+      "mechanic": "Player Cleaves",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#21",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 39,
+      "phase": "Replication 2 Details",
+      "mechanic": "Snaking Kick",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#22",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 40,
+      "phase": "Replication 2 Details",
+      "mechanic": "Netherwrath Near/Far + Clone Cleaves",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#25",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 41,
+      "phase": "Replication 2 Details",
+      "mechanic": "Clone First Defam + Stack",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#29",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 42,
+      "phase": "Replication 2 Details",
+      "mechanic": "Clone Second Defam + Stack",
+      "guide_url": "https://raidplan.io/plan/jaakesbessc2uv7h#31",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 43,
+      "phase": "Superchain",
+      "mechanic": "Alpha Debuffs",
+      "guide_url": "https://raidplan.io/plan/OnhUS061LkI3xlmg#2",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 44,
+      "phase": "Superchain",
+      "mechanic": "Beta Debuffs",
+      "guide_url": "https://raidplan.io/plan/OnhUS061LkI3xlmg#4",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 45,
+      "phase": "Superchain",
+      "mechanic": "Dodges",
+      "guide_url": "https://raidplan.io/plan/OnhUS061LkI3xlmg#6",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 46,
+      "phase": "Idyllic Dream Overview",
+      "mechanic": "Overview (Start)",
+      "guide_url": null,
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 47,
+      "phase": "Idyllic Dream Overview",
+      "mechanic": "Overview (Post Stacks and Defams)",
+      "guide_url": null,
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 48,
+      "phase": "Idyllic Dream Overview",
+      "mechanic": "What Does My Tether Do?",
+      "guide_url": null,
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 49,
+      "phase": "Idyllic Dream - Clones and Tethers I",
+      "mechanic": "Player Clones",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#4",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 50,
+      "phase": "Idyllic Dream - Clones and Tethers I",
+      "mechanic": "Cone Zone",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#5",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 51,
+      "phase": "Idyllic Dream - Clones and Tethers I",
+      "mechanic": "Tether Swaps",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#8",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 52,
+      "phase": "Idyllic Dream - Clones and Tethers I",
+      "mechanic": "Boss Clones Spawn + Take Tethers",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#9",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 53,
+      "phase": "Idyllic Dream - Clones and Tethers I",
+      "mechanic": "Cones Resolve",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#11",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 54,
+      "phase": "Idyllic Dream - Platforms and Towers I",
+      "mechanic": "Platform Setup",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#12",
+      "role_variants": 8,
+      "tether_variants": 0
+    },
+    {
+      "index": 55,
+      "phase": "Idyllic Dream - Platforms and Towers I",
+      "mechanic": "Towers",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#13",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 56,
+      "phase": "Idyllic Dream - Platforms and Towers I",
+      "mechanic": "Swaps",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#14",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 57,
+      "phase": "Idyllic Dream - Clones and Tethers II",
+      "mechanic": "Recall Clones and Tethers",
+      "guide_url": "https://raidplan.io/plan/PdUdKJ3dCYzmc-p8#16",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 58,
+      "phase": "Idyllic Dream - Clones and Tethers II",
+      "mechanic": "Defamations",
+      "guide_url": "https://raidplan.io/plan/PdUdKJ3dCYzmc-p8#18",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 59,
+      "phase": "Idyllic Dream - Clones and Tethers II",
+      "mechanic": "Stacks",
+      "guide_url": "https://raidplan.io/plan/PdUdKJ3dCYzmc-p8#20",
+      "role_variants": 0,
+      "tether_variants": 8
+    },
+    {
+      "index": 60,
+      "phase": "Idyllic Dream - Platforms and Towers II",
+      "mechanic": "Elements",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#25",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 61,
+      "phase": "Idyllic Dream - Platforms and Towers II",
+      "mechanic": "Setup for Cones",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#27",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 62,
+      "phase": "Idyllic Dream - Black Holes and Revelations",
+      "mechanic": "Clone Spawns",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#30",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 63,
+      "phase": "Idyllic Dream - Black Holes and Revelations",
+      "mechanic": "Black Hole Clone",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#31",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 64,
+      "phase": "Idyllic Dream - Black Holes and Revelations",
+      "mechanic": "1st Defamations/Stacks",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#35",
+      "role_variants": 8,
+      "tether_variants": 0
+    },
+    {
+      "index": 65,
+      "phase": "Idyllic Dream - Black Holes and Revelations",
+      "mechanic": "Platform + Cone",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#36",
+      "role_variants": 0,
+      "tether_variants": 0
+    },
+    {
+      "index": 66,
+      "phase": "Idyllic Dream - Black Holes and Revelations",
+      "mechanic": "2nd Defamations/Stacks",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#37",
+      "role_variants": 8,
+      "tether_variants": 0
+    },
+    {
+      "index": 67,
+      "phase": "Idyllic Dream - Black Holes and Revelations",
+      "mechanic": "Black Hole Clone Resolves",
+      "guide_url": "https://raidplan.io/plan/zoeminUT6l2gaOWp#38",
+      "role_variants": 0,
+      "tether_variants": 0
+    }
+  ]
+}

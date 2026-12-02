@@ -32,9 +32,11 @@ not claims of exact game-unit measurements from diagram pixels. The original
 raidplan is used for these positions; cactbot's cone opening direction labels
 differ in the inspected snapshot and are not treated as coordinate ground truth.
 
-Limits: this is component/event and geometric validation, not a rendered full
-plugin replay or an in-game visual test. A safe facing checks current living
-player positions, not their future movement. A blocked direct line is withheld;
-the guide does not calculate an alternate path through replay hazards. No
+Limits: this suite uses component/event and geometric validation. The separate
+ReplicationReplay suite also executes the built module on complete raw recordings.
+Neither is an in-game visual test. A safe facing checks current living player
+positions, not their future movement. Replay routes use pending impact positions,
+arrival times, a snapshot margin, arena bounds and the boss ring; impossible
+routes are withheld while a validated destination remains visible. No
 automatic player movement or rotation is added. Existing Static/DN Rep1 solvers
 are retained; the new formation solver applies to Clone Relative.

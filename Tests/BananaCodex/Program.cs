@@ -72,7 +72,7 @@ Hit(AID.HeavySlam);
 Check(Destination().Position==new WPos(95,105),"First stack event keeps stack guidance active");
 slam.NumCasts=2;
 Hit(AID.HeavySlam);
-Check(Destination().Instruction.Contains("Avoid the player cones"),"Both stacks resolving advances to projection");
+Check(Destination().Instruction.Contains("avoid the player cones"),"Both stacks resolving advances to projection");
 staging.WurmsBySlot[0]=new(){AssignedRole=Replication2Role.Cone1};
 Check(Destination().Instruction.Contains("face the boss"),"Projection player receives facing instruction");
 var projection=new Replication2HemorrhagicProjection(){NumCasts=1};
@@ -213,4 +213,4 @@ Check(module.Arena.Lines.Where((line,i)=>module.Arena.LineColors[i]==Colors.Safe
 
 
 
-checks += ReplicationRegression.Run(); checks += ComponentRegression.Run(); checks += DefaultsRegression.Run(); Console.WriteLine(checks+" checks passed.");
+checks += ReplicationRegression.Run(); checks += ComponentRegression.Run(); checks += DefaultsRegression.Run(); checks += RouteRegression.Run(); Console.WriteLine(checks+" checks passed.");

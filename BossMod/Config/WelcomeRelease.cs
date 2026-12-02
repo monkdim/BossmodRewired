@@ -15,9 +15,10 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Your recordings get another try", "The upload service now handles large recordings and simultaneous contributors through one shared coordinator. Unfinished automatic reuploads resume after this welcome closes, while you are outside a duty."),
+        new("A little green trail for Replication 2", "Banana Codex now shows a route around replay hazards and the boss to your next stack. STACK HERE and HOLD keep your destination clear until the stack resolves. If no safe route is available, the guide asks you to wait or adjust."),
+        new("Your job, front and center", "Replication 2 personal focus is on by default. Your route, destination, facing and nearby dangers stay visible while unrelated shapes and tethers are quieter. Turn personal focus off in M12S Phase 2 settings for the full overview."),
+        new("Replay positions and timing corrected", "Replay jumps and defamations now use their recorded impact positions. Resolving stacks and failure packets no longer remove unrelated hazards or skip the next stack."),
         new("Names stay out", "Character names are omitted and account IDs are replaced. Shared combat evidence includes positions, facing, debuffs, tethers, actions, damage, healing and arena events. Personal notes and raw network packets stay out."),
-        new("On by default, always your choice", "Full sharing is now the default for new installs and existing summary contributors. Previous explicit opt-outs stay off. Use the switch above or settings to turn sharing off at any time."),
-        new("Keep every little bit of progress", "Each verified recording chunk is remembered. Interrupted transfers resume at the missing chunks and wait longer when the service is busy. Your original recordings stay on disk. Existing TEA, M12S and FRU guidance remains included.")
+        new("Keep every little bit of progress", "Resumable recording uploads and all previous encounter and timer updates remain included. Use the sharing switch above or settings to turn sharing off at any time.")
     ];
 }

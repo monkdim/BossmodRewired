@@ -5,6 +5,18 @@ class Replication2Staging(BossModule module)
 {
     readonly M12S2LindwurmConfig _config = Service.Config.Get<M12S2LindwurmConfig>();
     readonly List<WurmClone> _sortedClones = [];
+    public readonly bool[] RecordedDefamations = new bool[8];
+    public bool DefamationsRecorded;
+    public bool ReplayAssignmentsChanged;
+
+    public void RecordDefamation(int slot)
+    {
+        if (slot is < 0 or >= 8)
+            return;
+        RecordedDefamations[slot] = true;
+        if (WurmsBySlot[slot] is { } clone && !clone.AssignedRole.IsDefam)
+            ReplayAssignmentsChanged = true;
+    }
 
     protected override Replication2Role? DeterminePlayerRole(PlayerClone c)
     {
@@ -591,10 +603,19 @@ sealed class Replication2ReenactmentOrder(BossModule module) : BossComponent(mod
             }
 
             var clone = staging.WurmsBySlot[slot];
-            var shape = clone?.Shape ?? CloneShape.Spread;
+            // The farthest bait can land on a different player after a death or a wrong bait.
+            // Its clone then replays a defamation, even if that player held a cone tether.
+            // A dead no-tether player who never recorded that bait has no fallback defamation.
+            var shape = clone?.Shape;
+            // Stack resolves after Mana Burst: a stack holder who also took the far bait
+            // still records their later stack (seen in both Nov 18 recordings).
+            if (staging.RecordedDefamations[slot] && shape is null or CloneShape.Cone or CloneShape.Spread)
+                shape = CloneShape.Spread;
+            if (shape == null && staging.DefamationsRecorded)
+                continue;
             var order = assignment.SpawnOrder;
 
-            Replay.Add((assignment.Actor, shape, order));
+            Replay.Add((assignment.Actor, shape ?? CloneShape.Spread, order));
         }
 
         var span = CollectionsMarshal.AsSpan(Replay);
@@ -618,15 +639,16 @@ sealed class Replication2ReenactmentOrder(BossModule module) : BossComponent(mod
 
 sealed class Replication2ReenactmentAOEs(BossModule module) : Components.GenericAOEs(module)
 {
-    // We store nullable AOEInstance to preserve timing "holes"
-    private readonly List<AOEInstance?> _predicted = [];
+    private readonly List<(AID Action, AOEInstance AOE)> _predicted = [];
 
     public const float DefamDelay = 1.2f;
     public const float ConeDelay = 1.9f;
     public const float StackDelay = 1.6f;
 
-    // Reusable buffer (max 4 visible at once)
-    private readonly AOEInstance[] _active = new AOEInstance[4];
+    // Keep all pending hazards available to the route planner and personal visual filter.
+    private readonly AOEInstance[] _active = new AOEInstance[8];
+
+    public IEnumerable<AOEInstance> PendingAOEs => _predicted.Select(p => p.AOE);
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
@@ -637,17 +659,12 @@ sealed class Replication2ReenactmentAOEs(BossModule module) : Components.Generic
         var span = CollectionsMarshal.AsSpan(_predicted);
 
         var visible = 0;
-        var limit = Math.Min(4, count);
+        var limit = Math.Min(8, count);
 
         for (var i = 0; i < limit; ++i)
         {
-            var p = span[i];
-            if (p == null)
-                continue;
-
-            var inst = p.Value;
-
-            var risky = i < 2;
+            var inst = span[i].AOE;
+            var risky = inst.Activation <= WorldState.FutureTime(5);
             inst.Risky = risky;
             inst.Color = risky ? Colors.Danger : Colors.AOE;
 
@@ -675,6 +692,7 @@ sealed class Replication2ReenactmentAOEs(BossModule module) : Components.Generic
 
             AOEShape? shape = null;
             var delay = 0f;
+            var action = AID.FirefallSplashReplay;
 
             switch (mechShape)
             {
@@ -685,41 +703,34 @@ sealed class Replication2ReenactmentAOEs(BossModule module) : Components.Generic
                 case CloneShape.Spread:
                     shape = new AOEShapeCircle(20f);
                     delay = DefamDelay;
+                    action = AID.ManaBurstReplay;
                     break;
 
                 case CloneShape.Cone:
                     shape = Replication2HemorrhagicProjection.Shape;
                     delay = ConeDelay;
+                    action = AID.HemorrhagicProjectionReplay;
                     break;
             }
 
             if (shape != null)
             {
                 var activation = initialCast.AddSeconds(delay);
-                _predicted.Add(new AOEInstance(
+                // Jump and defamation helpers resolve four yalms inward from the player clone.
+                // Cone and stack replays resolve at the clone itself (verified against replay packets).
+                var origin = actor.Position;
+                if (mechShape is CloneShape.Boss or CloneShape.Spread)
+                    origin += 4f * (Module.Center - origin).Normalized();
+                _predicted.Add((action, new AOEInstance(
                     shape,
-                    actor.Position,
+                    origin,
                     actor.Rotation,
                     activation
-                ));
-            }
-            else
-            {
-                _predicted.Add(null);
+                )));
             }
         }
 
-        // Sort by activation time without LINQ
-        _predicted.Sort(static (a, b) =>
-        {
-            if (a == null && b == null)
-                return 0;
-            if (a == null)
-                return 1;
-            if (b == null)
-                return -1;
-            return a.Value.Activation.CompareTo(b.Value.Activation);
-        });
+        _predicted.Sort(static (a, b) => a.AOE.Activation.CompareTo(b.AOE.Activation));
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
@@ -729,22 +740,43 @@ sealed class Replication2ReenactmentAOEs(BossModule module) : Components.Generic
             case (uint)AID.FirefallSplashReplay:
             case (uint)AID.ManaBurstReplay:
             case (uint)AID.HemorrhagicProjectionReplay:
-                if (_predicted.Count > 0)
+                // Same-wave mechanics can resolve in either packet order. Match the action and
+                // closest recorded origin instead of consuming an unrelated prediction.
+                var index = -1;
+                var best = float.MaxValue;
+                for (var i = 0; i < _predicted.Count; ++i)
                 {
-                    _predicted.RemoveAt(0);
+                    var p = _predicted[i];
+                    if (p.Action != (AID)spell.Action.ID)
+                        continue;
+                    var distance = Math.Min((p.AOE.Origin - caster.Position).LengthSq(), (p.AOE.Origin - spell.TargetXZ).LengthSq());
+                    if (distance < best) { best = distance; index = i; }
+                }
+                if (index >= 0 && best <= 4)
+                {
+                    _predicted.RemoveAt(index);
                     ++NumCasts;
                 }
-                break;
-
-            case (uint)AID.HeavySlamReplay:
-                if (_predicted.Count > 0)
-                    _predicted.RemoveAt(0);
                 break;
         }
     }
 }
 sealed class Replication2ReenactmentTowers(BossModule module) : Components.GenericTowers(module, (uint)AID.HeavySlamReplay)
 {
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        var guide = Module.FindComponent<BananaCodexGuidance>();
+        if (guide?.PersonalFocus != true || guide.ReplayStacksActive)
+            base.AddHints(slot, actor, hints);
+    }
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        var guide = Module.FindComponent<BananaCodexGuidance>();
+        if (guide?.PersonalFocus != true || !guide.HasAssignment(pcSlot))
+            base.DrawArenaForeground(pcSlot, pc);
+    }
+
     private readonly List<(WPos? Position, DateTime Activation)> _predicted = [];
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -770,10 +802,6 @@ sealed class Replication2ReenactmentTowers(BossModule module) : Components.Gener
                     initialCast.AddSeconds(Replication2ReenactmentAOEs.StackDelay)
                 ));
             }
-            else
-            {
-                _predicted.Add((null, initialCast));
-            }
         }
 
         // Sort by activation without LINQ
@@ -789,7 +817,7 @@ sealed class Replication2ReenactmentTowers(BossModule module) : Components.Gener
             return;
 
         var span = CollectionsMarshal.AsSpan(_predicted);
-        var limit = Math.Min(4, count);
+        var limit = count;
 
         for (var i = 0; i < limit; ++i)
         {
@@ -797,17 +825,20 @@ sealed class Replication2ReenactmentTowers(BossModule module) : Components.Gener
             if (pos == null)
                 continue;
 
-            // First two = safe color (0), later = danger color
-            var color = i >= 2 ? Colors.Danger : default;
+            BitMask forbidden = default;
+            var staging = Module.FindComponent<Replication2Staging>();
+            var banana = Service.Config.Get<M12S2LindwurmConfig>().Rep2Strategy == Replication2Strategy.BananaCodex;
+            for (var slot = 0; banana && slot < 8; ++slot)
+                if (staging?.WurmsBySlot[slot]?.AssignedRole is { } role && (role.IsCone || role.IsStack))
+                    forbidden.Set(slot);
 
             Towers.Add(new(
                 pos.Value,
                 5,          // radius
-                1,          // min players
+                banana ? 4 : 1, // Banana Codex: the four non-protean players soak together
                 4,          // max players
-                default,    // forbidden mask
-                activation,
-                color
+                forbidden,
+                activation
             ));
         }
     }
@@ -816,18 +847,21 @@ sealed class Replication2ReenactmentTowers(BossModule module) : Components.Gener
     {
         switch (spell.Action.ID)
         {
-            case (uint)AID.FirefallSplashReplay:
-            case (uint)AID.ManaBurstReplay:
-            case (uint)AID.HemorrhagicProjectionReplay:
-                if (_predicted.Count > 0)
-                    _predicted.RemoveAt(0);
-                break;
-
             case (uint)AID.HeavySlamReplay:
+            case (uint)AID.UnmitigatedImpact:
                 if (_predicted.Count > 0)
                 {
-                    _predicted.RemoveAt(0);
-                    ++NumCasts;
+                    var closest = 0;
+                    for (var i = 1; i < _predicted.Count; ++i)
+                        if ((_predicted[i].Position!.Value - caster.Position).LengthSq() < (_predicted[closest].Position!.Value - caster.Position).LengthSq())
+                            closest = i;
+                    // A failed tower emits both its stack and failure packets. The second packet
+                    // must not consume the next tower at the opposite end of the arena.
+                    if ((_predicted[closest].Position!.Value - caster.Position).LengthSq() <= 4)
+                    {
+                        _predicted.RemoveAt(closest);
+                        ++NumCasts;
+                    }
                 }
                 break;
         }
@@ -863,10 +897,6 @@ sealed class Replication2ReenactmentScaldingWaves(BossModule module) : Component
                     actor,
                     initialCast.AddSeconds(Replication2ReenactmentAOEs.ConeDelay)
                 ));
-            }
-            else
-            {
-                _predicted.Add((null, initialCast));
             }
         }
 
@@ -916,13 +946,6 @@ sealed class Replication2ReenactmentScaldingWaves(BossModule module) : Component
     {
         switch (spell.Action.ID)
         {
-            case (uint)AID.ManaBurstReplay:
-            case (uint)AID.HemorrhagicProjectionReplay:
-            case (uint)AID.HeavySlamReplay:
-                if (_predicted.Count > 0)
-                    _predicted.RemoveAt(0);
-                break;
-
             case (uint)AID.ScaldingWavesReplay:
                 _predicted.Clear();
                 ++NumCasts;

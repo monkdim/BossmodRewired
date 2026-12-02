@@ -14,15 +14,17 @@ namespace BossMod
     public readonly partial record struct Angle(float Rad) { public WDir ToDirection()=>new(MathF.Sin(Rad),MathF.Cos(Rad)); }
     record ActionID(uint ID);
     record ActorCastInfo(ActionID Action,Angle Rotation=default);
-    record ActorCastEvent(ActionID Action, WPos TargetXZ = default);
-    partial class Actor { public ulong InstanceID; public WPos Position; public Angle Rotation; public bool IsDead; public ActorCastInfo? CastInfo; }
+    record ActorCastEvent(ActionID Action, WPos TargetXZ = default) { public record Target(ulong ID); public List<Target> Targets=[]; }
+    partial class Actor { public ulong InstanceID; public WPos Position; public Angle Rotation; public bool IsDead; public ActorCastInfo? CastInfo; public float HitboxRadius=5; }
     class TextHints { public readonly List<(string,bool)> Values=[]; public void Add(string s,bool risk=true)=>Values.Add((s,risk)); }
     partial class Arena {
         public readonly List<WPos> Markers=[];
         public readonly List<(WPos,WPos)> Lines=[];
         public readonly List<uint> LineColors=[];
         public void ZoneCircleOutline(WPos p,float radius,uint color)=>Markers.Add(p);
-        public void AddLine(WPos p,WPos q,uint color){Lines.Add((p,q));LineColors.Add(color);}
+        public void AddLine(WPos p,WPos q,uint color,float thickness=1){Lines.Add((p,q));LineColors.Add(color);}
+        public readonly List<string> Labels=[];
+        public void TextWorld(WPos p,string text,uint color)=>Labels.Add(text);
     }
     static class Colors { public const uint Safe=1,Vulnerable=2,Other1=3,Object=4,Danger=5; }
     static class UICombo { public static string EnumString<T>(T v)=>v!.ToString()!; }
@@ -41,6 +43,7 @@ namespace BossMod
         public WorldState WorldState=new();
         public Arena Arena=new();
         public readonly Dictionary<Type,object> Components=[];
+        public DateTime CastFinishAt(ActorCastInfo spell,double delay=0)=>WorldState.FutureTime(5+delay);
         public T? FindComponent<T>() where T:class=>Components.GetValueOrDefault(typeof(T)) as T;
     }
     partial class BossComponent(BossModule module) {
@@ -52,6 +55,7 @@ namespace BossMod
         public virtual void OnEventCast(Actor actor,ActorCastEvent spell){}
         public virtual void AddHints(int slot,Actor actor,TextHints hints){}
         public virtual void DrawArenaForeground(int slot,Actor actor){}
+        public virtual bool DrawArenaForegroundLast=>false;
     }
     static class Service {
         public static Config Config=new();
@@ -67,6 +71,9 @@ namespace BossMod.Dawntrail.Savage.M12S2Lindwurm
         public class Player { public Replication2Role? WantedRole; }
         public class Clone { public Replication2Role AssignedRole; public Actor? Target; public bool Locked; }
         public bool PlayersAssigned=true; public bool WurmsAssigned;
+        public bool DefamationsRecorded=true,ReplayAssignmentsChanged;
+        public bool[] RecordedDefamations=new bool[8];
+        public void RecordDefamation(int slot){if(slot>=0)RecordedDefamations[slot]=true;}
         public Clone?[] WurmsBySlot=new Clone?[8];
         public Player?[] PlayersBySlot=new Player?[8];
         public List<Clone> WurmClones=[];
@@ -82,13 +89,16 @@ namespace BossMod.Dawntrail.Savage.M12S2Lindwurm
         public List<Tower> Towers=[];
     }
     class Replication2ReenactmentScaldingWaves {
-        public record Bait(Actor Target);
+        public record Bait(Actor Target) { public Actor Source=new(){Position=new(90,100)}; public TestConeShape Shape=new(); public Angle Rotation; public DateTime Activation; }
         public List<Bait> CurrentBaits=[];
     }
     class Replication2ReenactmentAOEs {
-        public record AOE(WPos Origin,bool Risky=true) { public bool Check(WPos p)=>p.InCircle(Origin,3); }
+        public record AOE(WPos Origin,bool Risky=true) { public bool Check(WPos p)=>p.InCircle(Origin,3); public TestCircleShape Shape=new(); public Angle Rotation; public DateTime Activation; }
+        public IEnumerable<AOE> PendingAOEs=>AOEs;
         public AOE[] AOEs=[];
         public ReadOnlySpan<AOE> ActiveAOEs(int slot,Actor actor)=>AOEs;
     }
 }
+
+namespace BossMod { class TestCircleShape { public ShapeDistance Distance(WPos origin,Angle rotation)=>new(p=>MathF.Sqrt((p-origin).LengthSq())-3); } }
 

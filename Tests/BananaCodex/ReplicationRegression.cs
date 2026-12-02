@@ -114,7 +114,8 @@ static class ReplicationRegression
         module.Raid.Actors[1].Position=center;
         module.Components[typeof(Replication2ReenactmentTowers)]=new Replication2ReenactmentTowers { Towers=[new(new(86,114),module.WorldState.FutureTime(2))] };
         module.Components[typeof(Replication2ReenactmentAOEs)]=new Replication2ReenactmentAOEs { AOEs=[new(new(93,107))] };
-        Check(Plan(1).Position==null,"Clear tower endpoint cannot produce a green line through a replay hazard");
+        Check(Plan(1).Position==new WPos(86,114),"Blocked direct route retains the clear stack destination");
+        Check(guide.Route(1,module.Raid.Actors[1],new(86,114)).Points.Length==0,"Impossible arrival deadline withholds the route rather than drawing through the hazard");
         guide.OnCastStarted(module.PrimaryActor,new(new((uint)AID.FirefallSplashCast)));
         guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),new(90,100)));
         module.Raid.Actors[0].Position=new(120,100);

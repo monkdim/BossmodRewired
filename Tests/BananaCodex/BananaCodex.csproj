@@ -3,6 +3,8 @@
 <ItemGroup>
 <Using Include="System.Runtime.InteropServices" />
 <Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/BananaCodexGuidance.cs" Link="BananaCodexGuidance.cs" />
+<Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/BananaCodexNavigation.cs" />
+<Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication2Route.cs" />
 <Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/Replication1Positions.cs" />
 <Compile Include="../../BossMod/Modules/Dawntrail/Savage/M12SP2Lindwurm/M12S2LindwurmEnums.cs" Link="Enums.cs" />
 <None Include="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />

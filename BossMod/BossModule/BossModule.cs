@@ -30,6 +30,10 @@ public abstract class BossModule : IDisposable
     // Override this in an encounter module to opt in; each entry is rendered as a separate bullet.
     public virtual string[] PrePullHints => [];
 
+    // Encounters may simplify visual clutter without removing mechanics or their safety checks.
+    public virtual bool FilterArenaVisuals => false;
+    public virtual bool ShouldDrawMechanic(int slot, Actor actor, AOEShape shape, WPos origin, Angle rotation = default, ulong targetID = 0) => true;
+
     // per-oid enemy lists; filled on first request
     public readonly Dictionary<uint, List<Actor>> RelevantEnemies = []; // key = actor OID
 
@@ -349,8 +353,12 @@ public abstract class BossModule : IDisposable
         DrawArenaForeground(pcSlot, pc);
         for (var i = 0; i < count; ++i)
         {
-            Components[i].DrawArenaForeground(pcSlot, pc);
+            if (!Components[i].DrawArenaForegroundLast)
+                Components[i].DrawArenaForeground(pcSlot, pc);
         }
+        for (var i = 0; i < count; ++i)
+            if (Components[i].DrawArenaForegroundLast)
+                Components[i].DrawArenaForeground(pcSlot, pc);
 
         if (WindowConfig.ShowMeleeRangeIndicator)
         {

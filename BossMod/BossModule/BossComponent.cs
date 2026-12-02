@@ -42,6 +42,7 @@ public class BossComponent(BossModule module)
     public virtual PlayerPriority CalcPriority(int pcSlot, Actor pc, int playerSlot, Actor player, ref uint customColor) => PlayerPriority.Irrelevant; // determine how particular party member should be drawn; if custom color is left untouched, standard color is selected
     public virtual void DrawArenaBackground(int pcSlot, Actor pc) { } // called at the beginning of arena draw, good place to draw aoe zones
     public virtual void DrawArenaForeground(int pcSlot, Actor pc) { } // called after arena background and borders are drawn, good place to draw actors, tethers, etc.
+    public virtual bool DrawArenaForegroundLast => false; // personal guidance can stay above other mechanic outlines
 
     // world state event handlers
     public virtual void OnActorCreated(Actor actor) { }

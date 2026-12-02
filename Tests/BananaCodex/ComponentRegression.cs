@@ -76,6 +76,14 @@ static class ComponentRegression
         burst.OnEventCast(m.PrimaryActor,new(new((uint)AID.ManaBurstAOE),m.Raid.Actors[0].Position));
         var remaining=burst.Spreads.ToArray();m.Raid.Actors[2].Position=new(122,100);burst.Update();
         Check(burst.Spreads.SequenceEqual(remaining),"Resolving defamations do not retarget during packet sequence");
+        foreach(var spread in remaining)
+        {
+            var packet=new ActorCastEvent(new((uint)AID.ManaBurstAOE)){Targets=[new(spread.Target.InstanceID)]};
+            burst.OnEventCast(m.PrimaryActor,packet);
+            Check(staging.RecordedDefamations[m.Raid.FindSlot(spread.Target.InstanceID)],"Actual recipient is recorded even without a ground-target position");
+        }
+        burst.OnEventCast(m.PrimaryActor,new(new((uint)AID.ManaBurstAOE)){Targets=[new(m.Raid.Actors[4].InstanceID)]});
+        Check(staging.RecordedDefamations[4],"Actual lone recipient overrides a stale far-bait prediction");
         return checks;
     }
 }

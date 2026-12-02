@@ -22,6 +22,17 @@ SortOrder = 1,
 PlanLevel = 100)]
 public sealed class M12S2TheLindwurm : BossModule
 {
+    public override bool FilterArenaVisuals => FindComponent<BananaCodexGuidance>()?.PersonalFocus == true;
+
+    public override bool ShouldDrawMechanic(int slot, Actor actor, AOEShape shape, WPos origin, Angle rotation = default, ulong targetID = 0)
+    {
+        var guide = FindComponent<BananaCodexGuidance>();
+        if (targetID == actor.InstanceID || guide == null)
+            return true;
+        var distance = shape.Distance(origin, rotation);
+        return guide.Relevant(slot, actor, p => distance.Distance(p));
+    }
+
     public M12S2TheLindwurm(WorldState ws, Actor primary) : this(ws, primary, BuildArena()) { }
 
     private M12S2TheLindwurm(WorldState ws, Actor primary, (WPos center, ArenaBoundsCustom arena) a) : base(ws, primary, a.center, a.arena) { }

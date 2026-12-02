@@ -98,10 +98,11 @@ class M12S2LindwurmStates : StateMachineBuilder
         //.DeactivateOnExit<Replication2ScaldingWaves>(); // keep activated since we need to track targets
         ComponentCondition<Replication2ManaBurst>(id + 0x112u, 1.4f, static comp => comp.NumCasts > 0, "Defamations")
             .ActivateOnEnter<Replication2HeavySlam>()
-            .ActivateOnEnter<Replication2HemorrhagicProjection>()
-            .DeactivateOnExit<Replication2ManaBurst>();
+            .ActivateOnEnter<Replication2HemorrhagicProjection>();
         ComponentCondition<Replication2HeavySlam>(id + 0x113u, 5.5f, static comp => comp.NumCasts > 0, "Stacks")
             //.ExecOnEnter<Replication2HeavySlam>(static comp => comp.EnableHints = true)
+            // Defamations can arrive on separate frames; retain their observer after the first hit.
+            .DeactivateOnExit<Replication2ManaBurst>()
             .DeactivateOnExit<Replication2HeavySlam>();
         ComponentCondition<Replication2HemorrhagicProjection>(id + 0x114u, 1.8f, static comp => comp.NumCasts > 0, "Cones")
             .ExecOnEnter<Replication2HemorrhagicProjection>(static comp => comp.EnableHints = true)

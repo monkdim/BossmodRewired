@@ -66,6 +66,8 @@ public abstract class GenericAOEs(BossModule module, uint aid = default, string 
         for (var i = 0; i < len; ++i)
         {
             ref readonly var c = ref aoes[i];
+            if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, c.Shape, c.Origin, c.Rotation))
+                continue;
             using (Arena.WorldProjectionLayer(c.ArenaProjectionLayer, c.RestrictToArenaProjectionLayer))
             {
                 c.Shape.Draw(Arena, c.Origin, c.Rotation, c.Color == default ? default : c.Color);

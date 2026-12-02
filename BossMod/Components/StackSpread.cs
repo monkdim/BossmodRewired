@@ -634,6 +634,8 @@ public abstract class GenericStackSpread(BossModule module, bool raidwideOnResol
         {
             ref var s = ref stacks[i];
             var t = s.Target;
+            if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, new AOEShapeCircle(s.Radius), t.Position, targetID: t.InstanceID))
+                continue;
             if (!IncludeDeadTargets && t.IsDead) // player is dead and dead players are excluded
             {
                 continue;
@@ -668,6 +670,8 @@ public abstract class GenericStackSpread(BossModule module, bool raidwideOnResol
         {
             ref var s = ref spreads[i];
             var t = s.Target;
+            if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, new AOEShapeCircle(s.Radius), t.Position, targetID: t.InstanceID))
+                continue;
             if (!IncludeDeadTargets && t.IsDead) // player is dead and dead players are excluded
             {
                 continue;

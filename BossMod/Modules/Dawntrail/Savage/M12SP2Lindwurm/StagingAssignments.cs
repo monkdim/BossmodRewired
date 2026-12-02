@@ -354,6 +354,10 @@ abstract class StagingAssignment<TRole>(
 
             var correct = RoleEq(p.WantedRole, w.AssignedRole);
 
+            // Preserve the wanted tether and a wrong tether currently attached to us.
+            if (p.WantedRole != null && Module.FindComponent<BananaCodexGuidance>()?.PersonalFocus == true && !correct && w.Target != pc)
+                continue;
+
             var color = correct ? Colors.Safe : Colors.Danger;
             var thickness = w.Target == pc ? (correct ? 1 : 2) : (correct ? 2 : 1);
 

@@ -324,6 +324,8 @@ public class GenericBaitAway(BossModule module, uint aid = default, bool alwaysD
             ref var b = ref baits[i];
             if (!b.Source.IsDead && b.Target != pc && (AlwaysDrawOtherBaits || IsClippedBy(pc, ref b)))
             {
+                if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, b.Shape, BaitOrigin(ref b), b.Rotation, b.Target.InstanceID))
+                    continue;
                 using (Arena.WorldProjectionLayer(b.ResolveArenaProjectionLayer(Module), b.RestrictToArenaProjectionLayer))
                     b.Shape.Draw(Arena, BaitOrigin(ref b), b.Rotation);
             }
@@ -340,6 +342,8 @@ public class GenericBaitAway(BossModule module, uint aid = default, bool alwaysD
             ref var b = ref baits[i];
             if (!b.Source.IsDead && (OnlyShowOutlines || !OnlyShowOutlines && b.Target == pc))
             {
+                if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, b.Shape, BaitOrigin(ref b), b.Rotation, b.Target.InstanceID))
+                    continue;
                 using (Arena.WorldProjectionLayer(b.ResolveArenaProjectionLayer(Module), b.RestrictToArenaProjectionLayer))
                     b.Shape.Outline(Arena, BaitOrigin(ref b), b.Rotation);
             }
@@ -1027,6 +1031,8 @@ public class GenericBaitProximity(BossModule module, bool alwaysDrawOtherBaits =
                 // always draw stacks even if player isn't clipped by it
                 if (target != pc && (AlwaysDrawOtherBaits || b.IsStack || IsClippedBy(pc, ref b, target)))
                 {
+                    if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, b.Shape, BaitOrigin(ref b, target), BaitRotation(ref b, target), target.InstanceID))
+                        continue;
                     using (Arena.WorldProjectionLayer(b.ResolveArenaProjectionLayer(Module, target), b.RestrictToArenaProjectionLayer))
                         b.Shape.Draw(Arena, BaitOrigin(ref b, target), BaitRotation(ref b, target),
                             b.IsStack && ArenaProjectionLayerParticipantApplies(pc, b.ResolveArenaProjectionLayer(Module, target), b.RestrictToArenaProjectionLayer) ? Colors.Safe : Colors.AOE);
@@ -1051,6 +1057,8 @@ public class GenericBaitProximity(BossModule module, bool alwaysDrawOtherBaits =
                 var target = targets[j];
                 if (OnlyShowOutlines || !OnlyShowOutlines && target == pc)
                 {
+                    if (Module.FilterArenaVisuals && !Module.ShouldDrawMechanic(pcSlot, pc, b.Shape, BaitOrigin(ref b, target), BaitRotation(ref b, target), target.InstanceID))
+                        continue;
                     using (Arena.WorldProjectionLayer(b.ResolveArenaProjectionLayer(Module, target), b.RestrictToArenaProjectionLayer))
                         b.Shape.Outline(Arena, BaitOrigin(ref b, target), BaitRotation(ref b, target));
                 }

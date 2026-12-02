@@ -2,8 +2,9 @@ namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 
 // Replication 2 positions are relative to the arena center, with the boss jump west.
 // The assignment comes from locked tethers; the unassigned eighth player has role None.
-sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
+sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(module)
 {
+    public override bool DrawArenaForegroundLast => true;
     private enum Step { Tethers, Baits, Stacks, Projection, Kick, Reenactment, Netherwrath, Replay }
     private Step _step;
     private bool _far;
@@ -11,6 +12,7 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
     private int _defamationCasts;
     private int _stackCasts;
     private int _projectionCasts;
+    private DateTime _netherwrathDeadline;
     private readonly Replication2Staging _staging = module.FindComponent<Replication2Staging>()!;
     private bool Enabled => Service.Config.Get<M12S2LindwurmConfig>().Rep2Strategy == Replication2Strategy.BananaCodex;
 
@@ -20,6 +22,7 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
+        _routes.Clear();
         switch ((AID)spell.Action.ID)
         {
             case AID.FirefallSplashCast:
@@ -36,6 +39,7 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
             case AID.NetherwrathNear:
             case AID.NetherwrathFar:
                 _far = spell.Action.ID == (uint)AID.NetherwrathFar;
+                _netherwrathDeadline = Module.CastFinishAt(spell, 1.2);
                 _step = Step.Netherwrath;
                 break;
         }
@@ -43,6 +47,7 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
+        _routes.Clear();
         switch ((AID)spell.Action.ID)
         {
             case AID.FirefallSplash:
@@ -76,18 +81,22 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
             return plan;
         if (!Module.Bounds.Contains(position - Module.Center))
             return (null, "Stay inside the arena; adjust for the boss position");
-        var aoes = Module.FindComponent<Replication2ReenactmentAOEs>();
-        if ((_step == Step.Replay || _step == Step.Netherwrath) && aoes != null)
-            foreach (var aoe in aoes.ActiveAOEs(slot, actor))
+        if (Navigating)
+        {
+            var holdUntil = WorldState.FutureTime(Deadline(slot, actor, position) + 1.1f);
+            var aoes = Module.FindComponent<Replication2ReenactmentAOEs>();
+            foreach (var aoe in aoes?.PendingAOEs ?? [])
             {
-                if (!aoe.Risky)
+                if (aoe.Activation > holdUntil)
                     continue;
-                var distance = Replication1Positions.Distance(actor.Position, position);
-                var segments = Math.Max(1, (int)MathF.Ceiling(distance / 0.25f));
-                for (var i = 0; i <= segments; ++i)
-                    if (aoe.Check(actor.Position + ((float)i / segments) * (position - actor.Position)))
-                        return (null, "Replay AOE blocks the direct path; go around it before moving to your spot");
+                if (aoe.Shape.Distance(aoe.Origin, aoe.Rotation).Distance(position) < Replication2Route.Clearance)
+                    return (null, "WAIT: the next destination is still covered by a replay AOE");
             }
+            foreach (var bait in Module.FindComponent<Replication2ReenactmentScaldingWaves>()?.CurrentBaits ?? [])
+                if (bait.Target != actor && !bait.Target.IsDead && bait.Activation <= holdUntil
+                    && bait.Shape.Distance(bait.Source.Position, bait.Rotation).Distance(position) < Replication2Route.Clearance)
+                    return (null, "ADJUST: another player's cone covers your next spot; avoid the highlighted cone");
+        }
         return plan;
     }
 
@@ -114,6 +123,14 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
 
         if (Role(slot) is not { } role)
             return (null, "Wait for tethers to lock");
+
+        if (_step is Step.Reenactment or Step.Netherwrath or Step.Replay)
+        {
+            if (!_staging.DefamationsRecorded)
+                return (null, "Replay assignments are incomplete; use the live mechanics");
+            if (_staging.ReplayAssignmentsChanged)
+                return (null, "A different player took the far defamation: replay assignments changed; use the live mechanics");
+        }
 
         switch (_step)
         {
@@ -160,13 +177,13 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
             case Step.Projection:
                 return role.IsCone
                     ? (BananaCodexPositions.Stack(role, Module.PrimaryActor.Position), "Cone: stand inside the boss ring at the green circle; face the boss")
-                    : (null, "Avoid the player cones; prepare to get behind the boss");
+                    : (BananaCodexPositions.Stack(role, Module.PrimaryActor.Position), "HOLD: avoid the player cones; wait for both cones before moving");
             case Step.Kick:
                 if (Module.PrimaryActor.CastInfo is { } kick && kick.Action.ID == (uint)AID.SnakingKick)
                     return (Module.PrimaryActor.Position - 8f * kick.Rotation.ToDirection(), "Get behind the boss for Snaking Kick");
                 return (null, "Get behind the boss for Snaking Kick");
             case Step.Reenactment:
-                return (null, "Reenactment: prepare for the close/far stack");
+                return (BananaCodexPositions.Netherwrath(role, Module.PrimaryActor.Position), "Prepare at your close/far position; wait for the stack");
             case Step.Netherwrath:
                 return (BananaCodexPositions.Netherwrath(role, Module.PrimaryActor.Position),
                     role.IsCone || role.IsStack
@@ -203,8 +220,7 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
                     if (tower.Activation < first.Activation)
                         first = tower;
                 // Only the current pair belongs to this step; future towers are previews.
-                if (first.Activation <= WorldState.FutureTime(5))
-                    return (first.Position, "Soak the current clone tower; then move to the next");
+                return (first.Position, "STACK HERE: stay with the four tower soakers until this stack resolves");
             }
         }
 
@@ -220,6 +236,14 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         var (position, instruction) = Destination(slot, actor);
+        if (position is { } destination && Navigating)
+        {
+            var route = Route(slot, actor, destination);
+            instruction = actor.Position.InCircle(destination, 1.5f)
+                ? $"HOLD: {instruction}"
+                : route.Points.Length == 0 ? "WAIT / ADJUST: no clear route to your next spot yet; avoid the highlighted hazards"
+                : $"MOVE: follow the green route. {instruction}";
+        }
         if (!string.IsNullOrEmpty(instruction))
             hints.Add(instruction, position is { } p && !actor.Position.InCircle(p, 2f));
         if ((_step == Step.Projection || _step == Step.Stacks) && Enabled && !actor.IsDead && Role(slot) is { } role && role.IsCone)
@@ -274,7 +298,32 @@ sealed class BananaCodexGuidance(BossModule module) : BossComponent(module)
         if (position is not { } target || !Module.Bounds.Contains(target - Module.Center))
             return;
 
-        Arena.AddLine(pc.Position, target, Colors.Safe);
+        if (Navigating)
+        {
+            var route = Route(pcSlot, pc, target);
+            for (var i = 1; i < route.Points.Length; ++i)
+            {
+                var a = route.Points[i - 1]; var b = route.Points[i];
+                Arena.AddLine(a, b, Colors.Safe, 2f);
+                var delta = b - a;
+                var length = MathF.Sqrt(delta.LengthSq());
+                if (length < 1) continue;
+                var dir = delta / length;
+                var tip = a + 0.65f * delta;
+                var side = new WDir(-dir.Z, dir.X);
+                Arena.AddLine(tip, tip - 0.8f * dir + 0.4f * side, Colors.Safe, 2f);
+                Arena.AddLine(tip, tip - 0.8f * dir - 0.4f * side, Colors.Safe, 2f);
+            }
+            var label = Role(pcSlot) is { } r && (_step == Step.Replay ? !r.IsCone && !r.IsStack : r.IsCone || r.IsStack) ? "STACK HERE" : "YOUR SPOT";
+            if (pc.Position.InCircle(target, 1.5f)) label = "HOLD";
+            Arena.TextWorld(target + new WDir(0, -1.5f), label, Colors.Safe);
+        }
+        else
+        {
+            Arena.AddLine(pc.Position, target, Colors.Safe);
+            if (_step == Step.Stacks)
+                Arena.TextWorld(target + new WDir(0, -1.5f), pc.Position.InCircle(target, 1.5f) ? "HOLD" : "STACK HERE", Colors.Safe);
+        }
         Arena.ZoneCircleOutline(target, 1f, Colors.Safe);
         if ((_step == Step.Projection || _step == Step.Stacks) && Role(pcSlot) is { } role && role.IsCone)
         {
