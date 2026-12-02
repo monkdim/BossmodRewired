@@ -1,4 +1,4 @@
-﻿namespace BossMod.Heavensward.Alliance.A14Echidna;
+namespace BossMod.Heavensward.Alliance.A14Echidna;
 
 class A14EchidnaStates : StateMachineBuilder
 {
@@ -12,10 +12,14 @@ class A14EchidnaStates : StateMachineBuilder
             .ActivateOnEnter<AbyssalReaperKnockback>()
             .ActivateOnEnter<Petrifaction1>()
             .ActivateOnEnter<Petrifaction2>()
-            .ActivateOnEnter<Gehenna>()
             .ActivateOnEnter<BloodyHarvest>()
             .ActivateOnEnter<Deathstrike>()
             .ActivateOnEnter<FlameWreath>()
-            .ActivateOnEnter<SerpentineStrike>();
+            .ActivateOnEnter<SerpentineStrike>()
+            .ActivateOnEnter<DemonicDescent>()
+            .ActivateOnEnter<EchidnaCleave>()
+            .ActivateOnEnter<Gehenna>()
+            .ActivateOnEnter<SplitTether>()
+            .ActivateOnEnter<Adds>();
     }
 }

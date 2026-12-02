@@ -15,9 +15,10 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("A little green trail for Replication 2", "Banana Codex now shows a route around replay hazards and the boss to your next stack. STACK HERE and HOLD keep your destination clear until the stack resolves. If no safe route is available, the guide asks you to wait or adjust."),
-        new("Your job, front and center", "Replication 2 personal focus is on by default. Your route, destination, facing and nearby dangers stay visible while unrelated shapes and tethers are quieter. Turn personal focus off in M12S Phase 2 settings for the full overview."),
-        new("Replay positions and timing corrected", "Replay jumps and defamations now use their recorded impact positions. Resolving stacks and failure packets no longer remove unrelated hazards or skip the next stack."),
+        new("More little guides, ready to help", "39 previously WIP encounters now load with the normal defaults, including Heavensward and Stormblood alliance bosses, Smileton, Stigma Dreamscape, and normal Arkveld. Your individual encounter switches still apply; enabling every WIP module is not required."),
+        new("A clearer answer for your mechanic", "New coverage includes alliance-raid stacks, spreads, tethers and attack sequences, Construct 7 math circles, and Smileton face lanes chosen from your debuff. King Behemoth, Phlegethon and Xande now load normally too."),
+        new("Your recordings made these fixes possible", "Xande's stacks and levitation warning are active. WIP Five-headed Dragon gains thunder stacks, and WIP Cloud of Darkness now follows the full chasing-blast sequence with the correct first and follow-up sizes. Ten encounters still need more work before automatic activation."),
+        new("Steadier movement hints", "Wall knockbacks no longer fail for small or transformed characters. Stop/move warnings now correctly compare your current and previous positions. All prior M12S, FRU, TEA, timer and upload improvements remain included."),
         new("Names stay out", "Character names are omitted and account IDs are replaced. Shared combat evidence includes positions, facing, debuffs, tethers, actions, damage, healing and arena events. Personal notes and raw network packets stay out."),
         new("Keep every little bit of progress", "Resumable recording uploads and all previous encounter and timer updates remain included. Use the sharing switch above or settings to turn sharing off at any time.")
     ];

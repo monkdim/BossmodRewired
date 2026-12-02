@@ -1,4 +1,4 @@
-﻿namespace BossMod.Heavensward.Alliance.A23Headstone;
+namespace BossMod.Heavensward.Alliance.A23Headstone;
 
 class A23HeadstoneStates : StateMachineBuilder
 {
@@ -7,6 +7,9 @@ class A23HeadstoneStates : StateMachineBuilder
         TrivialPhase()
             .ActivateOnEnter<TremblingEpigraph>()
             .ActivateOnEnter<FlaringEpigraph>()
-            .ActivateOnEnter<BigBurst>();
+            .ActivateOnEnter<FlaringEpigraphShield>()
+            .ActivateOnEnter<BigBurst>()
+            .ActivateOnEnter<Epigraph>()
+            .ActivateOnEnter<Adds>();
     }
 }

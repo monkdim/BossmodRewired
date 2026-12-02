@@ -5,6 +5,7 @@ class BreathOfFire(BossModule module) : Components.SimpleAOEs(module, (uint)AID.
 class BreathOfLight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BreathOfLight, 6);
 class BreathOfPoison(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BreathOfPoison, 6);
 class BreathOfIce(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BreathOfIce, 6);
+class BreathOfThunder(BossModule module) : Components.StackWithIcon(module, (uint)IconID.BreathOfThunder, (uint)AID.BreathOfThunder, 6f, 6.1d, 4);
 
 class Radiance(BossModule module) : Components.RaidwideCast(module, (uint)AID.Radiance);
 class HeatWave(BossModule module) : Components.RaidwideCast(module, (uint)AID.HeatWave);

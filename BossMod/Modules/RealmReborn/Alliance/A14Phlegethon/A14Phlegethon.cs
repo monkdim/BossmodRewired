@@ -7,7 +7,7 @@ class MegiddoFlame5(BossModule module) : Components.SimpleAOEs(module, (uint)AID
 class MoonfallSlash(BossModule module) : Components.SimpleAOEs(module, (uint)AID.MoonfallSlash, new AOEShapeCone(15, 60.Degrees()));
 class VacuumSlash2(BossModule module) : Components.SimpleAOEs(module, (uint)AID.VacuumSlash2, new AOEShapeCone(80, 22.5f.Degrees()));
 
-[ModuleInfo(BossModuleInfo.Maturity.WIP, Contributors = "The Combat Reborn Team", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 92, NameID = 732)]
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "The Combat Reborn Team", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 92, NameID = 732)]
 public class A14Phlegethon(WorldState ws, Actor primary) : BossModule(ws, primary, new(-110, 180), new ArenaBoundsCircle(35))
 {
     protected override void DrawEnemies(int pcSlot, Actor pc)

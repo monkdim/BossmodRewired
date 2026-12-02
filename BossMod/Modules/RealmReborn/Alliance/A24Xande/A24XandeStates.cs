@@ -10,7 +10,7 @@ class A24XandeStates : StateMachineBuilder
             .ActivateOnEnter<BurningRave2>()
             .ActivateOnEnter<AncientQuake>()
             .ActivateOnEnter<AncientQuaga>()
-            //.ActivateOnEnter<Stackmarker>()
+            .ActivateOnEnter<Imperium>()
             .ActivateOnEnter<AuraCannon>();
     }
 }

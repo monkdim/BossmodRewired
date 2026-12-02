@@ -1,4 +1,4 @@
-﻿namespace BossMod.Heavensward.Alliance.A35Diabolos;
+namespace BossMod.Heavensward.Alliance.A35Diabolos;
 
 class A35DiabolosStates : StateMachineBuilder
 {
@@ -6,9 +6,12 @@ class A35DiabolosStates : StateMachineBuilder
     {
         TrivialPhase()
             .ActivateOnEnter<Nightmare>()
-            .ActivateOnEnter<NightTerror>()
             .ActivateOnEnter<RuinousOmen1>()
             .ActivateOnEnter<RuinousOmen2>()
-            .ActivateOnEnter<UltimateTerror>();
+            .ActivateOnEnter<UltimateTerror>()
+            .ActivateOnEnter<NightTerror>()
+            .ActivateOnEnter<AutoAttackCleave>()
+            .ActivateOnEnter<VoidCall>()
+            .ActivateOnEnter<Adds>();
     }
 }

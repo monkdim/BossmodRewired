@@ -250,7 +250,10 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
 
             if (StopAtWall)
             {
-                distance = Math.Min(distance, Arena.IntersectRayBounds(from, dir) - Math.Clamp(actor.HitboxRadius - approxHitBoxRadius, maxIntersectionError, actor.HitboxRadius - approxHitBoxRadius)); // hitbox radius can be != 0.5 if player is transformed/mounted, but normal arenas with walls should account for walkable arena in their shape already
+                // Small/transformed actors can be narrower than the ordinary-player allowance.
+                // Clamp's upper bound used to become negative and throw while drawing their hints.
+                var clearance = Math.Max(maxIntersectionError, actor.HitboxRadius - approxHitBoxRadius);
+                distance = Math.Max(0f, Math.Min(distance, Arena.IntersectRayBounds(from, dir) - clearance));
             }
 
             if (StopAfterWall)
@@ -272,9 +275,9 @@ public abstract class GenericKnockback(BossModule module, uint aid = default, in
                         distanceToWall = t;
                     }
                 }
-                var hitboxradius = actor.HitboxRadius < approxHitBoxRadius ? 0.5f : actor.HitboxRadius; // some NPCs have less than 0.5 radius and cause error while clamping
+                var clearance = Math.Max(maxIntersectionError, actor.HitboxRadius - approxHitBoxRadius);
                 distance = distanceToWall < float.MaxValue
-                    ? Math.Min(distance, distanceToWall - Math.Clamp(hitboxradius - approxHitBoxRadius, maxIntersectionError, hitboxradius - approxHitBoxRadius))
+                    ? Math.Max(0f, Math.Min(distance, distanceToWall - clearance))
                     : Math.Min(distance, Arena.IntersectRayBounds(from, dir) + maxIntersectionError);
             }
 

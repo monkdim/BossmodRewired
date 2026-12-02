@@ -16,7 +16,6 @@ sealed class O1NAlteRoiteStates : StateMachineBuilder
             .ActivateOnEnter<DownburstTornado>()
             .ActivateOnEnter<FireOrbsTimedFollowAOE>()
             .ActivateOnEnter<TwinBoltAOE>()
-            .ActivateOnEnter<BlazeLevinStackSpread>()
-;
+            .ActivateOnEnter<BlazeLevinStackSpread>();
     }
 }

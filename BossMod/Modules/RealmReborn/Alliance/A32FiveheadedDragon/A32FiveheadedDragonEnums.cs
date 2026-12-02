@@ -60,7 +60,7 @@ public enum SID : uint
 
 public enum IconID : uint
 {
-    Icon318 = 318, // player
+    BreathOfThunder = 318, // player, resolves about 6.1s later
     Icon46 = 46, // player
 }
 

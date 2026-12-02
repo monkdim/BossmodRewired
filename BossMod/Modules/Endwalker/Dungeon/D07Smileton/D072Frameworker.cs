@@ -1,4 +1,4 @@
-﻿namespace BossMod.Endwalker.Dungeon.D07Smileton.D072Frameworker;
+namespace BossMod.Endwalker.Dungeon.D07Smileton.D072Frameworker;
 
 public enum OID : uint
 {
@@ -53,5 +53,5 @@ class D072FrameworkerStates : StateMachineBuilder
     }
 }
 
-[ModuleInfo(BossModuleInfo.Maturity.WIP, Contributors = "The Combat Reborn Team", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 794, NameID = 10333)]
+[ModuleInfo(BossModuleInfo.Maturity.Contributed, Contributors = "The Combat Reborn Team (LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 794, NameID = 10333)]
 public class D072Frameworker(WorldState ws, Actor primary) : BossModule(ws, primary, new(64, -112), new ArenaBoundsCircle(20));

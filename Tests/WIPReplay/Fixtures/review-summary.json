@@ -1,0 +1,2242 @@
+{
+  "release": "1.30.0.0",
+  "dataSnapshot": "3fab1b7260a68023dc75799c3ca4b3a79c01dbab",
+  "upstream": "3014155f0cd118ad3ba30028bf768f142b5c2232",
+  "cactbot": "33896d3e20a0e0e69d5ab3d5b8bc0129a13615bd",
+  "recordings": 71,
+  "modules": 49,
+  "enabled": 39,
+  "held": 10,
+  "operations": 85240552,
+  "frames": 6731940,
+  "resolvedPredictions": 2654,
+  "damagePositionsScreened": 2680,
+  "expectedFalloffOutsideNearCircle": 774,
+  "boundaryDiagnostics": [
+    {
+      "module": "BossMod.Stormblood.Alliance.A35UltimaP2.A35UltimaP2",
+      "action": 14526,
+      "at": "2026-08-30T19:53:04.6925389",
+      "margin": 1.5836458,
+      "shape": "Circle: r=6.000, ifz=False"
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A34CloudofDarkness.A34CloudofDarkness",
+      "action": 3297,
+      "at": "2026-08-27T09:28:34.0496921",
+      "margin": 1.6364441,
+      "shape": "Rect: l=74.000+0.000, w=24, off=0.000, ifz=False"
+    }
+  ],
+  "runtimeFailures": 0,
+  "rows": [
+    {
+      "module": "BossMod.RealmReborn.Alliance.A11BoneDragon.A11BoneDragon",
+      "enabled": false,
+      "recordings": 12,
+      "recordingHashes": [
+        "09d8c0ade17625076c39feca5be3f4d355a6ead5933930c16de5beb974747108",
+        "1f2c949d23cde72102156026df3f9a8de6092c1027cd9d042c44c0c27af33918",
+        "222fef41fd919818513feb651f6f01159a3bd181aec53f6f0e70ce2e39a5d54d",
+        "51c7ce846826c695a8b06defa1375316f36bb5189f6960d136f9e4ef7f5d5914",
+        "5cb30548a901ea4e304c8f4a1637cb2ffdf88bcdb71ca5f9d0df84e45ee6daf1",
+        "8bcadda9396ec820a47bd4fd57529d50fb87707e835aa1182e2dccadec2b108c",
+        "94bca5ad95993e5a457c281159e123c5ba8f6e3832132626b538b4576b6cf180",
+        "99ee7e7b5249aa3dcb179e8c267615f8f7fa393b4044b5a12feabf732d6ba889",
+        "a51c52c6217effa17314a9f1b9308b2c8d973c6e4c36ecc6de5f4c918cce56f8",
+        "dc16173ecf3d565b14b6aab71dbe2cd380094e0a2b28520b5f71eb94d9c194cb",
+        "e8202729fdf36e61498726fc2d4ffaf9ac0777ddc290069837fa979371b0972d",
+        "ec5f198afe934b9846e899fd420d77584a861be69b0f6ea181dafcaa59ad38fd"
+      ],
+      "componentsBefore": [
+        "Apocalypse",
+        "EvilEye",
+        "Level5Petrify",
+        "Stone"
+      ],
+      "componentsAfter": [
+        "Apocalypse",
+        "EvilEye",
+        "Level5Petrify",
+        "Stone"
+      ],
+      "addedComponents": [],
+      "note": "Resurrection cycles, poison-floor changes and skeleton arrivals still lack complete guidance.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A12Thanatos.A12Thanatos",
+      "enabled": false,
+      "recordings": 12,
+      "recordingHashes": [
+        "09d8c0ade17625076c39feca5be3f4d355a6ead5933930c16de5beb974747108",
+        "1f2c949d23cde72102156026df3f9a8de6092c1027cd9d042c44c0c27af33918",
+        "222fef41fd919818513feb651f6f01159a3bd181aec53f6f0e70ce2e39a5d54d",
+        "51c7ce846826c695a8b06defa1375316f36bb5189f6960d136f9e4ef7f5d5914",
+        "5cb30548a901ea4e304c8f4a1637cb2ffdf88bcdb71ca5f9d0df84e45ee6daf1",
+        "8bcadda9396ec820a47bd4fd57529d50fb87707e835aa1182e2dccadec2b108c",
+        "94bca5ad95993e5a457c281159e123c5ba8f6e3832132626b538b4576b6cf180",
+        "99ee7e7b5249aa3dcb179e8c267615f8f7fa393b4044b5a12feabf732d6ba889",
+        "a51c52c6217effa17314a9f1b9308b2c8d973c6e4c36ecc6de5f4c918cce56f8",
+        "dc16173ecf3d565b14b6aab71dbe2cd380094e0a2b28520b5f71eb94d9c194cb",
+        "e8202729fdf36e61498726fc2d4ffaf9ac0777ddc290069837fa979371b0972d",
+        "ec5f198afe934b9846e899fd420d77584a861be69b0f6ea181dafcaa59ad38fd"
+      ],
+      "componentsBefore": [
+        "AstralLight",
+        "BlackCloud",
+        "Cloudscourge",
+        "VoidFireII"
+      ],
+      "componentsAfter": [
+        "AstralLight",
+        "AstralRealignment",
+        "BlackCloud",
+        "Cloudscourge",
+        "VoidFireII"
+      ],
+      "addedComponents": [
+        "AstralRealignment"
+      ],
+      "note": "Added Astral Realignment target instructions. Crepuscule Blade and pot interactions still need geometry/behavior verification.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A13KingBehemoth.A13KingBehemoth",
+      "enabled": true,
+      "recordings": 12,
+      "recordingHashes": [
+        "09d8c0ade17625076c39feca5be3f4d355a6ead5933930c16de5beb974747108",
+        "1f2c949d23cde72102156026df3f9a8de6092c1027cd9d042c44c0c27af33918",
+        "222fef41fd919818513feb651f6f01159a3bd181aec53f6f0e70ce2e39a5d54d",
+        "51c7ce846826c695a8b06defa1375316f36bb5189f6960d136f9e4ef7f5d5914",
+        "5cb30548a901ea4e304c8f4a1637cb2ffdf88bcdb71ca5f9d0df84e45ee6daf1",
+        "8bcadda9396ec820a47bd4fd57529d50fb87707e835aa1182e2dccadec2b108c",
+        "94bca5ad95993e5a457c281159e123c5ba8f6e3832132626b538b4576b6cf180",
+        "99ee7e7b5249aa3dcb179e8c267615f8f7fa393b4044b5a12feabf732d6ba889",
+        "a51c52c6217effa17314a9f1b9308b2c8d973c6e4c36ecc6de5f4c918cce56f8",
+        "dc16173ecf3d565b14b6aab71dbe2cd380094e0a2b28520b5f71eb94d9c194cb",
+        "e8202729fdf36e61498726fc2d4ffaf9ac0777ddc290069837fa979371b0972d",
+        "ec5f198afe934b9846e899fd420d77584a861be69b0f6ea181dafcaa59ad38fd"
+      ],
+      "componentsBefore": [
+        "CharybdisAOE",
+        "EclipticMeteor",
+        "SelfDestruct"
+      ],
+      "componentsAfter": [
+        "CharybdisAOE",
+        "EclipticMeteor",
+        "SelfDestruct"
+      ],
+      "addedComponents": [],
+      "note": "Enabled recorded meteor-cover and Charybdis guidance.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A14Phlegethon.A14Phlegethon",
+      "enabled": true,
+      "recordings": 12,
+      "recordingHashes": [
+        "09d8c0ade17625076c39feca5be3f4d355a6ead5933930c16de5beb974747108",
+        "1f2c949d23cde72102156026df3f9a8de6092c1027cd9d042c44c0c27af33918",
+        "222fef41fd919818513feb651f6f01159a3bd181aec53f6f0e70ce2e39a5d54d",
+        "51c7ce846826c695a8b06defa1375316f36bb5189f6960d136f9e4ef7f5d5914",
+        "5cb30548a901ea4e304c8f4a1637cb2ffdf88bcdb71ca5f9d0df84e45ee6daf1",
+        "8bcadda9396ec820a47bd4fd57529d50fb87707e835aa1182e2dccadec2b108c",
+        "94bca5ad95993e5a457c281159e123c5ba8f6e3832132626b538b4576b6cf180",
+        "99ee7e7b5249aa3dcb179e8c267615f8f7fa393b4044b5a12feabf732d6ba889",
+        "a51c52c6217effa17314a9f1b9308b2c8d973c6e4c36ecc6de5f4c918cce56f8",
+        "dc16173ecf3d565b14b6aab71dbe2cd380094e0a2b28520b5f71eb94d9c194cb",
+        "e8202729fdf36e61498726fc2d4ffaf9ac0777ddc290069837fa979371b0972d",
+        "ec5f198afe934b9846e899fd420d77584a861be69b0f6ea181dafcaa59ad38fd"
+      ],
+      "componentsBefore": [
+        "AncientFlare1",
+        "MegiddoFlame2",
+        "MegiddoFlame3",
+        "MegiddoFlame4",
+        "MegiddoFlame5",
+        "MoonfallSlash",
+        "VacuumSlash2"
+      ],
+      "componentsAfter": [
+        "AncientFlare1",
+        "MegiddoFlame2",
+        "MegiddoFlame3",
+        "MegiddoFlame4",
+        "MegiddoFlame5",
+        "MoonfallSlash",
+        "VacuumSlash2"
+      ],
+      "addedComponents": [],
+      "note": "Enabled existing capture-tested Ancient Flare platform instruction and attack geometry.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A21Scylla.A21Scylla",
+      "enabled": false,
+      "recordings": 13,
+      "recordingHashes": [
+        "27181c42daf2b089e14eeb89f8c36758e74d5e86c397f81cf0f57f25f900020f",
+        "4e1423d7ccb3f4572cfdb1ac94ee6fa72830e5b748a9364f229cc77be2d6d662",
+        "5453410a70f32088ee689074c2eeac89e55634e38b1d21bd2e939ff807746b9e",
+        "56f5ac6f2c0f4512354b3035b2c534a5436f18c9289d4cf5d53a3b7c87cb01ff",
+        "779e4b7cd910aa7b086b53980c598db50eb39c273fcda898f39c104c13539bce",
+        "8aefb7486f0162d75ea83ba07e8e841621b512c3a963f67e13ca7555d7b18d2c",
+        "93403867c93092e413e4dbe9e0dd7141e19efe2eaf877c6e9f636de75882170b",
+        "9836eddbd13c4ad246c6393fc805991f1a2bd20bb3542f768fed8a74e325e2ca",
+        "c6fe5761138e0f65088de46ffca54e6be37d6d1790e59a3ee01e42fd8b9b3605",
+        "c9cfeacfafe40946145790bda4002d0aee1012d1086be76f6c741a5dd43c9613",
+        "d1ca445623a484bb0a7ee72e26091bd613d1efbf90cc08a359041ca0e455795f",
+        "e5abd3ce29725a61814ecdad3f10bd21331ea7ce1a3d61a33ed12bb5f87ba69b",
+        "f9e0d87dcf7492f6d240cc117ae59eeba9889b21af08de4438dec58106e6a7ca"
+      ],
+      "componentsBefore": [
+        "AncientFlare",
+        "InfiniteAnguish",
+        "SearingChain",
+        "Topple"
+      ],
+      "componentsAfter": [
+        "AncientFlare",
+        "InfiniteAnguish",
+        "SearingChain",
+        "Topple"
+      ],
+      "addedComponents": [],
+      "note": "Orb delivery, ice/fire interactions and the later Daybreak/platform sequence remain incomplete.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A22Glasya.A22Glasya",
+      "enabled": false,
+      "recordings": 13,
+      "recordingHashes": [
+        "27181c42daf2b089e14eeb89f8c36758e74d5e86c397f81cf0f57f25f900020f",
+        "4e1423d7ccb3f4572cfdb1ac94ee6fa72830e5b748a9364f229cc77be2d6d662",
+        "5453410a70f32088ee689074c2eeac89e55634e38b1d21bd2e939ff807746b9e",
+        "56f5ac6f2c0f4512354b3035b2c534a5436f18c9289d4cf5d53a3b7c87cb01ff",
+        "779e4b7cd910aa7b086b53980c598db50eb39c273fcda898f39c104c13539bce",
+        "8aefb7486f0162d75ea83ba07e8e841621b512c3a963f67e13ca7555d7b18d2c",
+        "93403867c93092e413e4dbe9e0dd7141e19efe2eaf877c6e9f636de75882170b",
+        "9836eddbd13c4ad246c6393fc805991f1a2bd20bb3542f768fed8a74e325e2ca",
+        "c6fe5761138e0f65088de46ffca54e6be37d6d1790e59a3ee01e42fd8b9b3605",
+        "c9cfeacfafe40946145790bda4002d0aee1012d1086be76f6c741a5dd43c9613",
+        "d1ca445623a484bb0a7ee72e26091bd613d1efbf90cc08a359041ca0e455795f",
+        "e5abd3ce29725a61814ecdad3f10bd21331ea7ce1a3d61a33ed12bb5f87ba69b",
+        "f9e0d87dcf7492f6d240cc117ae59eeba9889b21af08de4438dec58106e6a7ca"
+      ],
+      "componentsBefore": [
+        "Aura",
+        "VileUtterance"
+      ],
+      "componentsAfter": [
+        "Aura",
+        "VileUtterance"
+      ],
+      "addedComponents": [],
+      "note": "Corrected Vile Utterance reach to the game Action range plus boss hitbox. Platform transitions and Clockwork mechanics remain incomplete.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A24Xande.A24Xande",
+      "enabled": true,
+      "recordings": 13,
+      "recordingHashes": [
+        "27181c42daf2b089e14eeb89f8c36758e74d5e86c397f81cf0f57f25f900020f",
+        "4e1423d7ccb3f4572cfdb1ac94ee6fa72830e5b748a9364f229cc77be2d6d662",
+        "5453410a70f32088ee689074c2eeac89e55634e38b1d21bd2e939ff807746b9e",
+        "56f5ac6f2c0f4512354b3035b2c534a5436f18c9289d4cf5d53a3b7c87cb01ff",
+        "779e4b7cd910aa7b086b53980c598db50eb39c273fcda898f39c104c13539bce",
+        "8aefb7486f0162d75ea83ba07e8e841621b512c3a963f67e13ca7555d7b18d2c",
+        "93403867c93092e413e4dbe9e0dd7141e19efe2eaf877c6e9f636de75882170b",
+        "9836eddbd13c4ad246c6393fc805991f1a2bd20bb3542f768fed8a74e325e2ca",
+        "c6fe5761138e0f65088de46ffca54e6be37d6d1790e59a3ee01e42fd8b9b3605",
+        "c9cfeacfafe40946145790bda4002d0aee1012d1086be76f6c741a5dd43c9613",
+        "d1ca445623a484bb0a7ee72e26091bd613d1efbf90cc08a359041ca0e455795f",
+        "e5abd3ce29725a61814ecdad3f10bd21331ea7ce1a3d61a33ed12bb5f87ba69b",
+        "f9e0d87dcf7492f6d240cc117ae59eeba9889b21af08de4438dec58106e6a7ca"
+      ],
+      "componentsBefore": [
+        "AncientQuaga",
+        "AncientQuake",
+        "AuraCannon",
+        "BurningRave1",
+        "BurningRave2",
+        "KnucklePress"
+      ],
+      "componentsAfter": [
+        "AncientQuaga",
+        "AncientQuake",
+        "AuraCannon",
+        "BurningRave1",
+        "BurningRave2",
+        "Imperium",
+        "KnucklePress"
+      ],
+      "addedComponents": [
+        "Imperium"
+      ],
+      "note": "Enabled, with new Imperium stack markers and personal levitation instructions.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A31AngraMainyu.A31AngraMainyu",
+      "enabled": false,
+      "recordings": 10,
+      "recordingHashes": [
+        "0394f240a5b53e4f4f68bac5c9856f4f57032f56287fbac99ba39d8773628e13",
+        "205f38750047ca71e3fee5ceca7312cc9fc5b2eec39a7273b9ef2e5ee078d9f4",
+        "24982818f9ae1c5bc2ffbb05612920f21178fb7930002b969742ca9dfab32a97",
+        "2fd2510d4ef8fd3b67b609d9544609adfa20f849bd414e595a95d536061727d1",
+        "41e92e50a30fc725ff3c0e249ba3817c299126eb90fd03b4c24d6bbfec577cb8",
+        "4ba6d5f3c8351a82693e4bac162c592264098b4a7ae582d1c9bdfc5204ae34ae",
+        "db987ff77c767bf2abd4412f30e20b2f895e067909de457f8c03049c48c262c6",
+        "ec597a64c1553411824076ef76af21aaec2f4a3b8e5c10dfe48b26d61aed100b",
+        "f9d5e2aa42baa2196bcd24958133586437c58f9268416c6470baa639ba82e490",
+        "fe320243eed9808a6a3274a1f1a68192b64de64a967221532a2d22dd9bba8b98"
+      ],
+      "componentsBefore": [
+        "DoubleVision",
+        "Level100Flare",
+        "Level150Death",
+        "MortalGaze"
+      ],
+      "componentsAfter": [
+        "DoubleVision",
+        "Level100Flare",
+        "Level150Death",
+        "MortalGaze"
+      ],
+      "addedComponents": [],
+      "note": "Existing opposite-color, Doom and marked-player guidance is preserved. Roulette quadrants and remaining attacks are not covered well enough.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A32FiveheadedDragon.A32FiveheadedDragon",
+      "enabled": false,
+      "recordings": 10,
+      "recordingHashes": [
+        "0394f240a5b53e4f4f68bac5c9856f4f57032f56287fbac99ba39d8773628e13",
+        "205f38750047ca71e3fee5ceca7312cc9fc5b2eec39a7273b9ef2e5ee078d9f4",
+        "24982818f9ae1c5bc2ffbb05612920f21178fb7930002b969742ca9dfab32a97",
+        "2fd2510d4ef8fd3b67b609d9544609adfa20f849bd414e595a95d536061727d1",
+        "41e92e50a30fc725ff3c0e249ba3817c299126eb90fd03b4c24d6bbfec577cb8",
+        "4ba6d5f3c8351a82693e4bac162c592264098b4a7ae582d1c9bdfc5204ae34ae",
+        "db987ff77c767bf2abd4412f30e20b2f895e067909de457f8c03049c48c262c6",
+        "ec597a64c1553411824076ef76af21aaec2f4a3b8e5c10dfe48b26d61aed100b",
+        "f9d5e2aa42baa2196bcd24958133586437c58f9268416c6470baa639ba82e490",
+        "fe320243eed9808a6a3274a1f1a68192b64de64a967221532a2d22dd9bba8b98"
+      ],
+      "componentsBefore": [
+        "BreathOfFire",
+        "BreathOfIce",
+        "BreathOfLight",
+        "BreathOfPoison",
+        "HeatWave",
+        "Radiance",
+        "WhiteBreath"
+      ],
+      "componentsAfter": [
+        "BreathOfFire",
+        "BreathOfIce",
+        "BreathOfLight",
+        "BreathOfPoison",
+        "BreathOfThunder",
+        "HeatWave",
+        "Radiance",
+        "WhiteBreath"
+      ],
+      "addedComponents": [
+        "BreathOfThunder"
+      ],
+      "note": "Added the recorded thunder stack: icon 318, radius 6, about 6.1 seconds. Persistent pools, prey and Heat Wave handling remain incomplete.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A33Cerberus.A33Cerberus",
+      "enabled": false,
+      "recordings": 9,
+      "recordingHashes": [
+        "0394f240a5b53e4f4f68bac5c9856f4f57032f56287fbac99ba39d8773628e13",
+        "205f38750047ca71e3fee5ceca7312cc9fc5b2eec39a7273b9ef2e5ee078d9f4",
+        "24982818f9ae1c5bc2ffbb05612920f21178fb7930002b969742ca9dfab32a97",
+        "2fd2510d4ef8fd3b67b609d9544609adfa20f849bd414e595a95d536061727d1",
+        "41e92e50a30fc725ff3c0e249ba3817c299126eb90fd03b4c24d6bbfec577cb8",
+        "4ba6d5f3c8351a82693e4bac162c592264098b4a7ae582d1c9bdfc5204ae34ae",
+        "db987ff77c767bf2abd4412f30e20b2f895e067909de457f8c03049c48c262c6",
+        "f9d5e2aa42baa2196bcd24958133586437c58f9268416c6470baa639ba82e490",
+        "fe320243eed9808a6a3274a1f1a68192b64de64a967221532a2d22dd9bba8b98"
+      ],
+      "componentsBefore": [
+        "HoundOutOfHell",
+        "LightningBolt2",
+        "Mini",
+        "Slabber",
+        "SulphurousBreath1",
+        "SulphurousBreath2",
+        "TailBlow",
+        "Ululation"
+      ],
+      "componentsAfter": [
+        "HoundOutOfHell",
+        "LightningBolt2",
+        "Mini",
+        "Slabber",
+        "SulphurousBreath1",
+        "SulphurousBreath2",
+        "TailBlow",
+        "Ululation"
+      ],
+      "addedComponents": [],
+      "note": "Belly/interior geometry, voluntary Mini handling and chain assignments need more work.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.RealmReborn.Alliance.A34CloudofDarkness.A34CloudofDarkness",
+      "enabled": false,
+      "recordings": 9,
+      "recordingHashes": [
+        "0394f240a5b53e4f4f68bac5c9856f4f57032f56287fbac99ba39d8773628e13",
+        "205f38750047ca71e3fee5ceca7312cc9fc5b2eec39a7273b9ef2e5ee078d9f4",
+        "24982818f9ae1c5bc2ffbb05612920f21178fb7930002b969742ca9dfab32a97",
+        "2fd2510d4ef8fd3b67b609d9544609adfa20f849bd414e595a95d536061727d1",
+        "41e92e50a30fc725ff3c0e249ba3817c299126eb90fd03b4c24d6bbfec577cb8",
+        "4ba6d5f3c8351a82693e4bac162c592264098b4a7ae582d1c9bdfc5204ae34ae",
+        "db987ff77c767bf2abd4412f30e20b2f895e067909de457f8c03049c48c262c6",
+        "f9d5e2aa42baa2196bcd24958133586437c58f9268416c6470baa639ba82e490",
+        "fe320243eed9808a6a3274a1f1a68192b64de64a967221532a2d22dd9bba8b98"
+      ],
+      "componentsBefore": [
+        "FeintParticleBeam",
+        "ParticleBeam2",
+        "ZeroFormParticleBeam"
+      ],
+      "componentsAfter": [
+        "FeintParticleBeam",
+        "ParticleBeam2",
+        "ZeroFormParticleBeam"
+      ],
+      "addedComponents": [],
+      "note": "Fixed chasing blasts: 8y first circle, sixteen 3y followups, 3y movement steps, initial 3.17s pause then about 0.533s intervals. Towers/cloud-phase coverage remains incomplete.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Dawntrail.Ultimate.DMU.DMU",
+      "enabled": false,
+      "recordings": 6,
+      "recordingHashes": [
+        "0b020f66518914bcc02b0847b1146a3f1237fcb176dd00c3ba3c2be917001e73",
+        "1cb9c0bcfd9da8bf39fd5e2b725bb17a7d2f1bc99a1a72487f1674a0495f6f99",
+        "2120bc2ae5b218e2702df0291ee29c72b90a9d2b44831f5263d00fe189752bfb",
+        "4887efcf130be5f912cd9dc53ef383ef8d509daac18368f4e73e3572bc95fd15",
+        "688b483c8705044d05be4d20a8db9ac8c4d01b0570abdc75fe29d7916e07edd4",
+        "bd5336e204444595ea05224bf5e4697432c26422491f2964bdecf9d377747a02"
+      ],
+      "componentsBefore": [
+        "BlizzardSafeSpots",
+        "DoubleTroubleTrapKnockback",
+        "DoubleTroubleTrapStacks",
+        "Gaze",
+        "GravenImage",
+        "GravenImage3",
+        "Gravitas",
+        "GravitasPuddles",
+        "GravitationalWave",
+        "HyperDrive",
+        "LightOfJudgment",
+        "LightningSafeSpots",
+        "RevoltingRuinIII",
+        "StackSpreadOrbs",
+        "TeleTrouncing",
+        "WaveCannon",
+        "WaveCannonTowers"
+      ],
+      "componentsAfter": [
+        "BlizzardSafeSpots",
+        "DoubleTroubleTrapKnockback",
+        "DoubleTroubleTrapStacks",
+        "Gaze",
+        "GravenImage",
+        "GravenImage3",
+        "Gravitas",
+        "GravitasPuddles",
+        "GravitationalWave",
+        "HyperDrive",
+        "LightOfJudgment",
+        "LightningSafeSpots",
+        "RevoltingRuinIII",
+        "StackSpreadOrbs",
+        "TeleTrouncing",
+        "WaveCannon",
+        "WaveCannonTowers"
+      ],
+      "addedComponents": [],
+      "note": "Later phases lack validation; existing state-machine overdue transitions remain in the captures. No maturity promotion or upstream replacement.",
+      "runtimeErrors": 71,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A21ArachneEve.A21ArachneEve",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "6b490d1bf41bfbbb93383958d544d378366750c9907cd6ec6b5e37bd9819c619",
+        "8d4b61d2d135d26be5a403dd8e471427b3a296dc06c5474c493905929565165a",
+        "bb6b4bff5a7e643173946978d39c5770c88ad5561b9a9b71a9da850ccdfafbcf",
+        "be2ce97a2efd44174bcb89044d4d7f6e8d54ca009ea1846b868d96d4a9dd0d33"
+      ],
+      "componentsBefore": [
+        "DarkSpike",
+        "FrondAffeared",
+        "Pitfall",
+        "ShadowBurst",
+        "SilkenSpray",
+        "SpiderThread",
+        "SpiderWeb",
+        "TheWidowsEmbrace",
+        "TheWidowsKiss",
+        "Tremblor"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "ArachneWeb",
+        "BilePuddle",
+        "DarkSpike",
+        "EarthAetherOrbs",
+        "EmergeRaidwide",
+        "FrondAffeared",
+        "Implosion",
+        "Pitfall",
+        "ShadowBurst",
+        "SilkenSpray",
+        "Silkscreen",
+        "SpiderThread",
+        "SpiderThreadTether",
+        "SpiderWeb",
+        "StickyWicket",
+        "StickyWicketChains",
+        "Tremblor",
+        "WebPuddle"
+      ],
+      "addedComponents": [
+        "Adds",
+        "ArachneWeb",
+        "BilePuddle",
+        "EarthAetherOrbs",
+        "EmergeRaidwide",
+        "Implosion",
+        "Silkscreen",
+        "SpiderThreadTether",
+        "StickyWicket",
+        "StickyWicketChains",
+        "WebPuddle"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A22Forgall.A22Forgall",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "6b490d1bf41bfbbb93383958d544d378366750c9907cd6ec6b5e37bd9819c619",
+        "8d4b61d2d135d26be5a403dd8e471427b3a296dc06c5474c493905929565165a",
+        "bb6b4bff5a7e643173946978d39c5770c88ad5561b9a9b71a9da850ccdfafbcf",
+        "be2ce97a2efd44174bcb89044d4d7f6e8d54ca009ea1846b868d96d4a9dd0d33"
+      ],
+      "componentsBefore": [
+        "BrandOfTheFallen",
+        "DarkEruption2",
+        "MegiddoFlame2",
+        "MortalRay",
+        "Mow",
+        "TailDrive"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "BeguilingMist",
+        "BrandOfTheFallen",
+        "DarkEruption2",
+        "DarkEruptionBait",
+        "EvilMist",
+        "HellWind",
+        "ManaExplosion",
+        "MegaDeath",
+        "MegaDeathPuddles",
+        "MegiddoFlame2",
+        "MortalRay",
+        "Mow",
+        "Necropurge",
+        "PunishingRay",
+        "RottenBreath",
+        "ShriveledTalonTether",
+        "SweetSteel",
+        "TailDrive",
+        "VoidCall",
+        "Voidblood"
+      ],
+      "addedComponents": [
+        "Adds",
+        "BeguilingMist",
+        "DarkEruptionBait",
+        "EvilMist",
+        "HellWind",
+        "ManaExplosion",
+        "MegaDeath",
+        "MegaDeathPuddles",
+        "Necropurge",
+        "PunishingRay",
+        "RottenBreath",
+        "ShriveledTalonTether",
+        "SweetSteel",
+        "VoidCall",
+        "Voidblood"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A23Headstone.A23Headstone",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "6b490d1bf41bfbbb93383958d544d378366750c9907cd6ec6b5e37bd9819c619",
+        "8d4b61d2d135d26be5a403dd8e471427b3a296dc06c5474c493905929565165a",
+        "bb6b4bff5a7e643173946978d39c5770c88ad5561b9a9b71a9da850ccdfafbcf",
+        "be2ce97a2efd44174bcb89044d4d7f6e8d54ca009ea1846b868d96d4a9dd0d33"
+      ],
+      "componentsBefore": [
+        "BigBurst",
+        "FlaringEpigraph",
+        "TremblingEpigraph"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "BigBurst",
+        "Epigraph",
+        "FlaringEpigraph",
+        "FlaringEpigraphShield",
+        "TremblingEpigraph"
+      ],
+      "addedComponents": [
+        "Adds",
+        "Epigraph",
+        "FlaringEpigraphShield"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A24Ozma.A24Ozma",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "6b490d1bf41bfbbb93383958d544d378366750c9907cd6ec6b5e37bd9819c619",
+        "8d4b61d2d135d26be5a403dd8e471427b3a296dc06c5474c493905929565165a",
+        "bb6b4bff5a7e643173946978d39c5770c88ad5561b9a9b71a9da850ccdfafbcf",
+        "be2ce97a2efd44174bcb89044d4d7f6e8d54ca009ea1846b868d96d4a9dd0d33"
+      ],
+      "componentsBefore": [
+        "AccelerationBomb",
+        "ArenaChanges",
+        "ExecrationAOE",
+        "Holy",
+        "HolyKB",
+        "MeteorImpact"
+      ],
+      "componentsAfter": [
+        "AccelerationBomb",
+        "Adds",
+        "ArenaChanges",
+        "Assimilation",
+        "BlackHole",
+        "Execration",
+        "FlareStar",
+        "Holy",
+        "HolyKB",
+        "Meteor",
+        "MeteorImpact",
+        "MeteorStack",
+        "OzmasphereOrbs",
+        "Tornado"
+      ],
+      "addedComponents": [
+        "Adds",
+        "Assimilation",
+        "BlackHole",
+        "Execration",
+        "FlareStar",
+        "Meteor",
+        "MeteorStack",
+        "OzmasphereOrbs",
+        "Tornado"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A25Calofisteri.A25Calofisteri",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "6b490d1bf41bfbbb93383958d544d378366750c9907cd6ec6b5e37bd9819c619",
+        "8d4b61d2d135d26be5a403dd8e471427b3a296dc06c5474c493905929565165a",
+        "bb6b4bff5a7e643173946978d39c5770c88ad5561b9a9b71a9da850ccdfafbcf",
+        "be2ce97a2efd44174bcb89044d4d7f6e8d54ca009ea1846b868d96d4a9dd0d33"
+      ],
+      "componentsBefore": [
+        "AuraBurst",
+        "DepthCharge",
+        "Extension2",
+        "FeintParticleBeam1",
+        "Graft",
+        "Haircut1",
+        "Haircut2",
+        "Penetration",
+        "SplitEnd1",
+        "SplitEnd2"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "AuraBurst",
+        "BloodiedNail",
+        "DancingMad",
+        "DepthCharge",
+        "Extension2",
+        "FeintParticleBeam",
+        "Garrotte",
+        "Graft",
+        "Haircut",
+        "LivingLocks",
+        "Penetration"
+      ],
+      "addedComponents": [
+        "Adds",
+        "BloodiedNail",
+        "DancingMad",
+        "FeintParticleBeam",
+        "Garrotte",
+        "Haircut",
+        "LivingLocks"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A31DeathgazeHollow.A31DeathgazeHollow",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "06f27c5bdfaea58246a7da99beaf40c56e57ba316068fea5ed473455f24d9351",
+        "9a864bf950bea22a56e975b938f4b064af6632813c3833fbcf49728d750c182c",
+        "9fcc6c501ff132968cafb63246cc94426b96dbc24438233af4bcd0145c4c3a57",
+        "db6db71d398ba64e62c96de6ee574c47d047ef97f2e38d5c169eee317a6b9275"
+      ],
+      "componentsBefore": [
+        "DarkII",
+        "Unknown3",
+        "VoidAeroII",
+        "VoidAeroIVKB1",
+        "VoidAeroIVKB2",
+        "VoidBlizzardIIIAOE",
+        "VoidDeath",
+        "VoidDeathKB",
+        "VoidDeathKB2"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "Benediction",
+        "BoltOfDarkness3",
+        "DarkII",
+        "Doomsay",
+        "FierceWind",
+        "Unknown3",
+        "VoidAeroII",
+        "VoidAeroIIIAOE",
+        "VoidAeroIV",
+        "VoidBlizzardIIIAOE",
+        "VoidBlizzardIVAOE",
+        "VoidDeath",
+        "VoidDeathIV",
+        "VoidDeathPull"
+      ],
+      "addedComponents": [
+        "Adds",
+        "Benediction",
+        "BoltOfDarkness3",
+        "Doomsay",
+        "FierceWind",
+        "VoidAeroIIIAOE",
+        "VoidAeroIV",
+        "VoidBlizzardIVAOE",
+        "VoidDeathIV",
+        "VoidDeathPull"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A32FerdiadHollow.A32FerdiadHollow",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "06f27c5bdfaea58246a7da99beaf40c56e57ba316068fea5ed473455f24d9351",
+        "9a864bf950bea22a56e975b938f4b064af6632813c3833fbcf49728d750c182c",
+        "9fcc6c501ff132968cafb63246cc94426b96dbc24438233af4bcd0145c4c3a57",
+        "db6db71d398ba64e62c96de6ee574c47d047ef97f2e38d5c169eee317a6b9275"
+      ],
+      "componentsBefore": [
+        "AtmosAOE1",
+        "AtmosAOE2",
+        "AtmosDonut",
+        "Blackbolt",
+        "Blackfire2",
+        "Flameflow1",
+        "Flameflow2",
+        "Flameflow3",
+        "JestersJig1",
+        "JestersReap",
+        "JestersReward",
+        "JongleursX",
+        "JugglingSphere",
+        "JugglingSphere2",
+        "PetrifyingEye",
+        "Unknown4",
+        "Unknown6"
+      ],
+      "componentsAfter": [
+        "AbyssalScythe",
+        "Adds",
+        "BlackWind",
+        "Blackbolt",
+        "Blackfire2",
+        "DebilitatorPuddles",
+        "Flameflow1",
+        "Icefall",
+        "JestersJig1",
+        "JestersReap",
+        "JestersReward",
+        "JongleursX",
+        "JugglingSphere",
+        "JugglingSphere2",
+        "LuckyPierrot1",
+        "LuckyPierrot2",
+        "PetrifyingEye",
+        "WormholeExplosion"
+      ],
+      "addedComponents": [
+        "AbyssalScythe",
+        "Adds",
+        "BlackWind",
+        "DebilitatorPuddles",
+        "Icefall",
+        "LuckyPierrot1",
+        "LuckyPierrot2",
+        "WormholeExplosion"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A33ProtoUltima.A33ProtoUltima",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "06f27c5bdfaea58246a7da99beaf40c56e57ba316068fea5ed473455f24d9351",
+        "9a864bf950bea22a56e975b938f4b064af6632813c3833fbcf49728d750c182c",
+        "9fcc6c501ff132968cafb63246cc94426b96dbc24438233af4bcd0145c4c3a57",
+        "db6db71d398ba64e62c96de6ee574c47d047ef97f2e38d5c169eee317a6b9275"
+      ],
+      "componentsBefore": [
+        "AetherochemicalFlare",
+        "AetherochemicalLaser1",
+        "AetherochemicalLaser2",
+        "AetherochemicalLaser3",
+        "CitadelBuster2",
+        "FlareStar",
+        "Rotoswipe",
+        "WreckingBall"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "AetherBend",
+        "AetherCollectorTether",
+        "AetherialPool",
+        "AetherochemicalFlare",
+        "AetherochemicalLaser1",
+        "AetherochemicalLaser2",
+        "AetherochemicalLaser3",
+        "CenterStack",
+        "CitadelBuster2",
+        "DiffractiveLaser",
+        "DiffractiveLaser2",
+        "FlareStar",
+        "IntegratedAetheromodulator",
+        "LightPillar2",
+        "Rotoswipe",
+        "Supernova1",
+        "SupernovaEnrage",
+        "Touchdown",
+        "WreckingBall"
+      ],
+      "addedComponents": [
+        "Adds",
+        "AetherBend",
+        "AetherCollectorTether",
+        "AetherialPool",
+        "CenterStack",
+        "DiffractiveLaser",
+        "DiffractiveLaser2",
+        "IntegratedAetheromodulator",
+        "LightPillar2",
+        "Supernova1",
+        "SupernovaEnrage",
+        "Touchdown"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A34Scathach.A34Scathach",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "06f27c5bdfaea58246a7da99beaf40c56e57ba316068fea5ed473455f24d9351",
+        "9a864bf950bea22a56e975b938f4b064af6632813c3833fbcf49728d750c182c",
+        "9fcc6c501ff132968cafb63246cc94426b96dbc24438233af4bcd0145c4c3a57",
+        "db6db71d398ba64e62c96de6ee574c47d047ef97f2e38d5c169eee317a6b9275"
+      ],
+      "componentsBefore": [
+        "BigHug",
+        "FullSwing",
+        "MarrowDrain1",
+        "MarrowDrain2",
+        "Nox",
+        "Pitfall",
+        "Shadesmite1",
+        "Shadesmite2",
+        "Shadesmite3",
+        "Shadespin2",
+        "TheDragonsVoice",
+        "ThirtyArrows1",
+        "ThirtyArrows2",
+        "ThirtySouls",
+        "ThirtyThorns4"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "BigHug",
+        "BlindingShadow1",
+        "ConnlaSeparation",
+        "FullSwing",
+        "MarrowDrain1",
+        "MarrowDrain2",
+        "Nox",
+        "ParticleBeamTowers",
+        "Pitfall",
+        "Shadesmite",
+        "Shadesmite2",
+        "Shadesmite3",
+        "Shadespin",
+        "Shadethrust",
+        "ShadowLimbGaze",
+        "ShadowLinks",
+        "TheDragonsVoice",
+        "TheRamsVoice",
+        "ThirtyArrows1",
+        "ThirtyArrows2",
+        "ThirtyCries",
+        "ThirtySickles",
+        "ThirtySouls",
+        "ThirtyThorns"
+      ],
+      "addedComponents": [
+        "Adds",
+        "BlindingShadow1",
+        "ConnlaSeparation",
+        "ParticleBeamTowers",
+        "Shadesmite",
+        "Shadespin",
+        "Shadethrust",
+        "ShadowLimbGaze",
+        "ShadowLinks",
+        "TheRamsVoice",
+        "ThirtyCries",
+        "ThirtySickles",
+        "ThirtyThorns"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A35Diabolos.A35Diabolos",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "06f27c5bdfaea58246a7da99beaf40c56e57ba316068fea5ed473455f24d9351",
+        "9a864bf950bea22a56e975b938f4b064af6632813c3833fbcf49728d750c182c",
+        "9fcc6c501ff132968cafb63246cc94426b96dbc24438233af4bcd0145c4c3a57",
+        "db6db71d398ba64e62c96de6ee574c47d047ef97f2e38d5c169eee317a6b9275"
+      ],
+      "componentsBefore": [
+        "NightTerror",
+        "Nightmare",
+        "RuinousOmen1",
+        "RuinousOmen2",
+        "UltimateTerror"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "AutoAttackCleave",
+        "NightTerror",
+        "Nightmare",
+        "RuinousOmen1",
+        "RuinousOmen2",
+        "UltimateTerror",
+        "VoidCall"
+      ],
+      "addedComponents": [
+        "Adds",
+        "AutoAttackCleave",
+        "VoidCall"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A36DiabolosHollow.A36DiabolosHollow",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "06f27c5bdfaea58246a7da99beaf40c56e57ba316068fea5ed473455f24d9351",
+        "9a864bf950bea22a56e975b938f4b064af6632813c3833fbcf49728d750c182c",
+        "9fcc6c501ff132968cafb63246cc94426b96dbc24438233af4bcd0145c4c3a57",
+        "db6db71d398ba64e62c96de6ee574c47d047ef97f2e38d5c169eee317a6b9275"
+      ],
+      "componentsBefore": [
+        "Blindside",
+        "HollowCamisado",
+        "HollowNight",
+        "HollowNightGaze",
+        "HollowNightmare",
+        "HollowOmen1",
+        "HollowOmen2",
+        "Nox",
+        "ParticleBeam2",
+        "ParticleBeam4",
+        "Shadethrust"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "Blindside",
+        "DeepFlow",
+        "DoubleEdge",
+        "EarthShaker",
+        "HollowCamisado",
+        "HollowNight",
+        "HollowNightGaze",
+        "HollowNightmare",
+        "HollowOmen1",
+        "HollowOmen2",
+        "HollowTerror",
+        "Nox",
+        "ParticleBeamTowers",
+        "PavorInanis",
+        "Shadethrust",
+        "ShadowsphereOrbs",
+        "VoidCall"
+      ],
+      "addedComponents": [
+        "Adds",
+        "DeepFlow",
+        "DoubleEdge",
+        "EarthShaker",
+        "HollowTerror",
+        "ParticleBeamTowers",
+        "PavorInanis",
+        "ShadowsphereOrbs",
+        "VoidCall"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Raid.O1NAlteRoite.O1NAlteRoite",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "485d5b17033bb88e01ff4ede1a9482384fa492e17f079fdcbc29670ce2ef4976",
+        "4d79b78ffb94d51dd5900697b13eb050bc8265d7b8bae93b1bca28f1ee46c43d",
+        "8813c2020d29b52a536e1644cad9b8c74d4288f6d1e82c7200b983414c4ce56a",
+        "c53c27fead97940268f10da8efbffc2b6a5c430e6eedbc68510cd0502a68f2c0"
+      ],
+      "componentsBefore": [
+        "BlazeLevinStackSpread",
+        "BreathwingKB",
+        "Charybdis",
+        "ClampAOE",
+        "ClampKB",
+        "DownburstKB",
+        "DownburstTornado",
+        "FireOrbsTimedFollowAOE",
+        "Roar",
+        "ThinIce",
+        "TwinBoltAOE",
+        "TwinBoltTetheredBuster"
+      ],
+      "componentsAfter": [
+        "BlazeLevinStackSpread",
+        "BreathwingKB",
+        "Charybdis",
+        "ClampAOE",
+        "ClampKB",
+        "DownburstKB",
+        "DownburstTornado",
+        "FireOrbsTimedFollowAOE",
+        "Roar",
+        "ThinIce",
+        "TwinBoltAOE",
+        "TwinBoltTetheredBuster"
+      ],
+      "addedComponents": [],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": [
+        "ThinIce"
+      ]
+    },
+    {
+      "module": "BossMod.Stormblood.Extreme.Ex2Lakshmi.Ex2Lakshmi",
+      "enabled": true,
+      "recordings": 4,
+      "recordingHashes": [
+        "1d61095ee885c187d50aa11d47b7f740c12264595fbbea6a1e5684511bc3d716",
+        "775554591cea22e7b5da4fc50e3a56545af6f7b44af5e7e8471ef3fd4407a921",
+        "e9ec0afe71a39647bfde53cd81efd0ea0015c170e07af6c2f224abbf8f3c3e24",
+        "fa51157fd8739a8339e90902bdaa4214b8f7b0f62e43b94181aaa2e01e6651cf"
+      ],
+      "componentsBefore": [
+        "DivineDenial",
+        "InnerDemonsAOE",
+        "InnerDemonsGaze",
+        "ThePallOfLight"
+      ],
+      "componentsAfter": [
+        "DivineDenial",
+        "InnerDemonsAOE",
+        "InnerDemonsGaze",
+        "ThePallOfLight"
+      ],
+      "addedComponents": [],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Dawntrail.Trial.T06Arkveld.GuardianArkveld",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "6327dc63663b9cb934a75f3bd5990c78dfbcdbd7050933c006138195c2f72283",
+        "f98fbc9b454c50d866f22235bcee834d53061554280f7fe8b5285b48736c3445"
+      ],
+      "componentsBefore": [
+        "ChainbladeBlowLines",
+        "ChainbladeCharge",
+        "Concentric1",
+        "Concentric2",
+        "Concentric3",
+        "Concentric4",
+        "CrackedCrystalLarge",
+        "CrackedCrystalSmall",
+        "ForgedFury",
+        "GuardianResonanceRect",
+        "ResonanceTowerLarge",
+        "ResonanceTowerSmall",
+        "Roar",
+        "Rush",
+        "SteeltailThrust",
+        "WildEnergy",
+        "WyvernsOuroblade",
+        "WyvernsRadianceCleave",
+        "WyvernsVengeance",
+        "WyvernsWealAOE",
+        "WyvernsWealIrregularCastLane",
+        "WyvernsWealPulses"
+      ],
+      "componentsAfter": [
+        "ChainbladeBlow",
+        "ChainbladeCharge",
+        "ChainbladeSide",
+        "CrackedCrystalLarge",
+        "CrackedCrystalSmall",
+        "ForgedFury",
+        "GuardianResonancePuddle",
+        "GuardianResonanceTowerLarge",
+        "GuardianResonanceTowerSmall",
+        "Roar",
+        "Rush",
+        "SiegeflightBoss",
+        "SiegeflightCast",
+        "SiegeflightFollowup",
+        "SteeltailThrust",
+        "WildEnergy",
+        "WyveCannonEdge",
+        "WyveCannonMiddle",
+        "WyvernsOuroblade",
+        "WyvernsRadiance",
+        "WyvernsRadianceExawave",
+        "WyvernsRadianceQuake",
+        "WyvernsVengeance",
+        "WyvernsWeal"
+      ],
+      "addedComponents": [
+        "ChainbladeBlow",
+        "ChainbladeSide",
+        "GuardianResonancePuddle",
+        "GuardianResonanceTowerLarge",
+        "GuardianResonanceTowerSmall",
+        "SiegeflightBoss",
+        "SiegeflightCast",
+        "SiegeflightFollowup",
+        "WyveCannonEdge",
+        "WyveCannonMiddle",
+        "WyvernsRadiance",
+        "WyvernsRadianceExawave",
+        "WyvernsRadianceQuake",
+        "WyvernsWeal"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Dungeon.PharosSiriusHard.Progenitor",
+      "enabled": false,
+      "recordings": 2,
+      "recordingHashes": [
+        "44d7f6e31434eb7fccdaecb2b83a07766fd8fe53c1b44d01c1d25ce99da300d2",
+        "ed31e35b7f20b76028fe122c79a49dac048293b4e2496c94139a3e566116dc91"
+      ],
+      "componentsBefore": [
+        "BigBurst",
+        "BlueFlame"
+      ],
+      "componentsAfter": [
+        "BigBurst",
+        "BlueFlame"
+      ],
+      "addedComponents": [],
+      "note": "The local module only handles two raidwide warnings; arena/add mechanics are incomplete.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A31Mustadio.A31Mustadio",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "60ff150a5a70906289367f0107a539db7e2eeb930a02be109598e389629f1aa7",
+        "a8de37a4415da4df28892b6ecd840283d4a368ed901192da3831951a066035c4"
+      ],
+      "componentsBefore": [
+        "ArmShot",
+        "BallisticSpread",
+        "Compress",
+        "EnergyBurst",
+        "LeftHandgonne",
+        "LegShot",
+        "RightHandgonne",
+        "SatelliteBeam"
+      ],
+      "componentsAfter": [
+        "ArmShot",
+        "BallisticSpread",
+        "Compress",
+        "EnergyBurst",
+        "LastTestament",
+        "LeftHandgonne",
+        "LegShot",
+        "MaintenanceTethers",
+        "RightHandgonne",
+        "SatelliteBeam",
+        "Searchlight"
+      ],
+      "addedComponents": [
+        "LastTestament",
+        "MaintenanceTethers",
+        "Searchlight"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A32Agrias.A32Agrias",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "60ff150a5a70906289367f0107a539db7e2eeb930a02be109598e389629f1aa7",
+        "a8de37a4415da4df28892b6ecd840283d4a368ed901192da3831951a066035c4"
+      ],
+      "componentsBefore": [
+        "CleansingFlameSpread",
+        "DivineLight",
+        "HallowedBoltAOE",
+        "NorthswainsStrikeEphemeralKnight"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "CleansingFlameSpread",
+        "CleansingStrike",
+        "DivineLight",
+        "DivineRuination",
+        "HallowedBolt",
+        "HeavenlyJudgment",
+        "HeavenlyShield",
+        "HeavenlySword",
+        "JudgmentBlade",
+        "MortalBlow",
+        "NorthswainsStrikeEphemeralKnight",
+        "ThunderSlash"
+      ],
+      "addedComponents": [
+        "Adds",
+        "CleansingStrike",
+        "DivineRuination",
+        "HallowedBolt",
+        "HeavenlyJudgment",
+        "HeavenlyShield",
+        "HeavenlySword",
+        "JudgmentBlade",
+        "MortalBlow",
+        "ThunderSlash"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A33ThunderGod.A33ThunderGod",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "60ff150a5a70906289367f0107a539db7e2eeb930a02be109598e389629f1aa7",
+        "a8de37a4415da4df28892b6ecd840283d4a368ed901192da3831951a066035c4"
+      ],
+      "componentsBefore": [
+        "HallowedBolt",
+        "HolySword"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "BalanceAsunder",
+        "Burst",
+        "CleansingStrike",
+        "ColosseumArena",
+        "CrushAccessory",
+        "CrushArmor",
+        "CrushHelm",
+        "CrushWeapon",
+        "Duskblade",
+        "EphemeralDivineRuination",
+        "HallowedBolt",
+        "HallowedBoltStack",
+        "HolySword",
+        "Shadowblade",
+        "ShadowbladePuddles",
+        "TGHolySword"
+      ],
+      "addedComponents": [
+        "Adds",
+        "BalanceAsunder",
+        "Burst",
+        "CleansingStrike",
+        "ColosseumArena",
+        "CrushAccessory",
+        "CrushArmor",
+        "CrushHelm",
+        "CrushWeapon",
+        "Duskblade",
+        "EphemeralDivineRuination",
+        "HallowedBoltStack",
+        "Shadowblade",
+        "ShadowbladePuddles",
+        "TGHolySword"
+      ],
+      "note": "Added upstream danger zones and mechanic sequences while retaining our cactbot-based Holy Sword instructions.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A34UltimaP1.A34UltimaP1",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "60ff150a5a70906289367f0107a539db7e2eeb930a02be109598e389629f1aa7",
+        "a8de37a4415da4df28892b6ecd840283d4a368ed901192da3831951a066035c4"
+      ],
+      "componentsBefore": [
+        "AuralightAOE",
+        "AuralightRect",
+        "ControlTower2",
+        "CrushWeapon",
+        "Eruption2",
+        "ExtremeEdge1",
+        "ExtremeEdge2",
+        "GrandCrossAOE",
+        "HallowedBolt",
+        "HolyIVBait",
+        "HolyIVSpread",
+        "Searchlight",
+        "TimeEruption"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "ArenaObstacles",
+        "AuralightAOE",
+        "AuralightRect",
+        "ControlTower1",
+        "ControlTower2",
+        "DarkCannonade",
+        "Eruption2",
+        "ExtremeEdge1",
+        "ExtremeEdge2",
+        "GrandCross",
+        "Hammerfall",
+        "HolyIVBait",
+        "HolyIVSpread",
+        "Materialize",
+        "Plummet",
+        "PrevailingCurrent",
+        "TimeEruption",
+        "Towerfall",
+        "UltimateIllusion"
+      ],
+      "addedComponents": [
+        "Adds",
+        "ArenaObstacles",
+        "ControlTower1",
+        "DarkCannonade",
+        "GrandCross",
+        "Hammerfall",
+        "Materialize",
+        "Plummet",
+        "PrevailingCurrent",
+        "Towerfall",
+        "UltimateIllusion"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A35UltimaP2.A35UltimaP2",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "60ff150a5a70906289367f0107a539db7e2eeb930a02be109598e389629f1aa7",
+        "a8de37a4415da4df28892b6ecd840283d4a368ed901192da3831951a066035c4"
+      ],
+      "componentsBefore": [
+        "Auralight1",
+        "Auralight2",
+        "Bombardment",
+        "Cataclysm",
+        "Embrace2",
+        "GrandCrossAOE",
+        "Holy",
+        "HolyIVBait",
+        "HolyIVSpread",
+        "Plummet",
+        "Redemption"
+      ],
+      "componentsAfter": [
+        "Auralight1",
+        "Auralight2",
+        "Bombardment",
+        "BombardmentDominions",
+        "BossHitbox",
+        "Cataclysm",
+        "CataclysmMaze",
+        "DamageFloor",
+        "DemiVirgoTether",
+        "DemiVirgoTowers",
+        "Embrace2",
+        "EmbraceTraps",
+        "FlareIV",
+        "GrandCross",
+        "Holy",
+        "HolyIVBait",
+        "HolyIVSpread",
+        "Plummet",
+        "RayOfLight",
+        "Redemption",
+        "Shockwave"
+      ],
+      "addedComponents": [
+        "BombardmentDominions",
+        "BossHitbox",
+        "CataclysmMaze",
+        "DamageFloor",
+        "DemiVirgoTether",
+        "DemiVirgoTowers",
+        "EmbraceTraps",
+        "FlareIV",
+        "GrandCross",
+        "RayOfLight",
+        "Shockwave"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Endwalker.Dungeon.D07Smileton.D071Face.D071Face",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "1b12854138a8dba5dfea2b9f1ce0874524688b68584d43ee691ce826c5cc1f17",
+        "36f7737aafb81caadaec98bce7872f7f068302d75f41e100670465b7e263d620"
+      ],
+      "componentsBefore": [
+        "OffMyLawnKnockback",
+        "TemperTemperSpread",
+        "TempersFlare"
+      ],
+      "componentsAfter": [
+        "FaceLines",
+        "HeartOnFireIV",
+        "MixedFeelings",
+        "OffMyLawnKnockback",
+        "TemperTemperSpread",
+        "TempersFlare"
+      ],
+      "addedComponents": [
+        "FaceLines",
+        "HeartOnFireIV",
+        "MixedFeelings"
+      ],
+      "note": "Added debuff-specific safe face lanes, clear lane instructions, mixed-feeling beams and Heart on Fire IV tankbuster.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Endwalker.Dungeon.D07Smileton.D072Frameworker.D072Frameworker",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "1b12854138a8dba5dfea2b9f1ce0874524688b68584d43ee691ce826c5cc1f17",
+        "36f7737aafb81caadaec98bce7872f7f068302d75f41e100670465b7e263d620"
+      ],
+      "componentsBefore": [],
+      "componentsAfter": [
+        "CircularSaw",
+        "LeapForward1",
+        "LeapForward2",
+        "OmnidimensionalOnslaughtAOE"
+      ],
+      "addedComponents": [
+        "CircularSaw",
+        "LeapForward1",
+        "LeapForward2",
+        "OmnidimensionalOnslaughtAOE"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Endwalker.Dungeon.D07Smileton.D073BigCheese.D073BigCheese",
+      "enabled": true,
+      "recordings": 2,
+      "recordingHashes": [
+        "1b12854138a8dba5dfea2b9f1ce0874524688b68584d43ee691ce826c5cc1f17",
+        "36f7737aafb81caadaec98bce7872f7f068302d75f41e100670465b7e263d620"
+      ],
+      "componentsBefore": [],
+      "componentsAfter": [
+        "Disassembler",
+        "ElectricArc",
+        "Excavated",
+        "IronKiss",
+        "LevelingMissile2",
+        "PiercingMissile"
+      ],
+      "addedComponents": [
+        "Disassembler",
+        "ElectricArc",
+        "Excavated",
+        "IronKiss",
+        "LevelingMissile2",
+        "PiercingMissile"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A11Cetus.A11Cetus",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "63ecadbe3dfdf51b2b9caa601d73c11c46b973469edbc2f904f2a3998962b7bb"
+      ],
+      "componentsBefore": [
+        "BiteAndRun",
+        "BodySlam",
+        "ElectricSwipe",
+        "ElectricWhorl",
+        "ExpulsionAOE",
+        "ExpulsionKnockback",
+        "Immersion"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "BiteAndRun",
+        "BodySlam",
+        "ElectricSwipe",
+        "ElectricWhorl",
+        "ExpulsionAOE",
+        "ExpulsionKnockback",
+        "HydrobombAOE",
+        "HydrobombBait",
+        "Hydrocannon",
+        "HydrosphereTether",
+        "Immersion",
+        "WaterPuddle"
+      ],
+      "addedComponents": [
+        "Adds",
+        "HydrobombAOE",
+        "HydrobombBait",
+        "Hydrocannon",
+        "HydrosphereTether",
+        "WaterPuddle"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A12IrminsulSawtooth.A12IrminsulSawtooth",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "63ecadbe3dfdf51b2b9caa601d73c11c46b973469edbc2f904f2a3998962b7bb"
+      ],
+      "componentsBefore": [
+        "Ambush",
+        "MeanThrash",
+        "MeanThrashKnockback",
+        "MucusBomb",
+        "MucusSpray",
+        "Rootstorm",
+        "ShockwaveStomp",
+        "WhiteBreath"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "Ambush",
+        "MeanThrash",
+        "MeanThrashKnockback",
+        "MucusBomb",
+        "MucusBombTether",
+        "MucusSpray",
+        "ResistanceHint",
+        "Rootstorm",
+        "SawtoothCleave",
+        "ShockwaveStomp",
+        "WhiteBreath"
+      ],
+      "addedComponents": [
+        "Adds",
+        "MucusBombTether",
+        "ResistanceHint",
+        "SawtoothCleave"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A13Cuchulainn.A13Cuchulainn",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "63ecadbe3dfdf51b2b9caa601d73c11c46b973469edbc2f904f2a3998962b7bb"
+      ],
+      "componentsBefore": [
+        "Beckon",
+        "BileBelow",
+        "BlackLung",
+        "CorrosiveBile1",
+        "FlailingTentacles2",
+        "GrandCorruption",
+        "Pestilence"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "Beckon",
+        "BileBelow",
+        "BileBombardment",
+        "BlackLung",
+        "BlackPhlegm",
+        "CorrosiveBile",
+        "Devour",
+        "FlailingTentacles2",
+        "Pestilence"
+      ],
+      "addedComponents": [
+        "Adds",
+        "BileBombardment",
+        "BlackPhlegm",
+        "CorrosiveBile",
+        "Devour"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Heavensward.Alliance.A14Echidna.A14Echidna",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "63ecadbe3dfdf51b2b9caa601d73c11c46b973469edbc2f904f2a3998962b7bb"
+      ],
+      "componentsBefore": [
+        "AbyssalReaper",
+        "AbyssalReaperKnockback",
+        "BloodyHarvest",
+        "Deathstrike",
+        "FlameWreath",
+        "Gehenna",
+        "Petrifaction1",
+        "Petrifaction2",
+        "SerpentineStrike",
+        "SickleSlash1",
+        "SickleSlash2",
+        "SickleStrike"
+      ],
+      "componentsAfter": [
+        "AbyssalReaper",
+        "AbyssalReaperKnockback",
+        "Adds",
+        "BloodyHarvest",
+        "Deathstrike",
+        "DemonicDescent",
+        "EchidnaCleave",
+        "FlameWreath",
+        "Gehenna",
+        "Petrifaction1",
+        "Petrifaction2",
+        "SerpentineStrike",
+        "SickleSlash1",
+        "SickleSlash2",
+        "SickleStrike",
+        "SplitTether"
+      ],
+      "addedComponents": [
+        "Adds",
+        "DemonicDescent",
+        "EchidnaCleave",
+        "SplitTether"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A21Famfrit.A21Famfrit",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "00aa81ae8b06bc66c73cb99ac6233fe8fbdde3ead09d64558f5f7753e3819139"
+      ],
+      "componentsBefore": [
+        "DarkRain2",
+        "DarkeningDeluge",
+        "Materialize",
+        "TidePod",
+        "Tsunami9",
+        "WaterIV"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "BrinyCannonade",
+        "DarkCannonade",
+        "DarkEwer",
+        "DarkRain2",
+        "DarkeningDeluge",
+        "Explosion",
+        "Materialize",
+        "TidePod",
+        "Tsunami9",
+        "TsunamiCone",
+        "WaterIV"
+      ],
+      "addedComponents": [
+        "Adds",
+        "BrinyCannonade",
+        "DarkCannonade",
+        "DarkEwer",
+        "Explosion",
+        "TsunamiCone"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A22Belias.A22Belias",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "00aa81ae8b06bc66c73cb99ac6233fe8fbdde3ead09d64558f5f7753e3819139"
+      ],
+      "componentsBefore": [
+        "Eruption",
+        "FireIV",
+        "TimeBomb2",
+        "TimeEruption"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "CrimsonCyclone",
+        "CrimsonCycloneBounce",
+        "Eruption",
+        "EruptionBait",
+        "Fire",
+        "FireIV",
+        "GigasTether",
+        "Hellfire",
+        "TheHandOfTime",
+        "TimeBomb",
+        "TimeEruption"
+      ],
+      "addedComponents": [
+        "Adds",
+        "CrimsonCyclone",
+        "CrimsonCycloneBounce",
+        "EruptionBait",
+        "Fire",
+        "GigasTether",
+        "Hellfire",
+        "TheHandOfTime",
+        "TimeBomb"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A23Construct7.A23Construct7",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "00aa81ae8b06bc66c73cb99ac6233fe8fbdde3ead09d64558f5f7753e3819139"
+      ],
+      "componentsBefore": [
+        "Accelerate",
+        "Compress1",
+        "Compress2",
+        "Destroy1",
+        "Destroy2",
+        "Dispose1",
+        "Dispose3",
+        "Pulverize2"
+      ],
+      "componentsAfter": [
+        "Accelerate",
+        "AccelerationBomb",
+        "Compress1",
+        "Compress2",
+        "ComputationMode",
+        "Destroy1",
+        "Destroy2",
+        "Dispose",
+        "Ignite1",
+        "Ignite2",
+        "Incinerate",
+        "Lithobrake",
+        "Missiles",
+        "PolarityTether",
+        "Pulverize1",
+        "Pulverize2",
+        "Subtract",
+        "Teleporter",
+        "Triboelectricity",
+        "Ventilate"
+      ],
+      "addedComponents": [
+        "AccelerationBomb",
+        "ComputationMode",
+        "Dispose",
+        "Ignite1",
+        "Ignite2",
+        "Incinerate",
+        "Lithobrake",
+        "Missiles",
+        "PolarityTether",
+        "Pulverize1",
+        "Subtract",
+        "Teleporter",
+        "Triboelectricity",
+        "Ventilate"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Alliance.A24Yiazmat.A24Yiazmat",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "00aa81ae8b06bc66c73cb99ac6233fe8fbdde3ead09d64558f5f7753e3819139"
+      ],
+      "componentsBefore": [
+        "AncientAero",
+        "DustStorm2",
+        "Karma",
+        "RakeAOE",
+        "RakeLoc1",
+        "RakeLoc2",
+        "RakeSpread",
+        "RakeTB",
+        "SolarStorm1",
+        "StoneBreath",
+        "UnholyDarkness",
+        "WhiteBreath"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "AncientAero",
+        "ArchaeodemonTether",
+        "Cyclone1",
+        "CycloneTornadoes",
+        "DeathStrike",
+        "DustStorm2",
+        "GustFront",
+        "Karma",
+        "MagneticLysis",
+        "MagneticLysisPolarity",
+        "RakeLine",
+        "RakeSpread",
+        "RakeTB",
+        "SolarStorm1",
+        "StoneBreath",
+        "UnholyDarkness",
+        "WhiteBreath",
+        "WindAzerTether"
+      ],
+      "addedComponents": [
+        "Adds",
+        "ArchaeodemonTether",
+        "Cyclone1",
+        "CycloneTornadoes",
+        "DeathStrike",
+        "GustFront",
+        "MagneticLysis",
+        "MagneticLysisPolarity",
+        "RakeLine",
+        "WindAzerTether"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Stormblood.Trial.T07Byakko.T07Byakko",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "8df0ae2722eff57011cb5adb57f409cea08e4531513ad308168391ae3c1e1b5e"
+      ],
+      "componentsBefore": [
+        "AratamaForce",
+        "DistantClap",
+        "FireAndLightning",
+        "HeavenlyStrike",
+        "HeavenlyStrikeSpread",
+        "ImperialGuard",
+        "StormPulse",
+        "SweepTheLeg1",
+        "SweepTheLeg3",
+        "TheRoarOfThunder"
+      ],
+      "componentsAfter": [
+        "AratamaForce",
+        "AratamaPuddle",
+        "Bombogenesis",
+        "DistantClap",
+        "FireAndLightning",
+        "HeavenlyStrike",
+        "HeavenlyStrikeSpread",
+        "HighestStakes",
+        "HundredfoldHavoc",
+        "ImperialGuard",
+        "IntermissionAratama",
+        "IntermissionArena",
+        "SteelClaw",
+        "StormPulse",
+        "SweepTheLeg1",
+        "SweepTheLeg3",
+        "TheRoarOfThunder",
+        "WhiteHerald"
+      ],
+      "addedComponents": [
+        "AratamaPuddle",
+        "Bombogenesis",
+        "HighestStakes",
+        "HundredfoldHavoc",
+        "IntermissionAratama",
+        "IntermissionArena",
+        "SteelClaw",
+        "WhiteHerald"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Endwalker.Dungeon.D08Stigma.D081ProtoOmega.D081ProtoOmega",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "0bbfab33f2d150e7d134c597c68e2a89b6d0564d19d08fdea9648c499703a8c0"
+      ],
+      "componentsBefore": [
+        "ElectricSlide",
+        "ElectricSlideKnockback",
+        "IronKiss",
+        "MustardBomb",
+        "SideCannons"
+      ],
+      "componentsAfter": [
+        "Burn",
+        "ElectricSlide",
+        "ElectricSlideKnockback",
+        "IronKiss",
+        "MustardBomb",
+        "SideCannons"
+      ],
+      "addedComponents": [
+        "Burn"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Endwalker.Dungeon.D08Stigma.D082ArchLambda.D082ArchLambda",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "0bbfab33f2d150e7d134c597c68e2a89b6d0564d19d08fdea9648c499703a8c0"
+      ],
+      "componentsBefore": [
+        "AtomicFlame",
+        "AutoMobileSniperCannon2",
+        "Entrench",
+        "Tread1",
+        "Tread2",
+        "Unknown2",
+        "WaveCannon",
+        "Wheel"
+      ],
+      "componentsAfter": [
+        "AtomicFlame",
+        "AutoMobileSniperCannon",
+        "Entrench",
+        "Tread",
+        "WaveCannon",
+        "Wheel"
+      ],
+      "addedComponents": [
+        "AutoMobileSniperCannon",
+        "Tread"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Endwalker.Dungeon.D08Stigma.D083Stigma4.D083Stigma4",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "0bbfab33f2d150e7d134c597c68e2a89b6d0564d19d08fdea9648c499703a8c0"
+      ],
+      "componentsBefore": [
+        "AtomicRay",
+        "ElectromagneticReleaseIn",
+        "ElectromagneticReleaseOut",
+        "FireBreath",
+        "Mindhack",
+        "ProtoWaveCannon",
+        "Rush",
+        "SelfDestructDragon",
+        "SelfDestructOmega",
+        "Touchdown"
+      ],
+      "componentsAfter": [
+        "AtomicRay",
+        "ElectromagneticReleaseIn",
+        "ElectromagneticReleaseOut",
+        "FireBreath",
+        "Mindhack",
+        "MindhackRaidwide",
+        "ProtoWaveCannon",
+        "Rush",
+        "SelfDestructDragon",
+        "SelfDestructOmega",
+        "Touchdown"
+      ],
+      "addedComponents": [
+        "MindhackRaidwide"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Shadowbringers.Alliance.A13Engels.A13MarxEngels",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "0bee467ff7f431bf7096ed5185b85c42660c74b1b5edd94d18f9a9c1f438fa54"
+      ],
+      "componentsBefore": [
+        "DemolishStructureArenaChange",
+        "DiffuseLaser",
+        "GuidedMissile",
+        "GuidedMissile2",
+        "IncendiaryBombing2",
+        "LaserSight1",
+        "MarxCrush",
+        "MarxSmash1",
+        "MarxSmash2",
+        "MarxSmash3",
+        "MarxSmash4",
+        "MarxSmash5",
+        "MarxSmash6",
+        "MarxSmash7",
+        "PrecisionGuidedMissile2",
+        "SurfaceMissile2"
+      ],
+      "componentsAfter": [
+        "Adds",
+        "AddsArms",
+        "ArmLaser",
+        "CrushingWheel",
+        "DemolishStructureArenaChange",
+        "DiffuseLaser",
+        "EnergyDispersal",
+        "GuidedMissile",
+        "IncendiaryBombing",
+        "IncendiaryBombingVoidzone",
+        "IncendiarySaturationBombing",
+        "IncendiarySaturationBombingArenaChange",
+        "LaserSight",
+        "MarxCrush",
+        "MarxSmashInside",
+        "MarxSmashLR",
+        "MarxSmashOutside",
+        "MarxThrust",
+        "PrecisionGuidedMissile",
+        "RadiateHeat",
+        "ReverseJointedGoliathCleave",
+        "SurfaceMissile",
+        "WideAngleDiffuseLaser"
+      ],
+      "addedComponents": [
+        "Adds",
+        "AddsArms",
+        "ArmLaser",
+        "CrushingWheel",
+        "EnergyDispersal",
+        "IncendiaryBombing",
+        "IncendiaryBombingVoidzone",
+        "IncendiarySaturationBombing",
+        "IncendiarySaturationBombingArenaChange",
+        "LaserSight",
+        "MarxSmashInside",
+        "MarxSmashLR",
+        "MarxSmashOutside",
+        "MarxThrust",
+        "PrecisionGuidedMissile",
+        "RadiateHeat",
+        "ReverseJointedGoliathCleave",
+        "SurfaceMissile",
+        "WideAngleDiffuseLaser"
+      ],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    },
+    {
+      "module": "BossMod.Shadowbringers.Raid.E05Ramuh.E05Ramuh.Ramuh",
+      "enabled": true,
+      "recordings": 1,
+      "recordingHashes": [
+        "96636c99f5d87dc84f8835c1bd1bf80a9d6ab90c3b678260f411ddfc46840ed2"
+      ],
+      "componentsBefore": [
+        "CripplingBlow",
+        "DeadlyDischarge",
+        "DivineJudgmentVolts",
+        "Gallop",
+        "Impact",
+        "JudgmentJolt",
+        "JudgmentVolts",
+        "ShockStrike",
+        "Stormcloud",
+        "SurgeOrb",
+        "VoltStrike"
+      ],
+      "componentsAfter": [
+        "CripplingBlow",
+        "DeadlyDischarge",
+        "DivineJudgmentVolts",
+        "Gallop",
+        "Impact",
+        "JudgmentJolt",
+        "JudgmentVolts",
+        "ShockStrike",
+        "Stormcloud",
+        "SurgeOrb",
+        "VoltStrike"
+      ],
+      "addedComponents": [],
+      "note": "Integrated current upstream encounter logic and reviewed it against available captures.",
+      "runtimeErrors": 0,
+      "liveInputExcluded": []
+    }
+  ]
+}

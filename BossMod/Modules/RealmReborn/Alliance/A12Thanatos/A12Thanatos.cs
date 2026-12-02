@@ -4,6 +4,14 @@ class BlackCloud(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Bl
 class Cloudscourge(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Cloudscourge, 6);
 class VoidFireII(BossModule module) : Components.SimpleAOEs(module, (uint)AID.VoidFireII, 5);
 class AstralLight(BossModule module) : Components.SimpleAOEs(module, (uint)AID.AstralLight, 6.8f);
+class AstralRealignment(BossModule module) : BossComponent(module)
+{
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        if (!actor.IsDead)
+            hints.Add(actor.FindStatus((uint)SID.AstralRealignment) != null ? "Astral Realignment: attack Thanatos!" : "Protect the magic pots — defeat the adds!", false);
+    }
+}
 
 [ModuleInfo(BossModuleInfo.Maturity.WIP, Contributors = "The Combat Reborn Team", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 92, NameID = 710)]
 public class A12Thanatos(WorldState ws, Actor primary) : BossModule(ws, primary, new(440, 280), new ArenaBoundsCircle(30))
