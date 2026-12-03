@@ -15,6 +15,8 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
+        new("A little green guide through Superchain", "M12S now marks your moving pop object, both black-hole dodge pockets, and your final near/far position. Instructions follow your alpha/beta swap, with tank north and other beta players south."),
+        new("Every orb keeps its own timing", "Fixed a nearby untouched orb being delayed incorrectly and a late orb losing its warning before it attacked. Uncertain contacts or failed patterns with no validated destination do not get a misleading green safe spot."),
         new("Three more little guides are ready", "Pharos Sirius (Hard)'s final encounter, Thanatos and Cloud of Darkness now load with normal defaults. Individual encounter switches still apply; you do not need to enable all WIP modules."),
         new("Through both Pharos bosses", "The final encounter now starts at Progenitrix and continues through Progenitor, with cleave and Sap warnings, bomb priorities, Remedy Bomb tether lines, and raidwide warnings."),
         new("Clearer Crystal Tower mechanics", "Thanatos gains the missing casted cleave and loses a false danger circle on magic pots. Cloud of Darkness gains tower soak markers and cloud-add instructions alongside the chasing-blast guidance."),

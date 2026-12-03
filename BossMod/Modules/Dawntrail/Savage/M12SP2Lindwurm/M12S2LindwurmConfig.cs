@@ -45,6 +45,9 @@ public sealed class M12S2LindwurmConfig : ConfigNode
     [PropertyDisplay("Replication 2: focus radar on my destination, route and nearby dangers (disable for full overview)")]
     public bool Rep2PersonalFocus = true;
 
+    [PropertyDisplay("Superchain: personal green markers and step-by-step instructions (tank north, other beta players south)")]
+    public bool SuperchainPersonalGuidance = true;
+
     // Persist the migration so a later manual strategy choice survives future loads.
     public int ReplicationDefaultsVersion = 1;
 

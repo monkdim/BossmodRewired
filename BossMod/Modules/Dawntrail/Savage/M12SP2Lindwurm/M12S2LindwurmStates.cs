@@ -138,7 +138,9 @@ class M12S2LindwurmStates : StateMachineBuilder
             .DeactivateOnExit<Replication2Staging>();
 
         Cast(id + 1u, AID.MutatingCells, 5.1f, 3f)
-            .ActivateOnEnter<ManaSphere>();
+            .ActivateOnEnter<ManaSphere>()
+            .ActivateOnEnter<SuperchainGuidance>()
+            .ActivateOnEnter<Netherworld>();
         ComponentCondition<ManaSphere>(id + 3u, 1.8f, static comp => comp.HaveDebuff, "Alpha/beta debuffs");
 
         ComponentCondition<ManaSphere>(id + 0x10u, 8.2f, static comp => comp.Spheres.Count > 0, "Shapes appear");
@@ -147,13 +149,13 @@ class M12S2LindwurmStates : StateMachineBuilder
         Cast(id + 0x100u, AID.BloodWakening, 11.7f, 3f)
             .ActivateOnEnter<BloodWakeningReplay>();
         ComponentCondition<BloodWakeningReplay>(id + 0x110u, 1.7f, static comp => comp.NumCasts > 0, "AOEs 1");
-        ComponentCondition<BloodWakeningReplay>(id + 0x111u, 5.1f, static comp => comp.NumCasts >= 12, "AOEs 2")
-            .DeactivateOnExit<BloodWakeningReplay>();
+        ComponentCondition<BloodWakeningReplay>(id + 0x111u, 5.1f, static comp => comp.SecondWaveResolved, "AOEs 2");
 
-        CastMulti(id + 0x200u, [AID.NetherworldNear, AID.NetherworldFar], 0, 4.3f)
-            .ActivateOnEnter<Netherworld>();
+        CastMulti(id + 0x200u, [AID.NetherworldNear, AID.NetherworldFar], 0, 4.3f);
         ComponentCondition<Netherworld>(id + 0x210u, 1.3f, static comp => comp.NumCasts > 0, "Close/far stack")
             .DeactivateOnExit<ManaSphere>()
+            .DeactivateOnExit<BloodWakeningReplay>()
+            .DeactivateOnExit<SuperchainGuidance>()
             .DeactivateOnExit<Netherworld>();
 
         Cast(id + 0x300u, AID.ArcadiaAflame, 1.8f, 5, "Raidwide")
