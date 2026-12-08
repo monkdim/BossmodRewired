@@ -86,6 +86,7 @@ static class Checks
     public static void Run()
     {
         Service.Config.Initialize();
+        IdyllicFirstWave();
         for (var close = 0; close < 2; ++close)
             foreach (var water in new[] { false, true })
                 for (var betaParity = 0; betaParity < 2; ++betaParity)
@@ -193,6 +194,45 @@ static class Checks
             enabled.SetValue(settings, false); Check(c.Plan(0).point == null, "Personal guidance opt-out works"); enabled.SetValue(settings, true);
             c.Module.Components.Clear(); Check(c.Plan(0).point == null, "Cleared mechanic leaves no stale marker");
         }
-        Console.WriteLine($"{count} production Superchain checks passed");
+        using (var c = new Case())
+        {
+            c.Status(0, 4771); c.Layout(0, false);
+            foreach (var orb in c.Orbs) orb.PosRot.X = 1000;
+            var orange = c.Orbs.Single(a => c.Expected[a.InstanceID] is (1, 3, _));
+            var purple = c.Orbs.Single(a => c.Expected[a.InstanceID] is (1, 2, _));
+            orange.PosRot.X = 114.43875f; orange.PosRot.Z = 90.41504f;
+            purple.PosRot.X = 105.52607f; purple.PosRot.Z = 90.45632f;
+            c.Party[0].PosRot.X = 112.41157f; c.Party[0].PosRot.Z = 93.04106f;
+            // Same server event 33708, recording 593a26cb: 3.317y vs 2.999y in the other view.
+            c.Mana.OnEventCast(c.Module.PrimaryActor, Event(46334, default, c.Party[0].InstanceID));
+            var spheres = ((IEnumerable)Value(c.Mana, "AllSpheres")!).Cast<object>().ToArray();
+            Check((bool)Value(c.Mana, "PopReliable")! && (bool)Value(spheres.Single(s => ReferenceEquals(Value(s, "Actor"), orange)), "Popped")!, "Cross-client position delay still identifies the uniquely nearest contacted orb");
+            Check(!(bool)Value(spheres.Single(s => ReferenceEquals(Value(s, "Actor"), purple)), "Popped")!, "Position tolerance never delays a second orb");
+        }
+        Console.WriteLine($"{count} production Superchain/Idyllic checks passed");
+    }
+
+    static void IdyllicFirstWave()
+    {
+        using var c = new Case();
+        var component = (GenericAOEs)Activator.CreateInstance(typeof(BossModule).Assembly.GetType("BossMod.Dawntrail.Savage.M12S2Lindwurm.IdyllicDreamPowerGusherSnakingKick")!, c.Module)!;
+        (WPos p, float degrees, bool cone)[] shapes = [(new(100, 100), 0, false), (new(100, 88), 0, true), (new(100, 88), 180, true), (new(100, 112), 90, true), (new(100, 112), 270, true)];
+        foreach (var (p, degrees, cone) in shapes)
+            component.OnCastStarted(c.Module.PrimaryActor, new() { Action = new(ActionType.Spell, cone ? 46354u : 46353u), TotalTime = 4.7f, Location = new(p.X, 0, p.Z), Rotation = degrees.Degrees() });
+        component.GetType().GetField("Visible")!.SetValue(component, true);
+        GenericAOEs.AOEInstance[] AOEs() => component.ActiveAOEs(0, c.Party[0]).ToArray();
+        Check(AOEs().Length == 5, "Idyllic preserves all four cones and the circle");
+        Check(AOEs().All(a => (a.Activation - c.Module.WorldState.CurrentTime).TotalSeconds is > 34 and < 34.4), "Idyllic first attack is about 34 seconds after the five-second preview begins, not 29 seconds");
+        for (var i = 0; i < shapes.Length; ++i)
+        {
+            var (p, degrees, cone) = shapes[i]; var helper = Actor(500, 0, p); var spell = Event(cone ? 46358u : 48789u, p, angle: degrees.Degrees());
+            component.OnEventCast(helper, spell);
+            Check(AOEs().Length == shapes.Length - i - 1, "Idyllic first-wave warning clears only for the resolved shape");
+            component.OnEventCast(helper, spell);
+            Check(AOEs().Length == shapes.Length - i - 1, "Duplicate Idyllic impact cannot clear another warning");
+        }
+        component.GetType().GetMethod("Reset")!.Invoke(component, null);
+        component.GetType().GetField("Visible")!.SetValue(component, true);
+        Check(AOEs().Length == 5, "Original Idyllic layout remains available for the later replay");
     }
 }

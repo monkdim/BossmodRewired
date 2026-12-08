@@ -67,6 +67,9 @@ public sealed class M12S2LindwurmConfig : ConfigNode
     // Replication 3 — Idyllic Dream
     // ============================================================
 
+    [PropertyDisplay("Idyllic Dream: DN uptime personal green circles and step-by-step instructions")]
+    public bool IdyllicPersonalGuidance = true;
+
     [PropertyDisplay("Replication 3: clockspot → mechanic roles")]
     [GroupDetails(["N", "NE", "E", "SE", "S", "SW", "W", "NW"])]
     public Replication3Role[] Rep3Roles =

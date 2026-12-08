@@ -38,6 +38,8 @@ sealed class IdyllicDreamStaging(BossModule module) : StagingAssignment<Replicat
 
     protected override IEnumerable<string> GetHelpHints(int slot, Actor actor)
     {
+        if (_config.IdyllicPersonalGuidance)
+            return [];
         if (WurmsFinished)
             return [];
 
@@ -64,28 +66,35 @@ sealed class IdyllicDreamPowerGusherSnakingKick(BossModule module) : Components.
 {
     readonly List<AOEInstance> _predicted = new();
     readonly List<AOEInstance> _portaled = new();
+    readonly HashSet<int> _resolvedFirstWave = [];
+    readonly List<AOEInstance> _visible = [];
 
     public bool Visible;
     public bool Risky;
     public bool WatchTeleport;
 
-    public void Reset() => NumCasts = 0;
+    public void Reset()
+    {
+        NumCasts = 0;
+        _resolvedFirstWave.Clear();
+    }
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         if (!Visible || _predicted.Count == 0)
             return default;
 
-        if (Risky)
+        _visible.Clear();
+        for (var i = 0; i < _predicted.Count; ++i)
         {
-            var span = CollectionsMarshal.AsSpan(_predicted);
-            for (var i = 0; i < span.Length; ++i)
-            {
-                if (!span[i].Risky)
-                    span[i] = span[i] with { Risky = true };
-            }
+            if (!WatchTeleport && _resolvedFirstWave.Contains(i))
+                continue;
+            var aoe = _predicted[i];
+            if (Risky)
+                aoe.Risky = true;
+            _visible.Add(aoe);
         }
-        return CollectionsMarshal.AsSpan(_predicted);
+        return CollectionsMarshal.AsSpan(_visible);
     }
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
@@ -103,7 +112,8 @@ sealed class IdyllicDreamPowerGusherSnakingKick(BossModule module) : Components.
                 shape,
                 spell.LocXZ,
                 spell.Rotation,
-                WorldState.FutureTime(29.3d)
+                Module.CastFinishAt(spell, 29.3d),
+                risky: false
             ));
         }
     }
@@ -115,10 +125,23 @@ sealed class IdyllicDreamPowerGusherSnakingKick(BossModule module) : Components.
         if (aid is (uint)AID.PowerGusher or (uint)AID.IdyllicDreamSnakingKick)
         {
             ++NumCasts;
-            Visible = false;
-
             if (WatchTeleport)
+            {
+                Visible = false;
                 _predicted.Clear();
+            }
+            else
+            {
+                // The circle resolves before the four cones in both captured viewpoints.
+                // Keep the other warnings until their own hits; retain the stored layout
+                // for the later portal replay rather than consuming that memory here.
+                var index = _predicted.FindIndex(a => a.Origin.AlmostEqual(caster.Position, 1f)
+                    && (aid == (uint)AID.IdyllicDreamSnakingKick ? a.Shape is AOEShapeCircle
+                        : a.Shape is AOEShapeCone && MathF.Abs((a.Rotation - spell.Rotation).Normalized().Rad) < 0.1f));
+                if (index >= 0)
+                    _resolvedFirstWave.Add(index);
+                Visible = _resolvedFirstWave.Count < _predicted.Count;
+            }
         }
 
         if (!WatchTeleport)
@@ -163,7 +186,9 @@ sealed class IdyllicDreamPowerGusherSnakingKick(BossModule module) : Components.
 }
 sealed class IdyllicDreamWurmStackSpread : Components.UniformStackSpread
 {
-    public readonly List<(Actor Target, CloneShape Shape, DateTime Activation)> Stored = new();
+    public readonly record struct Mechanic(Actor Source, Actor Target, CloneShape Shape, DateTime Activation, int Order);
+    public readonly List<Mechanic> Stored = new();
+    private readonly HashSet<ulong> _counted = [];
     public int NumCasts;
     const float SpreadDelay = 1.2f;
 
@@ -196,10 +221,12 @@ sealed class IdyllicDreamWurmStackSpread : Components.UniformStackSpread
             var baseDelay = clone.SpawnOrder * 5f;
             var extraDelay = clone.Shape == CloneShape.Spread ? SpreadDelay : 0f;
 
-            Stored.Add((
+            Stored.Add(new(
+                clone.Actor,
                 clone.Target,
                 clone.Shape.Value,
-                firstCast.AddSeconds(baseDelay + extraDelay)
+                firstCast.AddSeconds(baseDelay + extraDelay),
+                clone.SpawnOrder
             ));
         }
     }
@@ -211,16 +238,20 @@ sealed class IdyllicDreamWurmStackSpread : Components.UniformStackSpread
     {
         Stacks.Clear();
         Spreads.Clear();
+        // A dead defamation target can produce the clone visual without the damage hit.
+        // Do not let that unresolvable entry displace the following pair forever.
+        Stored.RemoveAll(e => e.Shape == CloneShape.Spread && e.Target.IsDead && WorldState.CurrentTime > e.Activation.AddSeconds(0.5));
 
         var count = Stored.Count;
         if (count == 0)
             return;
 
-        var limit = count > 2 ? 2 : count;
-
-        for (var i = 0; i < limit; ++i)
+        var order = Stored.Min(e => e.Order);
+        for (var i = 0; i < count; ++i)
         {
             var entry = Stored[i];
+            if (entry.Order != order || entry.Target.IsDead)
+                continue;
 
             if (entry.Shape == CloneShape.Spread)
                 AddSpread(entry.Target, entry.Activation);
@@ -235,13 +266,15 @@ sealed class IdyllicDreamWurmStackSpread : Components.UniformStackSpread
 
         if (aid is (uint)AID.IdyllicDreamManaBurstVisual or (uint)AID.IdyllicDreamHeavySlam)
         {
-            ++NumCasts;
+            if (_counted.Add(caster.InstanceID))
+                ++NumCasts;
         }
-        if (aid is (uint)AID.IdyllicDreamManaBurst or (uint)AID.IdyllicDreamHeavySlam)
-        {
-            if (Stored.Count > 0)
-                Stored.RemoveAt(0);
-        }
+        if (aid == (uint)AID.IdyllicDreamHeavySlam)
+            Stored.RemoveAll(e => e.Source.InstanceID == caster.InstanceID && e.Shape == CloneShape.Stack);
+        else if (aid == (uint)AID.IdyllicDreamManaBurst)
+            Stored.RemoveAll(e => e.Target.InstanceID == spell.MainTargetID && e.Shape == CloneShape.Spread);
+        else if (aid == (uint)AID.IdyllicDreamManaBurstVisual)
+            Stored.RemoveAll(e => e.Source.InstanceID == caster.InstanceID && e.Target.IsDead);
     }
 }
 

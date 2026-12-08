@@ -32,3 +32,11 @@ The two independent observed failures in 1.31.0.0 were:
 - A naturally second-wave orb was contacted and fired one wave later. The old two-wave model predicted it early and removed the warning before impact.
 
 Selected strategy: [WTFDIG modified / clone relative / Banana Codex / DN uptime](https://wtfdig.info/74/m12s#modified::clonerel:bc:dnuptime), Superchain section. Source snapshot `aa793755343179259e211eb60def2d85d59c33ac`; cactbot comparison `33896d3e20a0e0e69d5ab3d5b8bc0129a13615bd`. Pop assignment is tank north, other initial-beta players south, on the all-far side. Initial alpha waits clear. The final near/far action uses the current, swapped mutation. Contact attribution remains an inference from recorded positions; ambiguous evidence suppresses personal green markers.
+
+## Additional December 2 session (local edits, not released)
+
+Snapshot `8af7ea0a1fb92999e552ac97d7f588fc29e13f3e` adds recordings `0852b2fa6e10676f39dccf1c7391d4128be5fefacc81696fa27fe6ee41a192ea` and `593a26cb9aace53094b0dffb1b807443bc2a1b63cb856354921d7e18f28a34da`: two views of thirteen full phase-two pulls, nine Superchains and eight Idyllic openers. Six reach the first stored-AOE/platform sequence. None reaches actual elemental tower resolution or Temporal Curtain in this session.
+
+Server event 33708 identifies the same contacted orange orb at 2.999y in one view and 3.317y in the other, with the next orb more than 7y away. The contact tolerance now accepts that uniquely nearest orb without marking neighboring objects as delayed.
+
+The synthetic checks also cover Idyllic's first stored AOE wave: the five-second preview cast must finish before the 29.3-second delay, and resolving the circle must not erase the four cones that follow. The stored layout is retained for later replays. Late portal/reenactment timing is outside these new recordings' coverage.

@@ -1192,6 +1192,7 @@ sealed class LindwurmsStoneIII(BossModule module) : Components.SimpleAOEs(module
 
 sealed class LindwurmsPortent(BossModule module) : Components.GenericBaitAway(module)
 {
+    public WPos? PersonalPosition(int slot) => _assignedPositions.TryGetValue(slot, out var p) ? p : null;
     struct Portent
     {
         public Actor Source;
@@ -1366,7 +1367,7 @@ sealed class LindwurmsPortent(BossModule module) : Components.GenericBaitAway(mo
 
         // Add positional hint if config enabled
         var config = Service.Config.Get<M12S2LindwurmConfig>();
-        if (config.ShowLindwurmsPortentHints && _assignedPositions.TryGetValue(slot, out var assignedPos))
+        if (!config.IdyllicPersonalGuidance && config.ShowLindwurmsPortentHints && _assignedPositions.TryGetValue(slot, out var assignedPos))
         {
             var dist = (actor.Position - assignedPos).Length();
             if (dist > 1.5f)
@@ -1380,7 +1381,7 @@ sealed class LindwurmsPortent(BossModule module) : Components.GenericBaitAway(mo
 
         // Draw only the assigned position for this player if config enabled
         var config = Service.Config.Get<M12S2LindwurmConfig>();
-        if (config.ShowLindwurmsPortentHints && _assignedPositions.TryGetValue(pcSlot, out var assignedPos))
+        if (!config.IdyllicPersonalGuidance && config.ShowLindwurmsPortentHints && _assignedPositions.TryGetValue(pcSlot, out var assignedPos))
         {
             Arena.ZoneCircleOutline(assignedPos, 1, Colors.Safe);
             Arena.AddLine(pc.Position, assignedPos, Colors.Safe);

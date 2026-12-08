@@ -71,7 +71,7 @@ sealed class ManaSphere(BossModule module) : BossComponent(module)
         if (spell.GlobalSequence != 0 && !_pops.Add(spell.GlobalSequence))
             return;
         // Bloody Burst is the damage to players, not a five-yalm delay aura around them.
-        // Across the recorded contacts the touched object is 1.0-2.3y away. Resolve one
+        // Recorded contacts can be over 3y away in another client's delayed position sample. Resolve one
         // unambiguous contact, not every nearby orb (which can belong to a different wave).
         var target = WorldState.Actors.Find(spell.MainTargetID);
         if (target == null)
@@ -88,7 +88,7 @@ sealed class ManaSphere(BossModule module) : BossComponent(module)
         }
         var nearby = Spheres.Select(s => (Sphere: s, Distance: (s.Actor.Position - target.Position).Length()))
             .OrderBy(s => s.Distance).ToArray();
-        if (nearby.Length == 0 || nearby[0].Distance > 3f || nearby.Length > 1 && nearby[1].Distance - nearby[0].Distance < 0.5f)
+        if (nearby.Length == 0 || nearby[0].Distance > 4f || nearby.Length > 1 && nearby[1].Distance - nearby[0].Distance < 0.5f)
         {
             PopReliable = false;
             return;

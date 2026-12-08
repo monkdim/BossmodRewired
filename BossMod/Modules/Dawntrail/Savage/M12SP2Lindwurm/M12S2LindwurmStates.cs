@@ -172,6 +172,7 @@ class M12S2LindwurmStates : StateMachineBuilder
             .SetHint(StateMachine.StateHint.Raidwide)
             .ActivateOnEnter<IdyllicDreamRaidwide>()
             .ActivateOnEnter<IdyllicDreamStaging>()
+            .ActivateOnEnter<IdyllicDreamGuidance>()
             .ActivateOnEnter<IdyllicDreamArena>()
             .DeactivateOnExit<IdyllicDreamRaidwide>()
             .ExecOnExit<IdyllicDreamStaging>(static comp => comp.WatchSpawns = false); // N->S clones spawn before 8x staging set does
@@ -197,6 +198,7 @@ class M12S2LindwurmStates : StateMachineBuilder
         // twisted vision resummons stored AOEs
         // clones pick tethers during cast
         CastStart(id + 0x140u, AID.TwistedVision, 15.5f)
+            .ExecOnExit<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.StoredAttacks)
             .ExecOnExit<IdyllicDreamPowerGusherSnakingKick>(static comp => comp.Visible = true);
         ComponentCondition<IdyllicDreamStaging>(id + 0x141u, 3.9f, static comp => comp.WurmsAssigned, "Clone tethers")
             .ExecOnExit<IdyllicDreamPowerGusherSnakingKick>(static comp => comp.Risky = true);
@@ -205,6 +207,7 @@ class M12S2LindwurmStates : StateMachineBuilder
         CastStart(id + 0x150u, AID.LindwurmsMeteor, 3.5f)
             .ActivateOnEnter<LindwurmsMeteor>();
         ComponentCondition<IdyllicDreamPowerGusherSnakingKick>(id + 0x151u, 0.9f, static comp => comp.NumCasts > 0, "Stored AOEs")
+            .ExecOnExit<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.Platforms)
             .ExecOnExit<IdyllicDreamArena>(static comp => comp.Predict(7.8d));
         CastEnd(id + 0x152u, 4.1f, "Raidwide")
             .SetHint(StateMachine.StateHint.Raidwide)
@@ -224,6 +227,7 @@ class M12S2LindwurmStates : StateMachineBuilder
         // circle transform, clone mechanics trigger after a delay
         // 359.88 (cast start) -> 370.37 (first) -> 375.32 (second)
         CastStart(id + 0x210u, AID.TwistedVision, 2.8f)
+            .ExecOnEnter<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.CloneSequence)
             .ActivateOnEnter<IdyllicDreamWurmStackSpread>();
         ComponentCondition<IdyllicDreamArena>(id + 0x211u, 5.2f, static comp => comp.State == 0, "Platforms disappear");
         //.ExecOnExit<IdyllicDreamWurmStackSpread>(static comp => comp.EnableHints = true);
@@ -233,6 +237,7 @@ class M12S2LindwurmStates : StateMachineBuilder
             .ExecOnExit<IdyllicDreamStaging>(static comp => comp.WurmsFinished = true);
 
         Timeout(id + 0x222u, 1.5f).DeactivateOnExit<IdyllicDreamWurmStackSpread>()
+            .ExecOnExit<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.Towers)
             .ExecOnExit<IdyllicDreamArena>(static comp => comp.Predict(8.8d))
             .ExecOnExit<IdyllicDreamElementalMeteor>(static comp => comp.CreateTowers());
 
@@ -247,6 +252,7 @@ class M12S2LindwurmStates : StateMachineBuilder
 
         ComponentCondition<IdyllicDreamArena>(id + 0x232u, 1.3f, static comp => comp.State == 1, "Platforms appear");
         ComponentCondition<IdyllicDreamElementalMeteor>(id + 0x233u, 3.1f, static comp => comp.NumCasts > 0, "Towers")
+            .ExecOnExit<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.Elements)
             .ExecOnEnter<IdyllicDreamLindwurmsDarkII>(static comp => comp.EnableHints = true)
             .DeactivateOnExit<IdyllicDreamElementalMeteor>();
         ComponentCondition<LindwurmsStoneIII>(id + 0x234u, 5.7f, static comp => comp.NumCasts > 0, "Delayed puddles")
@@ -264,10 +270,12 @@ class M12S2LindwurmStates : StateMachineBuilder
             .ExecOnExit<IdyllicDreamPowerGusherSnakingKick>(static comp => comp.WatchTeleport = true);
 
         // black hole appears and absorbs one clone; remaining clones jump
-        Cast(id + 0x300u, AID.TemporalCurtain, 5.4f, 3f);
+        Cast(id + 0x300u, AID.TemporalCurtain, 5.4f, 3f)
+            .ExecOnEnter<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.PortalSetup);
 
         // circle transform
-        CastStart(id + 0x310u, AID.TwistedVision, 8.7f);
+        CastStart(id + 0x310u, AID.TwistedVision, 8.7f)
+            .ExecOnEnter<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.Reenactment1);
         ComponentCondition<IdyllicDreamArena>(id + 0x311u, 5.2f, static comp => comp.State == 0, "Platforms disappear")
             .ActivateOnEnter<IdyllicDreamManaBurstPlayer>()
             .ActivateOnEnter<IdyllicDreamHeavySlamPlayer>()
@@ -282,6 +290,7 @@ class M12S2LindwurmStates : StateMachineBuilder
             .ExecOnExit<IdyllicDreamArena>(static comp => comp.Predict(6.7d));
         // platform transform, jumpy clones
         Cast(id + 0x330u, AID.TwistedVision, 1.5f, 4f)
+            .ExecOnEnter<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.PortalDodge)
             // TODO: fix aoe activation time, im tired
             .ExecOnEnter<IdyllicDreamPowerGusherSnakingKick>(static comp =>
             {
@@ -296,8 +305,10 @@ class M12S2LindwurmStates : StateMachineBuilder
             .ExecOnExit<IdyllicDreamHeavySlamPlayer>(static comp => comp.Predict(1));
 
         ComponentCondition<IdyllicDreamArena>(id + 0x350u, 4.3f, static comp => comp.State == 0, "Platforms disappear")
+            .ExecOnExit<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.Reenactment2)
             .ExecOnExit<IdyllicDreamManaBurstPlayer>(static comp => comp.Risky = true);
         ComponentCondition<IdyllicDreamPlayerCastCounter>(id + 0x351, 6.6f, static comp => comp.NumCasts == 8, "Reenactment 2")
+            .ExecOnExit<IdyllicDreamGuidance>(static comp => comp.Stage = IdyllicDreamGuidance.Step.FinalDodge)
             .DeactivateOnExit<IdyllicDreamPlayerCastCounter>()
             .DeactivateOnExit<IdyllicDreamManaBurstPlayer>()
             .DeactivateOnExit<IdyllicDreamHeavySlamPlayer>()
@@ -309,6 +320,7 @@ class M12S2LindwurmStates : StateMachineBuilder
             });
 
         ComponentCondition<IdyllicDreamPowerGusherSnakingKick>(id + 0x352u, 4.8f, static comp => comp.NumCasts > 0, "Stored AOE")
+            .DeactivateOnExit<IdyllicDreamGuidance>()
             .DeactivateOnExit<IdyllicDreamPowerGusherSnakingKick>();
 
         Cast(id + 0x400u, AID.IdyllicDream, 1f, 5f, "Raidwide")
