@@ -86,13 +86,27 @@ sealed class SerpentineScourge(BossModule module) : Components.GenericAOEs(modul
     }
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (M12Readability.Enabled)
+        {
+            var current = ActiveAOEs(slot, actor);
+            if (!current.IsEmpty)
+                M12Readability.Show(Module, slot, actor, hints, current[0].Origin.X < Module.Center.X ? "STAY ON THE EAST HALF" : "STAY ON THE WEST HALF",
+                    _aoes.Count > 1 ? "Cross over AFTER the first cleave" : "Hold until the second cleave resolves", resolves: current[0].Activation);
+            base.AddHints(slot, actor, hints);
+            return;
+        }
         if (_hintText != null)
             hints.Add(_hintText);
     }
 }
 
-sealed class RaptorKnuckles(BossModule module) : Components.GenericKnockback(module)
+sealed class RaptorKnuckles(BossModule module) : Components.GenericKnockback(module), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor)
+    {
+        var active = ActiveKnockbacks(slot, actor);
+        return actor.IsDead || active.IsEmpty ? null : active[0].Origin.X < Module.Center.X ? SafeWest : SafeEast;
+    }
     private static readonly WPos West = new(82f, 89f);
     private static readonly WPos East = new(118f, 89f);
     private static readonly WPos SafeWest = new(84f, 89f);
@@ -175,6 +189,14 @@ sealed class RaptorKnuckles(BossModule module) : Components.GenericKnockback(mod
     }
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (M12Readability.Enabled)
+        {
+            var active = ActiveKnockbacks(slot, actor);
+            if (!active.IsEmpty) M12Readability.Show(Module, slot, actor, hints, "STAND HERE FOR YOUR KNOCKBACK",
+                _kbs.Count > 1 ? "After landing, take the next green circle" : "Hold until the knockback", PersonalDestination(slot, actor), active[0].Activation);
+            base.AddHints(slot, actor, hints);
+            return;
+        }
         if (_hintText != null)
             hints.Add(_hintText);
     }
@@ -182,6 +204,7 @@ sealed class RaptorKnuckles(BossModule module) : Components.GenericKnockback(mod
     {
         // we want to add hints but not override the knockback line drawings
         base.DrawArenaForeground(pcSlot, pc);
+        if (M12Readability.Enabled) { M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc), "KNOCKBACK SPOT"); return; }
 
         if (_kbs.Count == 0)
             return;

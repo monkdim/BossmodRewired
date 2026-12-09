@@ -1,7 +1,9 @@
 namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 
-sealed class Replication1Guidance : BossComponent
+sealed class Replication1Guidance : BossComponent, IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor) => slot is >= 0 and < 8 && _assignments.Length == 8 && !actor.IsDead
+        ? DebuffsAssigned() ? FinalPosition(slot, actor) : InitialPosition(_assignments[slot]) : null;
     const float InitialRadius = 7.5f;
     const float PairOffset = 2.25f;
     const float FireCenterOffset = 1.5f;
@@ -570,6 +572,11 @@ sealed class Replication1Guidance : BossComponent
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled)
+        {
+            M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc), DebuffsAssigned() && BaitType(pc) == Replication1SecondBait.Assignment.Fire ? "YOUR PAIR" : "YOUR SPOT");
+            return;
+        }
         if (_assignments.Length != 8 || pc.IsDead)
             return;
 
@@ -594,6 +601,30 @@ sealed class Replication1Guidance : BossComponent
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (M12Readability.Enabled)
+        {
+            if (actor.IsDead) return;
+            if (_assignments.Length != 8) { hints.SetGuidance("SET YOUR PARTY ROLE — NO ASSIGNED SPOT", null, true); return; }
+            var assigned = DebuffsAssigned();
+            var destinationBeta = PersonalDestination(slot, actor);
+            var fire = assigned && BaitType(actor) == Replication1SecondBait.Assignment.Fire;
+            M12Readability.Show(Module, slot, actor, hints, destinationBeta == null ? "WAIT FOR YOUR CLONE — AVOID CONES"
+                : !assigned ? "TAKE YOUR INITIAL BAIT SPOT" : fire ? "JOIN YOUR FIRE PAIR" : "TAKE YOUR DARK SPREAD",
+                !assigned ? "Wait for your element assignment" : "Hold until your bait resolves", destinationBeta);
+            if (assigned && !_rep1.IsStatic && !_rep1.IsDN && _validatedClones.Length == 4)
+            {
+                var ownGroup = Replication1Positions.Group(PositionIndex(slot, actor));
+                for (var c = 0; c < 4; ++c)
+                {
+                    var nearest = Raid.WithSlot().ToArray().Where(p => !p.Item2.IsDead)
+                        .OrderBy(p => Replication1Positions.Distance(p.Item2.Position, _validatedClones[c])).Take(c < 2 ? 1 : 2).ToArray();
+                    if (c != ownGroup && nearest.Any(p => p.Item2 == actor)) hints.Add("You are baiting another clone — move to your assigned circle");
+                    else if (c == ownGroup && nearest.Any(p => Replication1Positions.Group(PositionIndex(p.Item1, p.Item2)) != c))
+                        hints.Add("Your clone bait is contested — check proximity before it resolves");
+                }
+            }
+            return;
+        }
         if (!DebuffsAssigned())
             return;
 

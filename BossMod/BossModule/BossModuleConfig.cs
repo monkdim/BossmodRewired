@@ -29,6 +29,9 @@ public sealed class BossModuleConfig : ConfigNode
     [PropertyDisplay("Allow modules to automatically use actions", tooltip: "Example: modules can automatically use anti-knockback abilities before a knockback happens")]
     public bool AllowAutomaticActions = true;
 
+    [PropertyDisplay("Beta: streamlined M12S guidance (both phases)", tooltip: "Opt in to short NOW/NEXT instructions, consistent personal markers and less unrelated clutter. Can be switched off during a fight to restore the existing guidance immediately. Does not change your strategy or role assignments.")]
+    public bool M12SBetaGuidance = false;
+
     [PropertyDisplay("Show testing radar and hint window", tooltip: "Useful for configuring your radar and hint windows without being inside of a boss encounter", separator: true, depends: nameof(EnableRadar))]
     public bool ShowDemo = false;
 
@@ -38,6 +41,12 @@ public sealed class BossModuleConfig : ConfigNode
 
     [PropertyDisplay("Enable projecting radar into the 3D world")]
     public bool ProjectRadarInto3DWorld = false;
+
+    [PropertyDisplay("In-world overlay opacity (%)", tooltip: "Transparency of markings projected into the actual arena, including safe spots, danger zones, lines and labels. 100 preserves the original appearance; 0 hides the world overlay. Does not change the radar or screen-edge danger pulse.", depends: nameof(ProjectRadarInto3DWorld))]
+    [PropertySlider(0f, 100f, Speed = 1f)]
+    public float WorldOverlayOpacity = 100f;
+
+    public float WorldOverlayOpacityFactor => float.IsFinite(WorldOverlayOpacity) ? Math.Clamp(WorldOverlayOpacity, 0f, 100f) / 100f : 1f;
 
     [PropertyDisplay("Show actor triangles in the 3D world", tooltip: "Show ordinary actor triangles. Mechanic markers, including knockback destinations, remain visible when this is disabled.", depends: nameof(ProjectRadarInto3DWorld))]
     public bool ShowActorTrianglesIn3DWorld = true;

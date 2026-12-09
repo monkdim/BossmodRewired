@@ -51,6 +51,10 @@ sealed class unk_48028(BossModule module) : Components.RaidwideCast(module, (uin
     NameID = (uint)NameID.Lindwurm1)]
 public sealed class M12SLindwurm(WorldState ws, Actor primary) : BossModule(ws, primary, arenaCenter, DefaultBounds)
 {
+    public override bool FilterArenaVisuals => M12Readability.Enabled;
+    public override bool ShouldDrawMechanic(int slot, Actor actor, AOEShape shape, WPos origin, Angle rotation = default, ulong targetID = 0)
+        => M12Readability.Relevant(this, slot, actor, shape, origin, rotation, targetID);
+
     private static readonly WPos arenaCenter = new(100f, 100f);
     public static readonly ArenaBoundsRect DefaultBounds = new(20f, 15f);
 }

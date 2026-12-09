@@ -1,7 +1,13 @@
 namespace BossMod.Dawntrail.Savage.M12SLindwurm;
 
-sealed class GrotesquerieAct3(BossModule module) : Components.GenericAOEs(module)
+sealed class GrotesquerieAct3(BossModule module) : Components.GenericAOEs(module), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor)
+    {
+        if (slot is < 0 or >= 8 || actor.IsDead || _pattern == Pattern.Unknown || _direction[slot] == 0) return null;
+        var point = GetSafeSpot(_direction[slot], actor.Class.IsSupport());
+        return point == default ? null : point;
+    }
     public enum Pattern { Unknown, CardinalSafe, IntercardinalSafe }
     public enum ArenaPhase { Normal, Disconnected, PartiallyConnected }
 
@@ -213,12 +219,21 @@ sealed class GrotesquerieAct3(BossModule module) : Components.GenericAOEs(module
 
     public override void AddGlobalHints(Actor actor, GlobalHints hints)
     {
-        if (_pattern != Pattern.Unknown)
+        if (!M12Readability.Enabled && _pattern != Pattern.Unknown)
             hints.Add(_pattern == Pattern.CardinalSafe ? "Cardinals Safe" : "Intercardinals Safe");
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled)
+        {
+            M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc));
+            foreach (var actor in Raid.WithoutSlot(false, true, true))
+                if (actor.FindStatus((uint)SID.MitoticPhase) is { } status && StatusDuration(status.ExpireAt) is > 0 and < 3
+                    && M12Readability.Relevant(Module, pcSlot, pc, new AOEShapeCircle(9), actor.Position, default, actor.InstanceID))
+                    Arena.ZoneCircleOutline(actor.Position, 9f, Colors.Danger);
+            return;
+        }
         if (_pattern == Pattern.Unknown)
             return;
 
@@ -299,6 +314,12 @@ sealed class GrotesquerieAct3(BossModule module) : Components.GenericAOEs(module
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled)
+        {
+            if (PersonalDestination(slot, actor) is { } point) M12Readability.Show(Module, slot, actor, hints,
+                "TAKE YOUR CLONE SETUP SPOT", "Hold for your clone; then resolve its tower", point);
+            return;
+        }
 
         if (_arenaPhase == ArenaPhase.Normal || _pattern == Pattern.Unknown)
             return;

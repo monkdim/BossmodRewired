@@ -3,7 +3,7 @@ Texture2D<float4> PremultipliedOverlay : register(t0);
 cbuffer WorldOverlayConstants : register(b0)
 {
     float4 RiskColor;
-    float4 RiskParams; // xy = framebuffer size, z = pulse phase
+    float4 RiskParams; // xy = framebuffer size, z = pulse phase, w = world overlay opacity
 };
 
 float ScreenRiskAlpha(float2 pixel)
@@ -32,6 +32,9 @@ float ScreenRiskAlpha(float2 pixel)
 float4 main(float4 pos : SV_POSITION) : SV_Target
 {
     float4 color = PremultipliedOverlay.Load(int3(int2(pos.xy), 0));
+    // Scale premultiplied RGB and alpha together, once after all world shapes compose.
+    // The radar and the independent screen-risk pulse are not affected.
+    color *= saturate(RiskParams.w);
     float riskAlpha = ScreenRiskAlpha(pos.xy);
     // Composite into premultiplied RGB before the existing straight-alpha resolve. This keeps
     // the border visible by itself and preserves world shapes underneath it without dark halos.

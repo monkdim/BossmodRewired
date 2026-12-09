@@ -2,6 +2,13 @@ namespace BossMod.Dawntrail.Savage.M12SLindwurm;
 
 sealed class BurstingGrotesquerieAct1(BossModule module) : Components.UniformStackSpread(module, default, 6f)
 {
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled && Spreads.Any(s => s.Target == actor))
+            M12Readability.Show(Module, slot, actor, hints, "SPREAD — KEEP YOUR CIRCLE CLEAR", "Wait for your spread to resolve",
+                resolves: actor.FindStatus((uint)SID.BurstingGrotesquerie)?.ExpireAt, priority: 40);
+    }
     private const float ShowThreshold = 6f;
     private readonly List<Actor> _targets = [];
 
@@ -45,8 +52,25 @@ sealed class BurstingGrotesquerieAct1(BossModule module) : Components.UniformSta
     }
 }
 
-sealed class SharedGrotesquerieAct1(BossModule module) : Components.UniformStackSpread(module, 6f, default, 4, 4)
+sealed class SharedGrotesquerieAct1(BossModule module) : Components.UniformStackSpread(module, 6f, default, 4, 4), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor)
+    {
+        if (actor.IsDead || Stacks.Count != 1 || Module.FindComponent<BurstingGrotesquerieAct1>()?.Spreads.Any(s => s.Target == actor) == true
+            || Module.FindComponent<DirectedGrotesquerieAct1>()?.CurrentBaits.Any(b => b.Target == actor) == true) return null;
+        return Stacks[0].Target.Position;
+    }
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled && PersonalDestination(slot, actor) is { } point)
+            M12Readability.Show(Module, slot, actor, hints, "JOIN YOUR FOUR-PERSON STACK", "Hold until the stack resolves", point, Stacks[0].Activation);
+    }
+    public override void DrawArenaForeground(int slot, Actor actor)
+    {
+        base.DrawArenaForeground(slot, actor);
+        if (M12Readability.Enabled) M12Readability.Draw(Module, slot, actor, PersonalDestination(slot, actor), "YOUR STACK");
+    }
     private const float ShowThreshold = 6f;
     private Actor? _target;
 
@@ -148,6 +172,17 @@ sealed class DirectedGrotesquerieAct1(BossModule module) : Components.GenericBai
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled)
+        {
+            if (ActiveBaitsOn(actor).Count > 0)
+            {
+                var side = _pending.FirstOrDefault(p => p.Actor == actor).DirectionExtra - ForwardDir;
+                var direction = side switch { 0 => "FRONT", 1 => "RIGHT", 2 => "BACK", 3 => "LEFT", _ => "MARKED" };
+                M12Readability.Show(Module, slot, actor, hints, $"POINT YOUR {direction} CONE AWAY FROM THE PARTY", "Hold your facing until the cone resolves",
+                    resolves: actor.FindStatus((uint)SID.DirectedGrotesquerie)?.ExpireAt, priority: 50);
+            }
+            return;
+        }
         if (ActiveBaitsOn(actor).Count > 0)
             hints.Add("Bait away!", false);
     }

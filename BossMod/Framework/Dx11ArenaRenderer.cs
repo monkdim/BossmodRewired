@@ -471,7 +471,7 @@ public static unsafe partial class Dx11ArenaRenderer
     private struct WorldOverlayConstants
     {
         public Vector4 RiskColor; // straight-alpha color, with fade/intensity included in alpha
-        public Vector4 RiskParams; // xy = framebuffer size, z = pulse phase, w reserved
+        public Vector4 RiskParams; // xy = framebuffer size, z = pulse phase, w = world overlay opacity
     }
 
     private struct WorldProjectedSdfBinding
@@ -858,6 +858,7 @@ public static unsafe partial class Dx11ArenaRenderer
         public bool IsWorldOverlayPresent;
         public Vector4 ScreenRiskColor;
         public float ScreenRiskPhase;
+        public float WorldOverlayOpacity;
         // Deferred clipping-edge replay is correctness-sensitive: it must land after and obscure
         // the arena border. Give these packets a fresh dynamic-buffer backing allocation instead of sharing the same-frame NO_OVERWRITE ring with the border packet
         public bool IsDeferredOverlay;
@@ -4562,6 +4563,7 @@ public static unsafe partial class Dx11ArenaRenderer
         packet.IsWorldOverlayPresent = true;
         packet.ScreenRiskColor = screenRiskColor;
         packet.ScreenRiskPhase = screenRiskPhase;
+        packet.WorldOverlayOpacity = BossModule.WindowConfig.WorldOverlayOpacityFactor;
         packet.FramebufferWidth = Math.Max(1, (int)MathF.Round(viewportSize.X * scaleX));
         packet.FramebufferHeight = Math.Max(1, (int)MathF.Round(viewportSize.Y * scaleY));
 
@@ -5699,7 +5701,7 @@ public static unsafe partial class Dx11ArenaRenderer
             }
             if (packet.IsWorldOverlayPresent)
             {
-                PresentWorldOverlay(packet.FramebufferWidth, packet.FramebufferHeight, packet.SubmitFrame, packet.ScreenRiskColor, packet.ScreenRiskPhase);
+                PresentWorldOverlay(packet.FramebufferWidth, packet.FramebufferHeight, packet.SubmitFrame, packet.ScreenRiskColor, packet.ScreenRiskPhase, packet.WorldOverlayOpacity);
                 return;
             }
             if (packet.Segments == null || packet.SegmentCount == 0)
@@ -8148,7 +8150,7 @@ public static unsafe partial class Dx11ArenaRenderer
         return true;
     }
 
-    private static void PresentWorldOverlay(int width, int height, int submitFrame, Vector4 screenRiskColor, float screenRiskPhase)
+    private static void PresentWorldOverlay(int width, int height, int submitFrame, Vector4 screenRiskColor, float screenRiskPhase, float worldOverlayOpacity)
     {
         _worldOverlayLastSucceeded = false;
         if (!EnsureWorldOverlayResources(width, height, submitFrame))
@@ -8166,7 +8168,7 @@ public static unsafe partial class Dx11ArenaRenderer
         *(WorldOverlayConstants*)mapped.pData = new WorldOverlayConstants
         {
             RiskColor = screenRiskColor,
-            RiskParams = new Vector4(width, height, screenRiskPhase, 0f),
+            RiskParams = new Vector4(width, height, screenRiskPhase, worldOverlayOpacity),
         };
         _context->Unmap((ID3D11Resource*)_worldOverlayConstantBuffer, 0u);
 
@@ -8705,6 +8707,7 @@ public static unsafe partial class Dx11ArenaRenderer
         packet.SubmitFrame = -1;
         packet.WorldOverlayTarget = false;
         packet.IsWorldOverlayPresent = false;
+        packet.WorldOverlayOpacity = 1f;
         packet.ScreenRiskColor = default;
         packet.ScreenRiskPhase = 0f;
         packet.IsDeferredOverlay = false;

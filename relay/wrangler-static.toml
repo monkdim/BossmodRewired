@@ -1,0 +1,15 @@
+name = "bossmod-rewired-static"
+main = "static-worker.js"
+compatibility_date = "2026-01-01"
+
+[[durable_objects.bindings]]
+name = "STATIC_ROOMS"
+class_name = "StaticRoom"
+
+[[durable_objects.bindings]]
+name = "STATIC_CREATION"
+class_name = "StaticCreation"
+
+[[migrations]]
+tag = "static-v1"
+new_sqlite_classes = ["StaticRoom", "StaticCreation"]

@@ -1,7 +1,13 @@
 namespace BossMod.Dawntrail.Savage.M12SLindwurm;
 
-sealed class CruelCoil(BossModule module) : BossComponent(module)
+sealed class CruelCoil(BossModule module) : BossComponent(module), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor)
+    {
+        if (slot is < 0 or >= 8 || actor.IsDead) return null;
+        if (_betaExpiry[slot] != default && (_betaExpiry[slot] - WorldState.CurrentTime).TotalSeconds is > 0 and < 2.5) return Arena.Center;
+        return _hasUnbreakableFlesh[slot] && _active ? Arena.Center + _oppositeTowerOffset * _openingDir.ToDirection() : null;
+    }
     // has mapeffect for 0x02 to 0x0A, with state 0x00010001 and 0x00040004
     // 0x0A 0x00010001 is a "reset", maybe boss still spinning around
     // 0x02-0x09 0x00010001 is the exit, with 0x03 = SE, 0x05 = SW, 0x07 = NW, 0x09 = NE?
@@ -82,6 +88,7 @@ sealed class CruelCoil(BossModule module) : BossComponent(module)
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled) { M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc), "YOUR TOWER"); return; }
         // beta player tower indicators
         var betaExpiry = _betaExpiry[pcSlot];
         var hasUnbreakable = _hasUnbreakableFlesh[pcSlot];
@@ -105,6 +112,9 @@ sealed class CruelCoil(BossModule module) : BossComponent(module)
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
+        if (M12Readability.Enabled && PersonalDestination(slot, actor) is { } point)
+            M12Readability.Show(Module, slot, actor, hints, point == Arena.Center ? "GROUP AT CENTER" : "TAKE YOUR OPPOSITE TOWER",
+                "Hold until your chain changes", point, point == Arena.Center ? _betaExpiry[slot] : null);
         if (_active && _skinsplitterDonut.Check(actor.Position, Arena.Center))
             hints.Add("Get out of the snake coil!");
 

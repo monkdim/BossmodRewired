@@ -2,8 +2,9 @@ namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 
 // Replication 2 positions are relative to the arena center, with the boss jump west.
 // The assignment comes from locked tethers; the unassigned eighth player has role None.
-sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(module)
+sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(module), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor) => slot is >= 0 and < 8 ? Destination(slot, actor).Position : null;
     public override bool DrawArenaForegroundLast => true;
     private enum Step { Tethers, Baits, Stacks, Projection, Kick, Reenactment, Netherwrath, Replay }
     private Step _step;
@@ -236,6 +237,30 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         var (position, instruction) = Destination(slot, actor);
+        if (M12Readability.Enabled)
+        {
+            if (string.IsNullOrEmpty(instruction) || actor.IsDead) return;
+            var arrived = position is { } spot && actor.Position.InCircle(spot, 1.5f);
+            var next = _step switch { Step.Baits => "Wait for defamations, then join your stack", Step.Stacks => "Hold for the player cones", Step.Projection => "Wait for both cones, then get behind the boss", Step.Kick => "Move to your near/far assignment", _ => "Wait for this mechanic to resolve" };
+            var action = instruction.Split(';')[0];
+            if (position is { } target && Navigating)
+                action = arrived ? "HOLD IN YOUR STACK" : Route(slot, actor, target).Points.Length > 0 ? "FOLLOW THE GREEN ROUTE TO YOUR STACK" : "WAIT / DODGE — NO CLEAR ROUTE YET";
+            if ((_step is Step.Projection or Step.Stacks) && Role(slot) is { IsCone: true })
+            {
+                if (!arrived) next = "At your spot: face along the green line";
+                else if (SafeFacing(actor) is { } direction)
+                {
+                    var current = actor.Rotation.ToDirection();
+                    var aligned = current.X * direction.X + current.Z * direction.Z >= MathF.Cos(5f * MathF.PI / 180f);
+                    var clear = Raid.WithoutSlot().All(p => p == actor || p.IsDead || !p.Position.InCircleCone(actor.Position, 50f, actor.Rotation, 30f.Degrees()));
+                    action = aligned && clear ? "HOLD — CONE FACING CORRECT" : "FACE YOUR RED LINE ALONG THE GREEN LINE";
+                }
+                else action = "SEPARATE — NO CLEAR CONE DIRECTION";
+            }
+            // The navigation solver already checks timed hazards. Do not replace that route with a straight-line shortcut.
+            hints.SetGuidance(action, next, position != null && !arrived || action.StartsWith("FACE") || action.StartsWith("SEPARATE"));
+            return;
+        }
         if (position is { } destination && Navigating)
         {
             var route = Route(slot, actor, destination);
@@ -318,13 +343,15 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
             if (pc.Position.InCircle(target, 1.5f)) label = "HOLD";
             Arena.TextWorld(target + new WDir(0, -1.5f), label, Colors.Safe);
         }
-        else
+        else if (!M12Readability.Enabled)
         {
             Arena.AddLine(pc.Position, target, Colors.Safe);
             if (_step == Step.Stacks)
                 Arena.TextWorld(target + new WDir(0, -1.5f), pc.Position.InCircle(target, 1.5f) ? "HOLD" : "STACK HERE", Colors.Safe);
         }
-        Arena.ZoneCircleOutline(target, 1f, Colors.Safe);
+        else
+            M12Readability.Draw(Module, pcSlot, pc, target, _step == Step.Tethers ? "YOUR TETHER" : "YOUR SPOT", _step != Step.Tethers);
+        if (!M12Readability.Enabled || Navigating || M12Readability.Clear(Module, pcSlot, pc, target)) Arena.ZoneCircleOutline(target, 1f, Colors.Safe);
         if ((_step == Step.Projection || _step == Step.Stacks) && Role(pcSlot) is { } role && role.IsCone)
         {
             Arena.AddLine(pc.Position, pc.Position + 8f * pc.Rotation.ToDirection(), 0xff0000ff); // red current facing

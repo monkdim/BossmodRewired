@@ -146,6 +146,21 @@ sealed class MortalSlayer(BossModule module) : Components.GenericAOEs(module)
 
     private static bool IsOrbActive(OrbInfo orb) => !orb.Orb.IsDestroyed && !orb.Baited;
 
+    private (string Action, OrbInfo? Orb) PersonalAction(int slot, Actor actor)
+    {
+        var role = _partyConfig[Raid.Members[slot].ContentId];
+        if (role == PartyRolesConfig.Assignment.Unassigned) return ("SET YOUR PARTY ROLE — BAIT ORDER UNKNOWN", null);
+        var (dps, healer, _) = GetRoleInfo(slot, actor);
+        var order = dps ? DPSOrder : healer ? HealerOrder : TankOrder;
+        var resolved = dps ? _dpsGreenBaited : healer ? _healerGreenBaited : _tankPurpleBaited;
+        var index = Array.IndexOf(order, role);
+        if (actor.FindStatus((uint)SID.PoisonResistanceDownII) != null || index < resolved) return ("MOVE CLEAR — YOUR BAIT IS DONE", null);
+        if (index > resolved) return (index == resolved + 1 ? "WAIT — YOU ARE NEXT" : "WAIT — KEEP CLEAR OF THE CURRENT BAITER", null);
+        var candidates = _allOrbs.Where(o => IsOrbActive(o) && o.WaveIndex == GetCurrentWaveIndex()
+            && (dps ? !o.IsPurple && !IsOnPurpleSide(o) : healer ? !o.IsPurple && IsOnPurpleSide(o) : o.IsPurple)).ToArray();
+        return candidates.Length == 1 ? ("YOUR TURN — BAIT THE MARKED ORB", candidates[0]) : ("YOUR TURN — WAIT FOR YOUR ORB TO BE IDENTIFIED", null);
+    }
+
     private int GetCurrentWaveIndex()
     {
         var minWave = int.MaxValue;
@@ -219,6 +234,16 @@ sealed class MortalSlayer(BossModule module) : Components.GenericAOEs(module)
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled)
+        {
+            if (_mechanicActivation != default && _purpleSideIsLeft != null && !pc.IsDead && PersonalAction(pcSlot, pc).Orb is { } orb)
+            {
+                // An orb is a bait target, not a safe place to stand. Do not mislabel it with a green destination.
+                Arena.ZoneCircleOutline(orb.Orb.Position, 1f, Colors.Object);
+                Arena.TextWorld(orb.Orb.Position + new WDir(0, -1.5f), "YOUR ORB — BAIT", Colors.Object);
+            }
+            return;
+        }
         if (_mechanicActivation == default)
             return;
 
@@ -256,7 +281,7 @@ sealed class MortalSlayer(BossModule module) : Components.GenericAOEs(module)
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
-        base.AddHints(slot, actor, hints);
+        if (!M12Readability.Enabled) base.AddHints(slot, actor, hints);
 
         if (_purpleSideIsLeft == null)
             return;
@@ -266,6 +291,23 @@ sealed class MortalSlayer(BossModule module) : Components.GenericAOEs(module)
             return;
 
         var (isDPS, isHealer, isTank) = GetRoleInfo(slot, actor);
+        if (M12Readability.Enabled)
+        {
+            if (!actor.IsDead)
+            {
+                var action = PersonalAction(slot, actor);
+                var left = isHealer || isTank ? _purpleSideIsLeft.Value : !_purpleSideIsLeft.Value;
+                hints.SetGuidance(action.Action, action.Orb != null ? "Move clear after your hit" : $"Stay on the {(left ? "west" : "east")} side", action.Orb != null);
+                if (actor.Position.X < Module.PrimaryActor.Position.X != left) hints.Add($"Your assigned side is {(left ? "west" : "east")}");
+                foreach (var orb in _allOrbs.Where(o => IsOrbActive(o) && o.WaveIndex == currentWave))
+                {
+                    var baiter = Raid.WithoutSlot(false, true, true).Closest(orb.Orb.Position);
+                    if (baiter != null && baiter != actor && actor.Position.InCircle(baiter.Position, _shape.Radius)) hints.Add("Move clear of another player's orb bait");
+                    if (baiter == actor && (action.Orb == null || action.Orb.Value.Orb != orb.Orb)) hints.Add("You are closest to the wrong orb — move clear");
+                }
+            }
+            return;
+        }
 
         // check if player is on correct side
         var bossPos = Module.PrimaryActor.Position;

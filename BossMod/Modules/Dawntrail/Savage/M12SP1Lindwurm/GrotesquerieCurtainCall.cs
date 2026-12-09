@@ -1,7 +1,19 @@
 namespace BossMod.Dawntrail.Savage.M12SLindwurm;
 
-sealed class GrotesquerieCurtainCall(BossModule module) : Components.UniformStackSpread(module, default, 6f)
+sealed class GrotesquerieCurtainCall(BossModule module) : Components.UniformStackSpread(module, default, 6f), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor)
+    {
+        if (slot is < 0 or >= 8 || actor.IsDead) return null;
+        if (_hasBondsAlpha[slot] && !_hasUnbreakableAlpha[slot] && (_chainActivationTime - WorldState.CurrentTime).TotalSeconds is > 0 and <= ChainGroupUpWindow) return Module.Center;
+        if (!_hasUnbreakableAlpha[slot]) return null;
+        var partners = Raid.WithSlot().ToArray().Where(p => p.Item1 < 8 && p.Item1 != slot && _hasUnbreakableAlpha[p.Item1] && p.Item2.Class.IsSupport() != actor.Class.IsSupport()).ToArray();
+        if (partners.Length != 1) return null;
+        var delta = actor.Position - partners[0].Item2.Position;
+        if (delta.LengthSq() < 0.01f) return null;
+        var point = Arena.ClampToBounds(partners[0].Item2.Position + delta.Normalized() * (ChainBreakDistance + 1f));
+        return point.InCircle(partners[0].Item2.Position, ChainBreakDistance) ? null : point;
+    }
     private const float ChainBreakDistance = 20f;
     private const float ChainGroupUpWindow = 4f;
 
@@ -67,6 +79,8 @@ sealed class GrotesquerieCurtainCall(BossModule module) : Components.UniformStac
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
         base.DrawArenaForeground(pcSlot, pc);
+        if (M12Readability.Enabled)
+        { M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc), _hasUnbreakableAlpha[pcSlot] ? "BREAK YOUR CHAIN" : "GROUP HERE"); return; }
 
         // Draw center grouping indicator before chains activate
         if (_chainActivationTime != default && !_hasUnbreakableAlpha[pcSlot])
@@ -115,6 +129,12 @@ sealed class GrotesquerieCurtainCall(BossModule module) : Components.UniformStac
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled)
+        {
+            if (_hasUnbreakableAlpha[slot]) M12Readability.Show(Module, slot, actor, hints, "MOVE APART — BREAK YOUR CHAIN", "Then resolve your cone/spread", PersonalDestination(slot, actor), priority: 40, hold: false);
+            else if (PersonalDestination(slot, actor) is { } point) M12Readability.Show(Module, slot, actor, hints, "GROUP FOR YOUR CHAIN", "Move apart when the chain appears", point, _chainActivationTime);
+            return;
+        }
 
         if (_hasUnbreakableAlpha[slot])
             hints.Add("Break chains!", false);

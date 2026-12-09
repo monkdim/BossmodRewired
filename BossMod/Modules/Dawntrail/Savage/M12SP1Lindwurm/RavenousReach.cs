@@ -21,13 +21,15 @@ sealed class RavenousReach1(BossModule module) : Components.SimpleAOEs(module, (
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
         var aoes = base.ActiveAOEs(slot, actor);
-        if (_curtainCall && actor.FindStatus((uint)SID.RottingFlesh) != null)
+        if (_curtainCall)
         {
+            var enter = actor.FindStatus((uint)SID.RottingFlesh) != null;
             var mutable = CollectionsMarshal.AsSpan(Casters)[..aoes.Length];
             foreach (ref var aoe in mutable)
             {
-                aoe.Color = Colors.Safe;
-                aoe.Risky = false;
+                // Reset for every viewer; a previous player's debuff must not make this cone safe for everyone.
+                aoe.Color = enter ? Colors.Safe : default;
+                aoe.Risky = !enter;
             }
         }
         return aoes;
@@ -47,6 +49,11 @@ sealed class RavenousReach1(BossModule module) : Components.SimpleAOEs(module, (
 
         var enter = actor.FindStatus((uint)SID.RottingFlesh) != null;
         var inside = aoes[0].Check(actor.Position);
+        if (M12Readability.Enabled)
+        {
+            hints.SetGuidance(enter ? "SPREAD INSIDE THE CONE" : "SPREAD OUTSIDE THE CONE", "Keep clear of other players until the hit", enter != inside, 60);
+            return;
+        }
         hints.Add(enter ? "Spread inside the cone!" : "Spread outside the cone!", enter != inside);
     }
 }

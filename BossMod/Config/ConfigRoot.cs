@@ -170,6 +170,11 @@ public sealed class ConfigRoot
         }
 
         var selectedField = matchingFields[0];
+        if (args.Length > 2 && selectedNode.StaticControlled(selectedField.Name) && !StaticSyncService.CanEditSharedSettings)
+        {
+            result.Add("This mechanic setting is controlled by your static leader. Leave Static sync to change your own setup.");
+            return result;
+        }
         try
         {
             if (args.Length == 2)

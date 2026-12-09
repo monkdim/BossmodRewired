@@ -332,6 +332,13 @@ class MightyMagicTopTierSlamSecondBait(BossModule module)
 
 sealed class DoubleSobatBuster(BossModule module) : Components.BaitAwayIcon(module, new AOEShapeCone(40, 90.Degrees()), (uint)IconID.DoubleSobat)
 {
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled && CurrentBaits.Count > 0)
+            M12Readability.Show(Module, slot, actor, hints, CurrentBaits.Any(b => b.Target == actor) ? "AIM YOUR TANKBUSTER AWAY FROM THE PARTY" : "STAY OUT OF THE TANK'S HALF-ARENA CONE",
+                "Avoid the repeat cleave", priority: 60);
+    }
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
         switch ((AID)spell.Action.ID)
@@ -351,6 +358,12 @@ sealed class DoubleSobatRepeat(BossModule module) : Components.SimpleAOEs(module
 
 sealed class EsotericFinisher : Components.GenericBaitAway
 {
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled && CurrentBaits.Count > 0)
+            M12Readability.Show(Module, slot, actor, hints, CurrentBaits.Any(b => b.Target == actor) ? "TAKE YOUR TANKBUSTER AWAY FROM EVERYONE" : "KEEP CLEAR OF BOTH TANKBUSTERS", priority: 60);
+    }
     static readonly AOEShapeCircle _shape = new(10);
 
     public EsotericFinisher(BossModule module)

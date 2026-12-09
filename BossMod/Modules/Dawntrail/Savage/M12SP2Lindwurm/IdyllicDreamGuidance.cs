@@ -1,6 +1,6 @@
 namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 
-sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module)
+sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM12PersonalGuide
 {
     public enum Step { Tethers, StoredAttacks, Platforms, CloneSequence, Towers, Elements, PortalSetup, Reenactment1, PortalDodge, Reenactment2, FinalDodge, Done }
     public readonly record struct Plan(WPos? Position, string Instruction, string Stage);
@@ -229,14 +229,72 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module)
         return true;
     }
 
+    public WPos? PersonalDestination(int slot, Actor actor) => GetPlan(slot, actor).Position;
+    private void BetaHints(int slot, Actor actor, TextHints hints, Plan plan)
+    {
+        var east = plan.Position?.X > 100;
+        var now = plan.Stage switch
+        {
+            "tether" => plan.Instruction.StartsWith("Keep") ? "KEEP YOUR TETHER" : "TAKE THE HIGHLIGHTED TETHER",
+            "identify" => plan.Instruction,
+            "dodge" => "DODGE AT YOUR GREEN CIRCLE",
+            "platform" => $"YOUR PLATFORM — {(east ? "EAST" : "WEST")}",
+            "defamation" => $"YOUR DEFAMATION — {(east ? "NORTHEAST" : "NORTHWEST")}",
+            "avoid-defamation" => "WAIT SOUTH — AVOID DEFAMATIONS",
+            "stack" => $"JOIN {(east ? "EAST" : "WEST")} STACK",
+            "tower" => plan.Instruction.Split('—')[0].Trim().ToUpperInvariant(),
+            "hold" => "STOP MOVING — PYRETIC",
+            "portent" => "TAKE YOUR CONE-BAIT POSITION",
+            "wait-towers" => "RETURN TO YOUR LIGHT-PARTY PLATFORM",
+            "wait-platform" => "WAIT — PLATFORMS MUST REJOIN",
+            "portal-memory" => "WATCH PORTAL — KEEP YOUR PLATFORM",
+            "reenactment" => actor.Role == Role.Tank ? "YOUR TANK STACK" : "YOUR PARTY STACK",
+            "missing-role" => "SET YOUR PARTY ROLE FOR A PERSONAL SPOT",
+            "covered" => "DODGE FIRST — YOUR DESTINATION IS COVERED",
+            "uncertain" => "ASSIGNMENT UNCERTAIN — USE LIVE MECHANICS",
+            "element" => plan.Instruction,
+            _ => "WAIT FOR YOUR ASSIGNMENT"
+        };
+        var next = plan.Stage switch
+        {
+            "tether" => "Tether locks, then dodge the stored attacks",
+            "dodge" => "Wait for every stored attack to finish",
+            "platform" => "Hold your personal spread position",
+            "defamation" => "Wait for YOUR hit before rejoining",
+            "avoid-defamation" => plan.Instruction.Contains("EAST") ? "Join EAST stack after the defamations" : "Join WEST stack after the defamations",
+            "stack" or "reenactment" => "Stay until the stack hits",
+            "tower" => plan.Instruction.Contains("knocked") ? "Knockback carries you to the other platform" : plan.Instruction.Contains("laser") ? "Aim the laser away from the party" : "Resolve your tower effect",
+            "hold" => "Move only after Pyretic expires",
+            _ => (string?)null
+        };
+        DateTime? impact = null;
+        if (plan.Stage == "hold") impact = actor.FindStatus((uint)SID.HotBlooded)?.ExpireAt;
+        if (plan.Stage == "tower" && Module.FindComponent<IdyllicDreamElementalMeteor>() is { } towers)
+        {
+            var i = towers.GetAssignedTower(slot);
+            if (i >= 0 && i < towers.Towers.Count) impact = towers.Towers[i].Activation;
+        }
+        if (plan.Stage is "defamation" or "avoid-defamation" or "stack" && Module.FindComponent<IdyllicDreamWurmStackSpread>() is { Stored.Count: > 0 } sequence)
+            impact = sequence.Stored.Min(e => e.Activation);
+        M12Readability.Show(Module, slot, actor, hints, now, next, plan.Position, impact, priority: plan.Stage == "hold" ? 100 : 20, hold: plan.Stage is not ("hold" or "tether"));
+    }
+
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         var plan = GetPlan(slot, actor);
+        if (M12Readability.Enabled)
+        { if (!string.IsNullOrEmpty(plan.Instruction)) BetaHints(slot, actor, hints, plan); return; }
         if (!string.IsNullOrEmpty(plan.Instruction))
             hints.Add(plan.Instruction, plan.Stage is "uncertain" or "covered" or "missing-role" || plan.Position is { } p && !actor.Position.InCircle(p, 1));
     }
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled)
+        {
+            var plan = GetPlan(pcSlot, pc);
+            M12Readability.Draw(Module, pcSlot, pc, plan.Position, plan.Stage == "tether" ? "YOUR TETHER" : "YOUR SPOT", plan.Stage != "tether");
+            return;
+        }
         if (GetPlan(pcSlot, pc).Position is { } p)
         {
             Arena.ZoneCircleOutline(p, 0.75f, Colors.Safe);

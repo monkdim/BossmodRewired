@@ -22,10 +22,12 @@ SortOrder = 1,
 PlanLevel = 100)]
 public sealed class M12S2TheLindwurm : BossModule
 {
-    public override bool FilterArenaVisuals => FindComponent<BananaCodexGuidance>()?.PersonalFocus == true;
+    public override bool FilterArenaVisuals => M12Readability.Enabled || FindComponent<BananaCodexGuidance>()?.PersonalFocus == true;
 
     public override bool ShouldDrawMechanic(int slot, Actor actor, AOEShape shape, WPos origin, Angle rotation = default, ulong targetID = 0)
     {
+        if (M12Readability.Enabled)
+            return M12Readability.Relevant(this, slot, actor, shape, origin, rotation, targetID);
         var guide = FindComponent<BananaCodexGuidance>();
         if (targetID == actor.InstanceID || guide == null)
             return true;

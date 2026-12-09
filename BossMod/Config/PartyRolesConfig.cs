@@ -95,6 +95,7 @@ public class PartyRolesConfig : ConfigNode
     // automatically assign party roles based on job priority and party composition
     public void AutoAssignRoles(PartyState party)
     {
+        if (StaticControlled(nameof(Assignments))) return;
         // collect all valid party members with their jobs
         List<(ulong contentId, Class job, Role role, ClassCategory category)> members = [];
         for (var i = 0; i < PartyState.MaxPartySize; ++i)

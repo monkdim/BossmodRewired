@@ -1,6 +1,6 @@
 namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 
-sealed class SuperchainGuidance(BossModule module) : BossComponent(module)
+sealed class SuperchainGuidance(BossModule module) : BossComponent(module), IM12PersonalGuide
 {
     public readonly record struct Plan(WPos? Position, string Instruction, string Stage);
     private bool Enabled => Service.Config.Get<M12S2LindwurmConfig>().SuperchainPersonalGuidance;
@@ -93,15 +93,52 @@ sealed class SuperchainGuidance(BossModule module) : BossComponent(module)
         return true;
     }
 
+    public WPos? PersonalDestination(int slot, Actor actor) => GetPlan(slot, actor).Position;
+    private void BetaHints(int slot, Actor actor, TextHints hints, Plan plan)
+    {
+        var now = plan.Stage switch
+        {
+            "pop" => "POP YOUR MARKED ORB",
+            "wait" => "WAIT AT CENTER — LEAVE ORBS ALONE",
+            "missed" => "STOP CHASING — YOUR ORB WAS ABSORBED",
+            "dodge" => "DODGE AT YOUR GREEN CIRCLE",
+            "wait-stack" => "DODGES DONE — WAIT FOR STACK",
+            "stack" => plan.Instruction.StartsWith("Beta") ? "JOIN YOUR MARKED STACK" : "TAKE YOUR SEPARATE SAFE SPOT",
+            "uncertain" => "PATTERN UNCERTAIN — DODGE LIVE ATTACKS",
+            _ => "WAIT FOR YOUR ASSIGNMENT"
+        };
+        var next = plan.Stage switch
+        {
+            "pop" => "Move clear once your orb pops",
+            "wait" => "Move when your dodge circle appears",
+            "dodge" => "Wait for the hit before moving to the next step",
+            "stack" => "Hold until the stack resolves",
+            _ => (string?)null
+        };
+        DateTime? impact = null;
+        if (plan.Stage == "dodge" && Module.FindComponent<BloodWakeningReplay>() is { } replay)
+            foreach (ref readonly var aoe in replay.ActiveAOEs(slot, actor))
+                if (aoe.Activation != default && (impact == null || aoe.Activation < impact)) impact = aoe.Activation;
+        M12Readability.Show(Module, slot, actor, hints, now, next, plan.Position, impact, hold: plan.Stage != "pop");
+    }
+
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         var plan = GetPlan(slot, actor);
+        if (M12Readability.Enabled)
+        { if (!string.IsNullOrEmpty(plan.Instruction)) BetaHints(slot, actor, hints, plan); return; }
         if (!string.IsNullOrEmpty(plan.Instruction))
             hints.Add(plan.Instruction, plan.Stage is "uncertain" or "missed" || plan.Position is { } p && !actor.Position.InCircle(p, 1f));
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled)
+        {
+            var plan = GetPlan(pcSlot, pc);
+            M12Readability.Draw(Module, pcSlot, pc, plan.Position, plan.Stage == "pop" ? "YOUR ORB" : plan.Stage == "stack" && plan.Instruction.StartsWith("Beta") ? "YOUR STACK" : "YOUR SPOT", plan.Stage != "pop");
+            return;
+        }
         if (GetPlan(pcSlot, pc).Position is { } point)
         {
             Arena.ZoneCircleOutline(point, 0.75f, Colors.Safe);

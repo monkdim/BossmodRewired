@@ -11,6 +11,22 @@ public class BossComponent(BossModule module)
     public class TextHints : List<(string, bool)>
     {
         public void Add(string text, bool isRisk = true) => Add((text, isRisk));
+
+        public string? GuidanceNow { get; private set; }
+        public string? GuidanceNext { get; private set; }
+        private int _guidancePriority = int.MinValue;
+
+        public void SetGuidance(string now, string? next, bool risk = false, int priority = 0)
+        {
+            if (priority <= _guidancePriority)
+                return;
+            if (GuidanceNow != null)
+                RemoveAll(h => h.Item1 == GuidanceNow);
+            GuidanceNow = "NOW: " + now;
+            GuidanceNext = next;
+            _guidancePriority = priority;
+            Insert(0, (GuidanceNow, risk));
+        }
     }
 
     // list of actor-specific "movement hints" (arrow start/end pos + color)

@@ -350,6 +350,7 @@ public abstract class BossModule : IDisposable
         DrawPartyMembers(pcSlot, pc);
 
         // draw foreground
+        StaticSyncService.Instance?.DrawGroup(this, pcSlot);
         DrawArenaForeground(pcSlot, pc);
         for (var i = 0; i < count; ++i)
         {
@@ -670,10 +671,23 @@ public abstract class BossModule : IDisposable
 
     private void DrawPlayerHints(BossComponent.TextHints hints)
     {
+        if (hints.GuidanceNow != null)
+        {
+            var primary = hints.First(h => h.Item1 == hints.GuidanceNow);
+            using (ImRaii.PushColor(ImGuiCol.Text, primary.Item2 ? Colors.Danger : Colors.Safe))
+                ImGui.TextUnformatted(primary.Item1);
+            if (!string.IsNullOrEmpty(hints.GuidanceNext))
+            {
+                using var alpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * 0.7f);
+                ImGui.TextUnformatted("NEXT: " + hints.GuidanceNext);
+            }
+        }
         var count = hints.Count;
         for (var i = 0; i < count; ++i)
         {
             var hint = hints[i];
+            if (hints.GuidanceNow != null && (hint.Item1 == hints.GuidanceNow || !hint.Item2))
+                continue;
             using var color = ImRaii.PushColor(ImGuiCol.Text, hint.Item2 ? Colors.Danger : Colors.Safe);
             ImGui.TextUnformatted(hint.Item1);
             ImGui.SameLine();

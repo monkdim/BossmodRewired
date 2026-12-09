@@ -314,6 +314,7 @@ public sealed class ConfigUI : IDisposable
     {
         // draw standard properties
         var metadata = GeneratedConfigMetadata.Get(node);
+        if (node.HasStaticOverrides) ImGui.TextWrapped("Static leader settings are active. Leave Static sync to use your own saved settings.");
         var fields = metadata.DisplayFields;
         var len = fields.Length;
         for (var i = 0; i < len; ++i)
@@ -341,7 +342,7 @@ public sealed class ConfigUI : IDisposable
             var value = field.Getter(node);
             var enabled = IsPropertyEnabled(node, metadata, field);
             bool modified;
-            using (ImRaii.Disabled(!enabled))
+            using (ImRaii.Disabled(!enabled || node.StaticControlled(field.Name) && !StaticSyncService.CanEditSharedSettings))
             {
                 modified = props.Renderer is { } rendererType
                     ? GetPropertyRenderer(rendererType).Draw(props, false, node, value!, root, tree, ws)
@@ -359,7 +360,7 @@ public sealed class ConfigUI : IDisposable
         }
 
         // draw custom stuff
-        node.DrawCustom(tree, ws);
+        using (ImRaii.Disabled(node.HasStaticOverrides && !StaticSyncService.CanEditSharedSettings)) node.DrawCustom(tree, ws);
     }
 
     private static bool IsPropertyEnabled(ConfigNode node, ConfigTypeMetadata metadata, ConfigFieldMetadata field)

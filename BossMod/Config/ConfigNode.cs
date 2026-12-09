@@ -67,6 +67,24 @@ public sealed class PropertyStringOrderAttribute(string[] values) : Attribute
 // base class for configuration nodes
 public abstract class ConfigNode
 {
+    private readonly Dictionary<string, JsonElement> _staticOriginals = [];
+    public bool StaticControlled(string field) => _staticOriginals.ContainsKey(field);
+    public bool HasStaticOverrides => _staticOriginals.Count > 0;
+    internal void SetStaticOverride(ConfigFieldMetadata field, object value)
+    {
+        var options = Serialization.BuildSerializationOptions();
+        if (!_staticOriginals.ContainsKey(field.Name))
+            _staticOriginals[field.Name] = JsonSerializer.SerializeToElement(field.Getter(this), field.FieldType, options);
+        field.Setter(this, value);
+    }
+    public void ClearStaticOverrides()
+    {
+        var options = Serialization.BuildSerializationOptions();
+        var fields = GeneratedConfigMetadata.Get(this).FieldsByName;
+        foreach (var (name, value) in _staticOriginals)
+            if (fields.TryGetValue(name, out var field)) field.Setter(this, value.Deserialize(field.FieldType, options));
+        _staticOriginals.Clear();
+    }
     // event fired when configuration node was modified; should be fired by anyone making any modifications
     // root subscribes to modification event to save updated configuration
     [JsonIgnore]
@@ -112,6 +130,11 @@ public abstract class ConfigNode
             var field = fields[i];
             var fieldValue = field.Getter(this);
             writer.WritePropertyName(field.Name);
+            if (_staticOriginals.TryGetValue(field.Name, out var original))
+            {
+                original.WriteTo(writer);
+                continue;
+            }
             if (fieldValue is ConfigNode subNode)
             {
                 subNode.Serialize(writer, options);

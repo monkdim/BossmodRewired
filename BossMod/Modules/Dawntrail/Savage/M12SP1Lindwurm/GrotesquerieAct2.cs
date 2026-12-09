@@ -5,8 +5,14 @@ namespace BossMod.Dawntrail.Savage.M12SLindwurm;
 // alpha players soak "boss towers" (first 4 that become visible, indices 0-3)
 // beta players soak "chain towers" (next 4 that become visible, indices 4-7)
 // tower order: 1st in line -> 3rd tower, 2nd -> 4th, 3rd -> 1st, 4th -> 2nd
-sealed class GrotesquerieAct2(BossModule module) : Components.GenericTowers(module)
+sealed class GrotesquerieAct2(BossModule module) : Components.GenericTowers(module), IM12PersonalGuide
 {
+    public WPos? PersonalDestination(int slot, Actor actor)
+    {
+        if (slot is < 0 or >= 8 || actor.IsDead) return null;
+        foreach (var tower in Towers) if (IsPlayerAssignedTower(slot, tower.ActorID)) return tower.Position;
+        return null;
+    }
     private const float TowerRadius = 3f;
 
     private readonly ulong[] _vesselBySpawnIndex = new ulong[8];
@@ -236,6 +242,15 @@ sealed class GrotesquerieAct2(BossModule module) : Components.GenericTowers(modu
             return;
 
         base.AddHints(slot, actor, hints);
+        if (M12Readability.Enabled)
+        {
+            if (PersonalDestination(slot, actor) is { } point)
+            {
+                var tower = Towers.First(t => IsPlayerAssignedTower(slot, t.ActorID));
+                M12Readability.Show(Module, slot, actor, hints, "SOAK YOUR TOWER", "Stay until your tower resolves", point, tower.Activation);
+            }
+            return;
+        }
 
         var spawnIndex = _playerAssignedSpawnIndex[slot];
         if (spawnIndex < 0)
@@ -256,7 +271,7 @@ sealed class GrotesquerieAct2(BossModule module) : Components.GenericTowers(modu
         {
             ref readonly var t = ref towers[i];
 
-            if (IsPlayerAssignedTower(pcSlot, t.ActorID))
+            if (IsPlayerAssignedTower(pcSlot, t.ActorID) || M12Readability.Enabled && !M12Readability.Relevant(Module, pcSlot, pc, t.Shape, t.Position, t.Rotation, 0))
                 continue;
 
             t.Shape.Draw(Arena, t.Position, t.Rotation);
@@ -265,6 +280,7 @@ sealed class GrotesquerieAct2(BossModule module) : Components.GenericTowers(modu
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
+        if (M12Readability.Enabled) { M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc), "YOUR TOWER"); return; }
         var towers = CollectionsMarshal.AsSpan(Towers);
         var len = towers.Length;
 
