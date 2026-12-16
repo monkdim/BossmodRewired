@@ -12,17 +12,36 @@ public class PartyRolesConfig : ConfigNode
 {
     public enum Assignment { MT, OT, H1, H2, M1, M2, R1, R2, Unassigned }
 
+    [PropertyDisplay("Always auto-assign in 8-player duties (including high-end)", tooltip: "Overrides zone-change rules in eight-player duties. Wait for 2 tanks, 2 healers and 4 DPS. Keep returning players in their slots where possible and fill vacancies between pulls. A synced leader plan takes priority.")]
+    public bool AlwaysAssignEightPlayerDuties;
+
     [PropertyDisplay("Automatically assign roles on zone change")]
     public bool AutoAssignOnDutyEnter = true;
 
-    [PropertyDisplay("...but never in extreme, savage or ultimate",
-        tooltip: "High-end duties are where roles get assigned deliberately. Overwriting an agreed layout mid-prog to save a few clicks is a bad trade, so those are left alone for you to set yourself.")]
+    [PropertyDisplay("Skip high-end duties for normal zone changes",
+        tooltip: "The separate eight-player option takes priority over this setting.")]
     public bool SkipAutoAssignInHighEndDuties = true;
 
-    [PropertyDisplay("Preferred auto-assigned role", tooltip: "Only applied when auto-assigning roles (via the 'Auto-Assign Roles' button or on zone change when that option is enabled). Biases the player toward the chosen slot when their job matches the role; otherwise it falls back to the default logic.")]
+    [PropertyDisplay("My preferred role", tooltip: "Unassigned lets the plugin choose. Pick MT or OT on tank, H1 or H2 on healer, or M1, M2, R1 or R2 on DPS. In 8-player mode a DPS can flex to any DPS slot. Other jobs use their own role.")]
     public Assignment PreferredAutoAssignedRole = Assignment.Unassigned;
 
     public Dictionary<ulong, Assignment> Assignments = [];
+    // Local only. Each row contains the eight character IDs in MT..R2 order.
+    public List<ulong[]> RecentPartyLayouts = [];
+
+    private bool RememberLayout(PartyState party)
+    {
+        if (!AlwaysAssignEightPlayerDuties || StaticControlled(nameof(Assignments))) return false;
+        var slots = SlotsPerAssignment(party);
+        if (slots.Length != 8) return false;
+        var layout = slots.Select(i => party.Members[i].ContentId).ToArray();
+        if (layout.Contains(0UL) || layout.Distinct().Count() != 8) return false;
+        if (RecentPartyLayouts.FirstOrDefault()?.SequenceEqual(layout) == true) return false;
+        RecentPartyLayouts.RemoveAll(row => row is not { Length: 8 } || row.All(id => layout.Contains(id)));
+        RecentPartyLayouts.Insert(0, layout);
+        if (RecentPartyLayouts.Count > 12) RecentPartyLayouts.RemoveRange(12, RecentPartyLayouts.Count - 12);
+        return true;
+    }
 
     public Class[] MainTankPriority = [Class.WAR, Class.PLD, Class.DRK, Class.GNB];
     public Class[] OffTankPriority = [Class.GNB, Class.DRK, Class.PLD, Class.WAR];
@@ -90,6 +109,70 @@ public class PartyRolesConfig : ConfigNode
             };
         }
         return res;
+    }
+
+    // Preserve a returning party's assignments by character ID. Only commit a complete,
+    // unique plan. Never use the order of the client's party list to break a tie.
+    public bool TryAssignFullParty(PartyState party)
+    {
+        if (StaticControlled(nameof(Assignments))) return false;
+        var members = new List<(ulong id, Class job, Role role)>(8);
+        for (int i = 0; i < PartyState.MaxPartySize; ++i)
+        {
+            var id = party.Members[i].ContentId;
+            if (id == 0 || party[i] is not { InCombat: false, Type: ActorType.Player } pc || members.Any(m => m.id == id))
+                return false;
+            members.Add((id, pc.Class, pc.Role));
+        }
+        if (members.Count(m => m.role == Role.Tank) != 2 || members.Count(m => m.role == Role.Healer) != 2
+            || members.Count(m => m.role is Role.Melee or Role.Ranged) != 4)
+            return false;
+
+        var me = members[PartyState.PlayerSlot];
+        members.Sort((a, b) => a.id.CompareTo(b.id));
+        var plan = new Dictionary<ulong, Assignment>(8);
+        static bool Dps(Role? r) => r is Role.Melee or Role.Ranged;
+        bool Compatible(Role role, Assignment slot)
+        {
+            var family = GetRoleFamilyForPreferredAssignment(slot);
+            return family == role || Dps(role) && Dps(family);
+        }
+        if (Compatible(me.role, PreferredAutoAssignedRole))
+            plan.Add(me.id, PreferredAutoAssignedRole);
+
+        // A valid saved layout, including intentionally flexed DPS, wins over job priority.
+        // If the preferred slot changed, leave the displaced member to fill the vacancy.
+        var layout = RecentPartyLayouts.Find(row => row is { Length: 8 } && members.All(m => row.Contains(m.id)));
+        foreach (var m in members)
+        {
+            var saved = layout == null ? this[m.id] : (Assignment)Array.IndexOf(layout, m.id);
+            if (Compatible(m.role, saved) && !plan.ContainsValue(saved))
+                plan.TryAdd(m.id, saved);
+        }
+        void Fill(Assignment slot, Role role, Func<Class, int> priority)
+        {
+            if (plan.ContainsValue(slot)) return;
+            var best = members.Where(m => m.role == role && !plan.ContainsKey(m.id)).OrderBy(m => priority(m.job)).FirstOrDefault();
+            if (best.id != 0) plan.Add(best.id, slot);
+        }
+
+        Fill(Assignment.MT, Role.Tank, j => GetTankPriority(j, MainTankPriority));
+        Fill(Assignment.OT, Role.Tank, j => GetTankPriority(j, OffTankPriority));
+        Fill(Assignment.H1, Role.Healer, GetHealerPriority);
+        Fill(Assignment.H2, Role.Healer, GetHealerPriority);
+        Fill(Assignment.R1, Role.Ranged, GetRangedPriority);
+        Fill(Assignment.R2, Role.Ranged, GetRangedPriority);
+        Fill(Assignment.M1, Role.Melee, j => (int)j);
+        Fill(Assignment.M2, Role.Melee, j => (int)j);
+        foreach (var slot in new[] { Assignment.M1, Assignment.M2, Assignment.R1, Assignment.R2 })
+        {
+            if (!plan.ContainsValue(slot))
+                plan.Add(members.First(m => !plan.ContainsKey(m.id)).id, slot);
+        }
+        var changed = plan.Any(p => this[p.Key] != p.Value);
+        foreach (var (id, slot) in plan) Assignments[id] = slot;
+        if (RememberLayout(party) || changed) Modified.Fire();
+        return true;
     }
 
     // automatically assign party roles based on job priority and party composition
@@ -390,6 +473,12 @@ public class PartyRolesConfig : ConfigNode
 
     public override void DrawCustom(UITree tree, WorldState ws)
     {
+        if (AlwaysAssignEightPlayerDuties)
+        {
+            ImGui.TextWrapped("Includes high-end duties. Waits for 2 tanks, 2 healers and 4 DPS. Remembers your last 12 full groups locally, even after a restart. A shared static plan takes priority.");
+            if (StaticControlled(nameof(Assignments)))
+                ImGui.TextWrapped("Your static leader’s shared roles are active.");
+        }
         if (ImGui.Button("Auto-Assign Roles"))
         {
             AutoAssignRoles(ws.Party);
@@ -457,6 +546,7 @@ public class PartyRolesConfig : ConfigNode
                                 Assignments.Remove(p.cid);
                             }
 
+                            RememberLayout(ws.Party);
                             Modified.Fire();
                         }
                     }
@@ -480,9 +570,10 @@ public class PartyRolesConfig : ConfigNode
         if (ImGui.Button("Clear all assignments"))
         {
             Assignments.Clear();
+            RecentPartyLayouts.Clear();
             Modified.Fire();
         }
         ImGui.SameLine();
-        ImGui.TextUnformatted("Clears all assignments, for example to debloat config file size.");
+        ImGui.TextUnformatted("Clears all assignments and saved party layouts.");
     }
 }

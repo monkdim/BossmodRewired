@@ -10,11 +10,48 @@ public sealed class PartyRolesManager : IDisposable
     private bool _pendingAutoAssign;
     private DateTime _autoAssignDeadline;
 
+    private readonly (ulong Id, Class Job)[] _assigned = new (ulong, Class)[PartyState.MaxPartySize];
+    private PartyRolesConfig.Assignment _lastPreference;
+    private bool _hasPlan;
+    private bool _eightPlayerDuty;
+
+    private static bool IsEightPlayerDuty(uint id)
+        => id != 0 && Service.LuminaRow<Lumina.Excel.Sheets.ContentFinderCondition>(id)?.ContentMemberType.ValueNullable
+            is { MembersPerParty: 8, PartyCount: 1 };
+
+    private void UpdateFullParty()
+    {
+        if (_config.StaticControlled(nameof(PartyRolesConfig.Assignments)))
+        {
+            _hasPlan = false;
+            return;
+        }
+        var party = _ws.Party;
+        var changed = !_hasPlan || _lastPreference != _config.PreferredAutoAssignedRole;
+        for (var i = 0; i < PartyState.MaxPartySize; ++i)
+        {
+            var id = party.Members[i].ContentId;
+            if (id == 0 || party[i] is not { InCombat: false, Type: ActorType.Player } pc || pc.Role == Role.None)
+                return;
+            changed |= _assigned[i] != (id, pc.Class);
+        }
+        if (!changed) return;
+
+        // Remember even an unsupported composition until the jobs or roster change.
+        // Incomplete rosters and combat return above and are retried on the next frame.
+        for (var i = 0; i < PartyState.MaxPartySize; ++i)
+            _assigned[i] = (party.Members[i].ContentId, party[i]!.Class);
+        _lastPreference = _config.PreferredAutoAssignedRole;
+        _hasPlan = true;
+        _config.TryAssignFullParty(party);
+    }
+
     public PartyRolesManager(WorldState ws)
     {
         _ws = ws;
         _config = Service.Config.Get<PartyRolesConfig>();
         _lastZone = ws.CurrentZone;
+        _eightPlayerDuty = IsEightPlayerDuty(ws.CurrentCFCID);
 
         _subscriptions = new(
             ws.CurrentZoneChanged.Subscribe(OnZoneChanged)
@@ -28,6 +65,13 @@ public sealed class PartyRolesManager : IDisposable
 
     public void Update()
     {
+        if (_config.AlwaysAssignEightPlayerDuties && _eightPlayerDuty)
+        {
+            _pendingAutoAssign = false;
+            UpdateFullParty();
+            return;
+        }
+        _hasPlan = false;
         if (!_pendingAutoAssign)
             return;
 
@@ -70,7 +114,10 @@ public sealed class PartyRolesManager : IDisposable
 
     private void OnZoneChanged(WorldState.OpZoneChange op)
     {
-        if (!_config.AutoAssignOnDutyEnter)
+        _pendingAutoAssign = false;
+        _hasPlan = false;
+        _eightPlayerDuty = IsEightPlayerDuty(op.CFCID);
+        if (!_config.AutoAssignOnDutyEnter || _config.AlwaysAssignEightPlayerDuties && (_eightPlayerDuty || op.CFCID == 0))
         {
             _lastZone = op.Zone;
             return;

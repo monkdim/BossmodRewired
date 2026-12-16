@@ -1,4 +1,5 @@
 using BossMod;
+using NAudio.Wave;
 using System.IO.Compression;
 
 static class Checks
@@ -8,6 +9,27 @@ static class Checks
     {
         if (!result) throw new Exception(msg);
         ++_count;
+    }
+
+    private static (double energy, int samples) Measure(string file, float volume, bool level)
+    {
+        using var decoder = new NAudio.Wave.MediaFoundationReader(file);
+        using var source = new VoiceSamples(decoder.ToSampleProvider(), volume, level);
+        var block = new float[1536];
+        int n, length = 0;
+        double energy = 0;
+        float peak = 0;
+        while ((n = source.Read(block, 2, block.Length - 2)) > 0)
+        {
+            for (int i = 2; i < n + 2; ++i)
+            {
+                peak = Math.Max(peak, Math.Abs(block[i]));
+                energy += block[i] * block[i];
+            }
+            length += n;
+        }
+        Check(length > 0 && double.IsFinite(energy) && peak <= (level || volume > 1 ? .971f : 1), "bounded output for " + Path.GetFileName(file));
+        return (energy, length);
     }
 
     public static void Run()
@@ -34,11 +56,34 @@ static class Checks
             var bundled = Path.Combine(AppContext.BaseDirectory, "BundledVoices");
             var installed = new VoicePack(dir.FullName, config.Pack, bundled);
             string[] starter = ["stack", "spread", "dodge", "clip", "wipe", "provoke", "shirk", "no-candy", "blocked", "face", "route", "cleanse"];
+            Check(installed.TestClip() == installed.Clips["stack"][0] && installed.TestClip() == installed.TestClip(), "repeatable test clip");
+            Check(new VoicePack(dir.FullName, "Serious").TestClip() == null, "empty pack test");
+            Check(config.Volume == 70 && config.PlaybackVolume() == .70f, "shared test and live volume");
+            foreach (var (value, expected) in new (float, float)[] { (-1, 0), (0, 0), (30, .3f), (100, 1), (150, 1.5f), (200, 1.5f), (float.NaN, 0) })
+                Check(new VoiceConfig { Volume = value }.PlaybackVolume() == expected, "volume limits");
+            foreach (var cue in VoiceCue.All.Where(c => c.Group != VoiceGroup.M12S))
+                Check(installed.Clips[cue.Id].Count >= 6, $"six takes for {cue.Id}");
             Check(starter.All(installed.Clips.ContainsKey), "default pack includes every starter cue");
             Check(VoiceCue.All.All(c => installed.Clips.ContainsKey(c.Id)), "complete bundled pack");
             Check(VoiceTriggers.Hint("NOW: GRAB THE NE DEFAMATION TETHER",true,true)=="tether","Idyllic grab");
             Check(VoiceTriggers.Hint("NOW: KEEP THE SE STACK TETHER",false,true)=="keep-tether","Idyllic keep");
             Check(VoiceTriggers.Hint("NOW: LOOK E — WAIT FOR CONES",false,true)==null,"preview is not a move call");
+            foreach (var m12 in new[] { false, true })
+            {
+                Check(VoiceTriggers.Hint("GTFO from cleave!", true, m12) == "dodge", "personal cleave");
+                Check(VoiceTriggers.Hint("GTFO from tank!", false, m12) == null, "safe from tank");
+                Check(VoiceTriggers.Hint("GTFO from baited AOE!", true, m12) == "avoid", "personal avoid");
+                Check(VoiceTriggers.Hint("Stack!", true, m12) == "stack", "universal stack");
+            }
+            Check(VoiceTriggers.Hint("NOW: SOAK YOUR WIND TOWER", true, true) == "tower", "Idyllic elemental tower");
+            Check(VoiceTriggers.Hint("Your assigned tower conflicts with your debuff", true, true) == null, "no unsafe tower");
+            Check(VoiceTriggers.Hint("NOW: YOUR TANK STACK", true, true) == "stack", "reenactment");
+            Check(VoiceTriggers.Hint("NOW: YOUR TANK STACK", true, false) == null, "M12S scope");
+            Check(new VoiceDirector().Next(["stack", "east-stack"], 1000, _ => true)?.Id == "east-stack", "direction beats general stack");
+            Check(new VoiceDirector().Next(["tower", "leave-tower"], 1000, _ => true)?.Id == "leave-tower", "wrong tower first");
+            var gains = new List<double>();
+            Check(config.LevelSpeech, "speech leveling enabled by default");
+            Check(Measure(Path.Combine(silent, "silent.wav"), 1.5f, true).energy == 0, "silence preserved");
             foreach (var file in installed.Clips.Values.SelectMany(takes => takes))
             {
                 using var audio = new NAudio.Wave.MediaFoundationReader(file);
@@ -50,6 +95,18 @@ static class Checks
                         if (Math.Abs((int)BitConverter.ToInt16(buffer, s)) > 1000) ++signal;
                 Check(signal > audio.WaveFormat.SampleRate / 20, "speech level signal in " + file);
             }
+            foreach (var file in installed.Clips.Values.SelectMany(takes => takes))
+            {
+                var original = Measure(file, .70f, false);
+                var balanced = Measure(file, .70f, true);
+                var boost = Measure(file, 1.5f, true);
+                Check(original.samples == balanced.samples && balanced.samples == boost.samples, "levels preserve duration");
+                Check(boost.energy > balanced.energy, "boost is effective");
+                gains.Add(10 * Math.Log10(balanced.energy / original.energy));
+            }
+            gains.Sort();
+            Console.WriteLine($"Leveling at 70% across {gains.Count} recordings, gain in dB: min {gains.First():f2}, median {gains[gains.Count / 2]:f2}, max {gains.Last():f2}");
+            Check(gains[gains.Count / 2] > 2, "audible median gain");
             Check(new VoicePack(dir.FullName, "Serious", bundled).Clips.Count == 0, "no Sassy bleed into custom packs");
             var folder = dir.CreateSubdirectory("Sassy");
             foreach (var f in new[] { "stack.wav", "stack_2.wav", "stack_3.wav", "other.wav", "stack_foo.wav", "stack.mp3.exe" })
@@ -68,6 +125,19 @@ static class Checks
             }
             using (var zip = ZipFile.OpenRead(pack.Export()))
                 Check(zip.Entries.Count == 3 && zip.Entries.All(e => e.FullName.StartsWith("Sassy/stack") && e.FullName.EndsWith(".wav")), "audio-only archive");
+            var extras = folder.CreateSubdirectory("Extras");
+            foreach (var n in new[] { "stack_2.mp3", "stack_4.wav", "stack_5.wav", "stack_6.wav", "move_8.wav" })
+                File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(extras.FullName, n));
+            var extended = new VoicePack(dir.FullName, "Sassy", bundled);
+            Check(extended.Clips["stack"].Count == 6 && extended.Clips["move"].Count == installed.Clips["move"].Count + 1, "extras merge with local or bundled calls");
+            Check(extended.Clips["move"].Contains(installed.Clips["move"][0]), "first take preserved");
+            last = "";
+            for (int pass = 0; pass < 12; pass++)
+            {
+                var cycle = Enumerable.Range(0, 6).Select(_ => extended.Pick("stack")).ToArray();
+                Check(cycle.Distinct().Count() == 6 && cycle[0] != last, "six unique takes without a repeat across shuffle boundaries");
+                last = cycle[^1];
+            }
             var d = new VoiceDirector();
             string? Call(int ms, params string[] ids) => d.Next(ids, ms, _ => true)?.Id;
             Check(Call(0, "clip", "stack") == "stack", "personal first");
@@ -92,8 +162,10 @@ static class Checks
             Check(VoiceCue.All.Length == VoiceCue.ById.Count, "unique cues");
             using var output = new VoiceOutput();
             Check(!output.Play(last, 30, 0), "muted");
+            Check(output.Play(last, VoiceOutput.PreviewPriority, .2f) && !output.Busy, "test does not reserve a live alert slot");
             Check(output.Play(last, 10, .2f), "reaction starts");
             Check(output.Play(Path.Combine(silent, "silent.mp3"), 100, .2f), "urgent interrupt");
+            Check(!output.Play(last, VoiceOutput.PreviewPriority, .2f), "test cannot interrupt a live call");
             Check(!output.Play(last, 5, .2f), "joke cannot interrupt");
             Thread.Sleep(1100);
             Check(output.Error == "", "MP3: " + output.Error);

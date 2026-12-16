@@ -1,30 +1,30 @@
 using System.IO;
 using System.Threading;
 using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
 
 namespace BossMod;
 
 // A single worker owns the endpoint and decoder. No decoding, waits or device setup on the game thread.
 public sealed class VoiceOutput : IDisposable
 {
-    private sealed record Request(string Clip, int Priority, float Volume, long At);
+    public const int PreviewPriority = 101;
+    private sealed record Request(string Clip, int Priority, float Volume, bool Level, long At);
     private readonly object _gate = new();
     private Thread? _thread;
     private Request? _current;
     private bool _done;
     private volatile string _error = "";
     public string Error => _error;
-    public bool Busy { get { lock (_gate) return _current != null; } }
+    public bool Busy { get { lock (_gate) return _current is { Priority: not PreviewPriority }; } }
 
-    public bool Play(string clip, int priority, float volume)
+    public bool Play(string clip, int priority, float volume, bool level = true)
     {
         if (!float.IsFinite(volume) || volume <= 0) return false;
         lock (_gate)
         {
             // Manual previews can replace one another but never block an in-combat instruction.
-            if (_done || _current is { Priority: not 101 } active && (priority == 101 || active.Priority >= priority)) return false;
-            _current = new(clip, priority, Math.Clamp(volume, 0, 1), Environment.TickCount64);
+            if (_done || _current is { Priority: not PreviewPriority } active && (priority == PreviewPriority || active.Priority >= priority)) return false;
+            _current = new(clip, priority, Math.Clamp(volume, 0, 1.5f), level, Environment.TickCount64);
             if (_thread == null)
             {
                 _thread = new Thread(Run) { IsBackground = true, Name = "Rewired voice" };
@@ -69,11 +69,11 @@ public sealed class VoiceOutput : IDisposable
         if (reader.TotalTime.TotalSeconds is <= 0 or > 6 || reader.WaveFormat.Channels is < 1 or > 2)
             throw new InvalidDataException("Use a mono or stereo clip up to six seconds.");
         // Change this clip's samples only. Device and game volume are never adjusted.
-        var audio = new VolumeSampleProvider(reader.ToSampleProvider()) { Volume = req.Volume };
+        using var audio = new VoiceSamples(reader.ToSampleProvider(), req.Volume, req.Level);
         using var output = new WasapiOut(NAudio.CoreAudioApi.AudioClientShareMode.Shared, false, 60);
         output.Init(audio.ToWaveProvider16());
         lock (_gate)
-            if (_done || !ReferenceEquals(req, _current) || req.Priority < 101 && Environment.TickCount64 - req.At > 900) return;
+            if (_done || !ReferenceEquals(req, _current) || req.Priority < PreviewPriority && Environment.TickCount64 - req.At > 900) return;
         output.Play();
         var end = Environment.TickCount64 + 6250;
         while (output.PlaybackState == PlaybackState.Playing && Environment.TickCount64 < end)

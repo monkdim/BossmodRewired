@@ -120,7 +120,31 @@ public sealed class VoiceService : IDisposable
     private void Speak(IEnumerable<string> calls, long now)
     {
         if (_director.Next(calls, now, Available, _output.Busy) is { } cue)
-            _output.Play(_pack!.Pick(cue.Id), cue.Priority, _config.Volume / 100);
+            Play(_pack!.Pick(cue.Id), cue.Priority);
+    }
+
+    private bool Play(string path, int priority) => _output.Play(path, priority, _config.PlaybackVolume(), _config.LevelSpeech);
+
+    private void DrawVolume()
+    {
+        var volume = _config.PlaybackVolume() * 100;
+        ImGui.SetNextItemWidth(Math.Min(ImGui.GetWindowWidth() * .50f, 300));
+        if (ImGui.SliderFloat("Alert volume", ref volume, 0, 150, "%.0f%%"))
+        {
+            _config.Volume = Math.Clamp(MathF.Round(volume), 0, 150);
+            if (_config.PlaybackVolume() == 0) _output.Stop();
+            _config.Modified.Fire();
+        }
+        var sample = _pack?.TestClip();
+        if (ImGui.Button("Test alert"))
+        {
+            if (sample == null) _status = "No recordings in this pack.";
+            else if (_config.PlaybackVolume() == 0) _status = "Muted. Raise Alert volume to hear a test.";
+            else _status = Play(sample, VoiceOutput.PreviewPriority) ? "" : "A live alert is playing. Try again when it finishes.";
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Stop voice")) _output.Stop();
+        ImGui.TextWrapped("Test and live alerts share this volume. Above 100% adds extra boost. Test repeats the same clip for comparison.");
     }
 
     public void DrawSettings()
@@ -137,12 +161,11 @@ public sealed class VoiceService : IDisposable
                 }
             ImGui.EndCombo();
         }
+        DrawVolume();
         if (ImGui.Button("Open VoicePacks folder")) Try(() => Process.Start(new ProcessStartInfo(_root) { UseShellExecute = true }));
         ImGui.SameLine();
         if (ImGui.Button("Refresh packs")) Refresh();
-        ImGui.SameLine();
-        if (ImGui.Button("Stop voice")) _output.Stop();
-        ImGui.TextWrapped("Sassy includes explicit language. Add a clip to VoicePacks/Sassy to replace that call. Choose another folder for a separate pack.");
+        ImGui.TextWrapped("Sassy includes explicit language. Add clips in VoicePacks/Sassy to replace a call or Sassy/Extras to add new takes. Each take plays once per shuffle.");
         ImGui.TextWrapped("Put WAV or MP3 clips inside a pack folder. Use stack.wav, stack_2.mp3, etc. Up to 8 takes per cue, 6 seconds and 4 MB each. Refresh after edits. Missing clips stay silent.");
         ImGui.TextWrapped("To install a shared pack, extract its folder into VoicePacks. To share yours, send the exported ZIP yourself. Only recognized audio files are included.");
         if (_export?.IsCompleted == true)
@@ -172,7 +195,7 @@ public sealed class VoiceService : IDisposable
                 {
                     ImGui.SameLine();
                     if (ImGui.SmallButton($"Preview ({takes.Count})##{cue.Id}"))
-                        _output.Play(pack.Pick(cue.Id), 101, _config.Volume / 100);
+                        Play(pack.Pick(cue.Id), VoiceOutput.PreviewPriority);
                 }
                 ImGui.TextWrapped(takes == null
                     ? "Missing   " + (_config.Pack == "Serious" ? cue.Serious : cue.Sassy)

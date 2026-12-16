@@ -8,6 +8,7 @@ public sealed class VoicePack
 {
     public readonly Dictionary<string, List<string>> Clips = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _last = [];
+    private readonly Dictionary<string, Queue<string>> _remaining = [];
     public readonly string Folder;
     public int Skipped { get; private set; }
     private const long MaxFile = 4 * 1024 * 1024;
@@ -36,17 +37,45 @@ public sealed class VoicePack
         if (bundledRoot != null && name == "Sassy" && Directory.Exists(Path.Combine(bundledRoot, name)))
             foreach (var (cue, files) in new VoicePack(bundledRoot, name).Clips)
                 Clips.TryAdd(cue, files);
+        // Explicit opt-in to extending Sassy. Keep existing local replacements
+        // and never overwrite a numbered take, even if its format differs.
+        if (name == "Sassy" && Directory.Exists(Path.Combine(Folder, "Extras")))
+        {
+            var extras = new VoicePack(Folder, "Extras");
+            Skipped += extras.Skipped;
+            foreach (var (cue, takes) in extras.Clips)
+            {
+                if (!Clips.TryGetValue(cue, out var clips)) Clips[cue] = clips = [];
+                foreach (var take in takes)
+                {
+                    if (clips.Count >= MaxTakes || clips.Any(path => string.Equals(Path.GetFileNameWithoutExtension(path),
+                        Path.GetFileNameWithoutExtension(take), StringComparison.OrdinalIgnoreCase))) Skipped++;
+                    else clips.Add(take);
+                }
+            }
+        }
         foreach (var list in Clips.Values) list.Sort(StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool Usable(FileInfo f) => f.Exists && !f.Attributes.HasFlag(FileAttributes.ReparsePoint) && f.Length is > 0 and <= MaxFile;
+    // Repeat a stable reference without consuming a live shuffle slot.
+    public string? TestClip() => Clips.GetValueOrDefault("stack")?.FirstOrDefault()
+        ?? VoiceCue.All.Select(c => Clips.GetValueOrDefault(c.Id)?.FirstOrDefault()).FirstOrDefault(p => p != null);
+
     public string Pick(string id)
     {
-        var list = Clips[id];
-        var i = Random.Shared.Next(list.Count);
-        if (list.Count > 1 && list[i] == _last.GetValueOrDefault(id))
-            i = (i + Random.Shared.Next(1, list.Count)) % list.Count;
-        return _last[id] = list[i];
+        if (!_remaining.TryGetValue(id, out var bag) || bag.Count == 0)
+        {
+            var order = Clips[id].ToArray();
+            Random.Shared.Shuffle(order);
+            if (order.Length > 1 && order[0] == _last.GetValueOrDefault(id))
+            {
+                var other = Random.Shared.Next(1, order.Length);
+                (order[0], order[other]) = (order[other], order[0]);
+            }
+            _remaining[id] = bag = new Queue<string>(order);
+        }
+        return _last[id] = bag.Dequeue();
     }
 
     public string Export()

@@ -18,9 +18,11 @@ public static class VoiceTriggers
             case "Stop everything!": return "stop";
             case "Turn away from gaze!" when risk: return "away";
             case "Face the eye!" when risk: return "look";
-            case "GTFO from aoe!" or "GTFO from chasing aoe!" when risk: return "dodge";
-            case "Bait away from raid!" when risk: return "bait";
+            case "GTFO from aoe!" or "GTFO from chasing aoe!" or "GTFO from cleave!" or "GTFO from protean!" when risk: return "dodge";
+            case "Bait away from raid!" or "GTFO from raid!" when risk: return "bait";
             case "GTFO from spreads!" or "GTFO from baited aoe!" or "GTFO from forbidden stacks!" or "GTFO from other stacks!" or "GTFO from stack!" when risk: return "avoid";
+            case "GTFO from tank!" or "GTFO from tankbuster!" or "GTFO from baited AOE!" or "GTFO from charge!" or "GTFO from other charges!" when risk: return "avoid";
+            case "Hit by tankbuster" when risk: return "buster";
             case "Soak the tower!" when risk: return "tower";
             case "GTFO from tower!" when risk: return "leave-tower";
             case "About to be knocked into danger!" when risk: return "knockback";
@@ -60,6 +62,17 @@ public static class VoiceTriggers
         if (Is("JOIN WEST STACK")) return "west-stack";
         if (Is("YOUR DEFAMATION") || Is("Defamation: spread") || Is("No tether: spread east")) return "defam";
         if (Is("TAKE YOUR CONE-BAIT POSITION")) return "cone-bait";
+        // These are active personal assignments, including the non-beta wording.
+        // Never infer a stack from a future step or a tower from a swap warning.
+        if (Is("YOUR TANK STACK") || Is("YOUR PARTY STACK")) return "stack";
+        if (Is("Bait away!")) return "bait";
+        if (risk && Is("Get out of the snake coil!")) return "dodge";
+        if (risk && Is("Move clear of another player's orb bait")) return "avoid";
+        if (risk && Is("Wrong tower!")) return "leave-tower";
+        if (risk && Is("Go to opposite tower!")) return "tower";
+        if ((Is("SOAK YOUR ") || risk && Is("Go to ")) &&
+            (text.Contains(" wind tower", StringComparison.OrdinalIgnoreCase) || text.Contains(" dark tower", StringComparison.OrdinalIgnoreCase)
+            || text.Contains(" earth tower", StringComparison.OrdinalIgnoreCase) || text.Contains(" fire tower", StringComparison.OrdinalIgnoreCase))) return "tower";
         if (Is("JOIN YOUR FOUR-PERSON STACK") || Is("JOIN YOUR MARKED STACK")) return "stack";
         if (Is("SPREAD ") || Is("TAKE YOUR SEPARATE SAFE SPOT")) return "spread";
         if (Is("SOAK YOUR TOWER") || Is("TAKE YOUR OPPOSITE TOWER")) return "tower";
@@ -75,6 +88,9 @@ public static class VoiceTriggers
         foreach (var comp in module.Components)
         {
             if (comp is Components.RaidwideInstant raid && raid.Activation > module.WorldState.CurrentTime) yield return "raidwide";
+            if (comp is Components.SingleTargetInstant { Hint: "Tankbuster" } pending
+                && pending.Targets.Any(t => t.target.InstanceID == player.InstanceID && t.activation > module.WorldState.CurrentTime))
+                yield return "buster";
             if (comp is Components.CastHint { Active: true } cast)
             {
                 if (cast is Components.RaidwideCast)
