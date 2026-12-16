@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A21Scylla;
+namespace BossMod.RealmReborn.Alliance.A21Scylla;
 
 class A21ScyllaStates : StateMachineBuilder
 {
@@ -8,6 +8,11 @@ class A21ScyllaStates : StateMachineBuilder
             .ActivateOnEnter<Topple>()
             .ActivateOnEnter<SearingChain>()
             .ActivateOnEnter<InfiniteAnguish>()
-            .ActivateOnEnter<AncientFlare>();
+            .ActivateOnEnter<AncientFlare>()
+            .ActivateOnEnter<Unholy>()
+            .ActivateOnEnter<Staves>()
+            .ActivateOnEnter<Firewalker>()
+            .ActivateOnEnter<Puddles>()
+            .ActivateOnEnter<Souls>();
     }
 }

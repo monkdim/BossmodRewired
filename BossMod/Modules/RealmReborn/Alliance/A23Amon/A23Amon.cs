@@ -1,7 +1,19 @@
 namespace BossMod.RealmReborn.Alliance.A23Amon;
 
 class BlizzagaForte(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BlizzagaForte, 10f);
-class Darkness(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Darkness, new AOEShapeCone(6f, 22.5f.Degrees()));
+class Darkness(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Darkness, new AOEShapeCone(6f, 60f.Degrees()))
+{
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID != WatchedAction)
+            return;
+        base.OnCastStarted(caster, spell);
+        // Several different-sized adds cast Darkness. Its range starts at the edge of each hitbox.
+        ref var aoe = ref CollectionsMarshal.AsSpan(Casters)[^1];
+        aoe.Shape = new AOEShapeCone(6f + caster.HitboxRadius, 60f.Degrees());
+        aoe.ShapeDistance = aoe.Shape.Distance(aoe.Origin, aoe.Rotation);
+    }
+}
 
 class ThundagaForte1(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ThundagaForte1, 6f);
 class ThundagaForte2(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ThundagaForte2, 6f);

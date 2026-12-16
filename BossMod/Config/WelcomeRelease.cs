@@ -15,11 +15,11 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Your own little guide, now in beta", "Optional M12S streamlined guidance puts your current responsibility first, with the next step underneath. Your verified spot stays green. Turn the beta off at any time to restore the existing presentation."),
-        new("Let the arena breathe", "A new 0-100% in-world opacity setting makes arena overlays lighter without changing radar opacity or mechanic calculations."),
-        new("Matching labels, even on your own", "Optional party markers match player labels to supported M12S destinations. Your spot says YOU; shared stack labels combine. Works when you are the only plugin user, with all eight party roles configured."),
-        new("A private home for your static", "Optional static sync shares the leader's supported M12S, FRU and TEA mechanic settings and roles. Any number of plugin users can join; all eight party members can have assignments. Changes wait until between pulls and reconnects restore the shared plan."),
-        new("Your choices stay yours", "Display preferences, opacity, beta guidance, automation and upload settings stay local. Leaving restores your original settings. All moving labels are plugin drawings: real game signs and waymarks never move, and non-plugin users see no changes."),
-        new("All your progress stays", "Previous encounter, Superchain, Idyllic, timer and recording-upload improvements remain included. Recording sharing still omits character names; static sync uses private room-specific fingerprints instead of names or raw character IDs.")
+        new("Crystal Tower lights up", "Bone Dragon, Scylla, Glasya Labolas, Angra Mainyu, Five-headed Dragon and Cerberus now run by default. Angra shows which half to avoid based on your brand."),
+        new("More help on your roulettes", "New encounters cover ARR dungeons and trials, Syrcus Tower, the World of Darkness and Rabanastre. Three unfinished Labyrinth packs stay off by default."),
+        new("All eight Pandaemonium normals", "Look for flail directions, Fireplume starting positions, Pinax stack or spread calls and Bough of Attis side reminders."),
+        new("Rathalos EX joins the hunt", "Watch for charges, fire puddles and stacks. Get behind Garula for the blast and attack the tail when Rathalos goes down."),
+        new("M12S Doom reminders", "Idyllic Dream now tracks who has Doom and clears the reminder when the debuff disappears."),
+        new("Two optional Ultimate settings", "FRU can use Reborn priorities for Diamond Dust and Crystallize Time. In DSR, set all eight roles and enable P6 Wroth Flames personal assignments for your spread or pair spot. Both options keep your existing defaults unless you turn them on.")
     ];
 }

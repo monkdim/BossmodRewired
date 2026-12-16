@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A32FiveheadedDragon;
+namespace BossMod.RealmReborn.Alliance.A32FiveheadedDragon;
 
 class A32FiveheadedDragonStates : StateMachineBuilder
 {
@@ -10,8 +10,16 @@ class A32FiveheadedDragonStates : StateMachineBuilder
             .ActivateOnEnter<BreathOfLight>()
             .ActivateOnEnter<BreathOfPoison>()
             .ActivateOnEnter<BreathOfIce>()
-            .ActivateOnEnter<BreathOfThunder>()
             .ActivateOnEnter<Radiance>()
-            .ActivateOnEnter<HeatWave>();
+            .ActivateOnEnter<HeatWave>()
+            .ActivateOnEnter<Discordance>()
+            .ActivateOnEnter<BreathOfThunder>()
+            .ActivateOnEnter<TankCleave>()
+            .ActivateOnEnter<Fermata>()
+            .ActivateOnEnter<Heads>()
+            .ActivateOnEnter<Prominence>()
+            .ActivateOnEnter<Slimes>()
+            .ActivateOnEnter<IceFloor>()
+            .ActivateOnEnter<HeatWavePyretic>();
     }
 }

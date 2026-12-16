@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A22Glasya;
+namespace BossMod.RealmReborn.Alliance.A22Glasya;
 
 public enum OID : uint
 {

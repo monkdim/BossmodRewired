@@ -46,7 +46,21 @@ public sealed class FRUConfig() : ConfigNode()
             ApplyNaurDefaults();
             Modified.Fire();
         }
+        if (Dalamud.Bindings.ImGui.ImGui.Button("Use Reborn NAUR priorities for Diamond Dust and CT"))
+        {
+            ApplyRebornPriorities();
+            Modified.Fire();
+        }
+        Dalamud.Bindings.ImGui.ImGui.TextWrapped("The Reborn option changes only P2 cardinal partners and P4 claw priority. Confirm both with your group. Apply NAUR mechanic defaults restores Rewired priorities.");
         Dalamud.Bindings.ImGui.ImGui.TextWrapped("NAUR: fixed tethers, RHMTTMHR west/east Fall of Faith, color-pair Diamond Dust, 4/4 + E/W Light Rampant. Confirm party role slots before pulling. Includes Y-relative Relativity, static-spread Apocalypse, role-quadrant Darklit and early-pop CT. Automatic movement is not enabled.");
+    }
+
+    // The two presets agree on Fall of Faith, Light Rampant and Ultimate Relativity.
+    // Never overwrite the separate AI clock assignments when changing these priorities.
+    public void ApplyRebornPriorities()
+    {
+        P2DiamondDustCardinals = new() { Assignments = [0, 1, 3, 2, 7, 6, 4, 5] };
+        P4CrystallizeTimeAssignments = new() { Assignments = [2, 0, 3, 1, 4, 6, 5, 7] };
     }
 
     public void ApplyNaurDefaults()
@@ -103,6 +117,7 @@ public sealed class FRUConfig() : ConfigNode()
     [PropertyDisplay("P2 Diamond Dust: cardinal assignments")]
     [GroupDetails(["Support N", "Support E", "Support S", "Support W", "DD N", "DD E", "DD S", "DD W"])]
     [GroupPreset("NAUR color pairs", [0, 1, 3, 2, 6, 5, 7, 4])]
+    [GroupPreset("Reborn NAUR", [0, 1, 3, 2, 7, 6, 4, 5])]
     public GroupAssignmentUnique P2DiamondDustCardinals = new() { Assignments = [0, 1, 3, 2, 6, 5, 7, 4] };
 
     [PropertyDisplay("P2 Diamond Dust: supports go to CCW intercardinal")]
@@ -146,6 +161,7 @@ public sealed class FRUConfig() : ConfigNode()
     [PropertyDisplay("P4 Crystallize Time: assignments for claws (lower prio goes west)")]
     [GroupDetails(["Prio 1", "Prio 2", "Prio 3", "Prio 4", "Prio 5", "Prio 6", "Prio 7", "Prio 8"])]
     [GroupPreset("Default HTMR", [3, 2, 1, 0, 4, 5, 6, 7])]
+    [GroupPreset("Reborn NAUR", [2, 0, 3, 1, 4, 6, 5, 7])]
     public GroupAssignmentUnique P4CrystallizeTimeAssignments = new() { Assignments = [3, 2, 1, 0, 4, 5, 6, 7] };
 
     [PropertyDisplay("P4 Darklit Dragonsong: NAUR role quadrants, healer NW") ]

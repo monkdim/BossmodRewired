@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A31AngraMainyu;
+namespace BossMod.RealmReborn.Alliance.A31AngraMainyu;
 
 class A31AngraMainyuStates : StateMachineBuilder
 {
@@ -6,6 +6,9 @@ class A31AngraMainyuStates : StateMachineBuilder
     {
         TrivialPhase()
             .ActivateOnEnter<DoubleVision>()
+            .ActivateOnEnter<Brands>()
+            .ActivateOnEnter<Paralyze>()
+            .ActivateOnEnter<Adds>()
             .ActivateOnEnter<MortalGaze>()
             .ActivateOnEnter<Level100Flare>()
             .ActivateOnEnter<Level150Death>()

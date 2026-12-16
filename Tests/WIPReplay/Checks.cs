@@ -104,7 +104,9 @@ static class Checks {
                 Check((info.Maturity>=BossModuleInfo.Maturity.Contributed)==ready,"Only reviewed ready modules pass the default maturity gate");
                 if(ready)++enabled;
             }
-            Check(enabled==42 && catalog.RootElement.GetArrayLength()==49,"All 49 reviewed; 42 enabled, 7 retained WIP");
+            Check(enabled==48 && catalog.RootElement.GetArrayLength()==49,"All 49 reviewed; 48 enabled, DMU retained WIP");
+            foreach (var id in new[] { "A10Trash1", "A10Trash2", "A10Trash3" })
+                Check(BossModuleRegistry.RegisteredModules.Values.Single(m => m.ModuleType.Name == id).Maturity == BossModuleInfo.Maturity.WIP, "Unfinished Labyrinth packs stay gated");
             Check(Service.Config.Get<BossModuleConfig>().MinMaturity==BossModuleInfo.Maturity.Contributed,"Global WIP activation remains off by default");
         }
         Console.WriteLine($"{count} production mechanic checks passed");

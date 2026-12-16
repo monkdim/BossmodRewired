@@ -1,11 +1,11 @@
 [
   {
     "module": "BossMod.RealmReborn.Alliance.A11BoneDragon.A11BoneDragon",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A12Thanatos.A12Thanatos",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A13KingBehemoth.A13KingBehemoth",
@@ -17,11 +17,11 @@
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A21Scylla.A21Scylla",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A22Glasya.A22Glasya",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A24Xande.A24Xande",
@@ -29,19 +29,19 @@
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A31AngraMainyu.A31AngraMainyu",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A32FiveheadedDragon.A32FiveheadedDragon",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A33Cerberus.A33Cerberus",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.RealmReborn.Alliance.A34CloudofDarkness.A34CloudofDarkness",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.Dawntrail.Ultimate.DMU.DMU",
@@ -105,7 +105,7 @@
   },
   {
     "module": "BossMod.Heavensward.Dungeon.PharosSiriusHard.Progenitor",
-    "enabled": false
+    "enabled": true
   },
   {
     "module": "BossMod.Stormblood.Alliance.A31Mustadio.A31Mustadio",

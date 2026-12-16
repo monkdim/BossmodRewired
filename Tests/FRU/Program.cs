@@ -15,7 +15,14 @@ using (var legacy = System.Text.Json.JsonDocument.Parse("{}")) {
 // A reset of mechanic settings must not change any AI-only fields.
 var aiFields = typeof(FRUConfig).GetFields().SkipWhile(f=>f.Name!="P1CyclonicBreakSpots").ToArray();
 var before = aiFields.Select(f=>f.GetValue(config)).ToArray();
+var initialLR = config.P2LightRampantAssignment;
+config.ApplyRebornPriorities();
+Check(config.P2DiamondDustCardinals.Assignments.SequenceEqual(new[] {0,1,3,2,7,6,4,5}), "Reborn Diamond Dust pairs");
+Check(config.P4CrystallizeTimeAssignments.Assignments.SequenceEqual(new[] {2,0,3,1,4,6,5,7}), "Reborn CT priority");
+Check(ReferenceEquals(initialLR,config.P2LightRampantAssignment), "Changing priorities leaves Light Rampant alone");
 config.ApplyNaurDefaults();
+Check(config.P2DiamondDustCardinals.Assignments.SequenceEqual(new[] {0,1,3,2,6,5,7,4}) && config.P4CrystallizeTimeAssignments.Assignments.SequenceEqual(new[] {3,2,1,0,4,5,6,7}), "Restored Rewired priorities");
+
 Check(aiFields.Select((f,i)=>Equals(f.GetValue(config),before[i])).All(x=>x),"preset leaves AI-only preferences untouched");
 Check(config.P3UltimateRelativityAssignment.Assignments[2]>config.P3UltimateRelativityAssignment.Assignments[3],"two long-fire healers: H1 east");
 Check(config.P3UltimateRelativityAssignment.Assignments[0]<config.P3UltimateRelativityAssignment.Assignments[1],"two long-fire tanks: MT west");

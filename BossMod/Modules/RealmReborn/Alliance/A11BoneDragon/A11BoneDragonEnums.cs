@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A11BoneDragon;
+namespace BossMod.RealmReborn.Alliance.A11BoneDragon;
 
 public enum OID : uint
 {

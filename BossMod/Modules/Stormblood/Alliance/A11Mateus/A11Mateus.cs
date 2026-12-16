@@ -1,9 +1,9 @@
-﻿namespace BossMod.Stormblood.Alliance.A11Mateus;
+namespace BossMod.Stormblood.Alliance.A11Mateus;
 
 class HypothermalCombustion(BossModule module) : Components.SimpleAOEs(module, (uint)AID.HypothermalCombustion, 9.04f);
 class DarkBlizzardIII(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.DarkBlizzardIII, 5f);
 class Chill(BossModule module) : Components.SimpleAOEs(module, (uint)AID.Chill, new AOEShapeCone(41f, 10f.Degrees()));
-class BlizzardIV(BossModule module) : Components.SimpleAOEs(module, (uint)AID.BlizzardIV, 15f);
+class BlizzardIV(BossModule module) : Components.ProximityAOEs(module, (uint)AID.BlizzardIV, 15f);
 
 class FlashFreeze(BossModule module) : Components.Cleave(module, (uint)AID.FlashFreeze, new AOEShapeCone(16.5f, 60f.Degrees()), activeWhileCasting: false)
 {

@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A32FiveheadedDragon;
+namespace BossMod.RealmReborn.Alliance.A32FiveheadedDragon;
 
 public enum OID : uint
 {
@@ -12,6 +12,7 @@ public enum OID : uint
     PoisonSlime = 0xDFF, // R1.000, x?
     ToxicSlime = 0xE17, // R3.000, x?
     DragonfireFly = 0xDFE, // R0.800, x?
+    IceFloor = 0x1E972B, // R=0.500
 }
 
 public enum AID : uint
@@ -60,7 +61,7 @@ public enum SID : uint
 
 public enum IconID : uint
 {
-    BreathOfThunder = 318, // player, resolves about 6.1s later
+    Icon318 = 318, // player
     Icon46 = 46, // player
 }
 

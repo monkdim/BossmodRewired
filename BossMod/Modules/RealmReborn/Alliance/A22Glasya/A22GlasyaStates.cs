@@ -1,4 +1,4 @@
-﻿namespace BossMod.RealmReborn.Alliance.A22Glasya;
+namespace BossMod.RealmReborn.Alliance.A22Glasya;
 
 class A22GlasyaStates : StateMachineBuilder
 {
@@ -6,6 +6,9 @@ class A22GlasyaStates : StateMachineBuilder
     {
         TrivialPhase()
             .ActivateOnEnter<Aura>()
-            .ActivateOnEnter<VileUtterance>();
+            .ActivateOnEnter<VileUtterance>()
+            .ActivateOnEnter<BloodMoon>()
+            .ActivateOnEnter<AstralPunch>()
+            .ActivateOnEnter<ClockworkWrights>();
     }
 }

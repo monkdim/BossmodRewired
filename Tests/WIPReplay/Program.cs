@@ -9,7 +9,7 @@ AssemblyLoadContext.Default.Resolving += (context, name) => {
     }
     return null;
 };
-if(args[0]=="--four-checks")FourChecks.Go(args[1..]);else if(args[0]=="--four-probe")FourProbe.Go(args[1..]);else if(args[0]=="--probe")Probe.Go(args[1..]);else if(args[0]=="--checks")Checks.Go(args[1..]);else Run.Go(args);
+if(args[0]=="--december")DecemberChecks.Go(args[1..]);else if(args[0]=="--four-checks")FourChecks.Go(args[1..]);else if(args[0]=="--four-probe")FourProbe.Go(args[1..]);else if(args[0]=="--probe")Probe.Go(args[1..]);else if(args[0]=="--checks")Checks.Go(args[1..]);else Run.Go(args);
 static class Run {
     sealed class Stats {
         public string Name { get; set; } = "";
@@ -53,7 +53,7 @@ static class Run {
             Snapshot(caster);
             if(!snapshots.TryGetValue((caster.InstanceID,spell.Action.ID),out var snap)||(ws.CurrentTime-snap.at).TotalSeconds>1) return;
             float Error(GenericAOEs.AOEInstance a) => Math.Min(Math.Min((a.Origin-caster.Position).LengthSq(),(a.Origin-spell.TargetXZ).LengthSq()),ws.Actors.Find(spell.MainTargetID) is {} target?(a.Origin-target.Position).LengthSq():float.MaxValue);
-            var closest=snap.aoes.OrderBy(Error).First();
+            var closest=snap.aoes.OrderByDescending(a => a.ActorID == caster.InstanceID).ThenBy(Error).First();
             if(snap.simple) foreach(var hit in spell.Targets) {
                 if(ws.Actors.Find(hit.ID) is not {Type:ActorType.Player} target)continue;
                 var damage=false;foreach(var effect in hit.Effects.AsSpan())if(effect.Type is ActionEffectType.Damage or ActionEffectType.BlockedDamage or ActionEffectType.ParriedDamage)damage=true;

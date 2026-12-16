@@ -1000,7 +1000,7 @@ sealed class IdyllicDreamLindwurmsDarkII(BossModule module) : Components.Generic
 
 sealed class IdyllicDreamDoom(BossModule module) : BossComponent(module)
 {
-    readonly BitMask _doomSlots;
+    private BitMask _doomSlots;
 
     // --------------------------------------------------------
     // Status Tracking
