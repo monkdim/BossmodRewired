@@ -33,7 +33,35 @@ sealed class Replication1Guidance : BossComponent, IM12PersonalGuide
 
     readonly Replication1SecondBait _bait;
     readonly PartyRolesConfig _prc = Service.Config.Get<PartyRolesConfig>();
-    readonly PartyRolesConfig.Assignment[] _assignments;
+    PartyRolesConfig.Assignment[] _assignments;
+    DateTime _estimatedReveal;
+
+    public override void Update()
+    {
+        // Tonight's replays measured 14.98 to 15.24 seconds from the first resistance debuff
+        // to the full second cone pattern. This estimate never releases a destination.
+        if (_estimatedReveal == default && DebuffsAssigned())
+            _estimatedReveal = WorldState.FutureTime(15.1f);
+        if (M12Readability.Enabled && _assignments.Length != 8)
+            _assignments = _prc.AssignmentsPerSlot(Raid);
+    }
+
+    static string Compass(WDir dir)
+    {
+        var octant = (int)MathF.Round(MathF.Atan2(dir.X, -dir.Z) * 4 / MathF.PI);
+        return (octant & 7) switch { 0 => "N", 1 => "NE", 2 => "E", 3 => "SE", 4 => "S", 5 => "SW", 6 => "W", _ => "NW" };
+    }
+
+    // Only show an approximate bearing when all four elemental clone landings are known.
+    // The exact point still needs all eight cones and a compatible six-position formation.
+    WPos? Preview(int slot, Actor actor)
+    {
+        if (!_rep1.IsCloneRelative || _assignments.Length != 8 || actor.IsDead
+            || !TryGetFormation(out var f0, out var f1, out var d0, out var d1)) return null;
+        var candidates = Replication1Positions.Preferred(Center, [f0, f1, d0, d1]);
+        return candidates.Length == 6 ? candidates[PositionIndex(slot, actor)] : null;
+    }
+
     readonly M12S2LindwurmConfig.Replication1Effective _rep1;
 
     // Cached on first non-null hit so we don't pay FindComponent's type-lookup every frame. The two components are
@@ -592,7 +620,13 @@ sealed class Replication1Guidance : BossComponent, IM12PersonalGuide
     {
         if (M12Readability.Enabled)
         {
-            M12Readability.Draw(Module, pcSlot, pc, PersonalDestination(pcSlot, pc), DebuffsAssigned() && BaitType(pc) == Replication1SecondBait.Assignment.Fire ? "YOUR PAIR" : "YOUR SPOT");
+            var destination = PersonalDestination(pcSlot, pc);
+            if (destination == null && Preview(pcSlot, pc) is { } preview)
+            {
+                Arena.TextWorld(preview, "LOOK " + Compass(preview - Center), Colors.Other1);
+                Arena.DestinationPointer(preview, "LOOK " + Compass(preview - Center), Colors.Other1);
+            }
+            M12Readability.Draw(Module, pcSlot, pc, destination, DebuffsAssigned() && BaitType(pc) == Replication1SecondBait.Assignment.Fire ? "YOUR PAIR" : "YOUR SPOT", prominent: true);
             return;
         }
         if (_assignments.Length != 8 || pc.IsDead)
@@ -619,12 +653,22 @@ sealed class Replication1Guidance : BossComponent, IM12PersonalGuide
         if (M12Readability.Enabled)
         {
             if (actor.IsDead) return;
-            if (_assignments.Length != 8) { hints.SetGuidance("SET YOUR PARTY ROLE — NO ASSIGNED SPOT", null, true); return; }
+            if (_assignments.Length != 8) { hints.SetGuidance("NO SPOT — CHECK ALL 8 PARTY ROLES", "Party roles assignment: fill every slot once, including R1 and R2", true, 90); return; }
             var assigned = DebuffsAssigned();
             var destinationBeta = PersonalDestination(slot, actor);
             var fire = assigned && BaitType(actor) == Replication1SecondBait.Assignment.Fire;
-            M12Readability.Show(Module, slot, actor, hints, destinationBeta == null ? "WAIT FOR YOUR CLONE — AVOID CONES"
-                : !assigned ? "TAKE YOUR INITIAL BAIT SPOT" : fire ? "JOIN YOUR FIRE PAIR" : "TAKE YOUR DARK SPREAD",
+            if (destinationBeta == null)
+            {
+                var remaining = (_estimatedReveal - WorldState.CurrentTime).TotalSeconds;
+                var estimate = remaining > 0 ? $" · spot in ~{remaining:f1}s" : "";
+                var preview = Preview(slot, actor);
+                var focus = preview is { } p ? $"LOOK {Compass(p - Center)} — WAIT FOR CONES" : "WATCH CLONES — DODGE THE CLEAVE";
+                hints.SetGuidance(focus + estimate, preview != null ? "Direction only. Wait for your circle" : "Avoid the cleave and watch the clone landings", false, 20);
+                return;
+            }
+            var direction = Compass(destinationBeta.Value - Center);
+            var instruction = !assigned ? "TAKE YOUR INITIAL BAIT SPOT" : fire ? "JOIN YOUR FIRE PAIR" : "TAKE YOUR DARK SPREAD";
+            M12Readability.Show(Module, slot, actor, hints, $"{instruction} · {direction}",
                 !assigned ? "Wait for your element assignment" : "Hold until your bait resolves", destinationBeta);
             if (assigned && !_rep1.IsStatic && !_rep1.IsDN && _validatedClones.Length == 4)
             {

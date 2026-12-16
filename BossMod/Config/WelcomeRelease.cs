@@ -15,9 +15,9 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Your raid caller is here", "Sassy is on by default and contains explicit language. Open Voice packs to preview calls, adjust volume, mute reactions or turn voice off."),
-        new("Stack, spread, dodge", "Listen for these calls in supported fights, plus spread clips and wipes. For personal M12S calls, set your party roles and enable the readability beta."),
-        new("Bring your own voice", "Add WAV or MP3 files under VoicePacks, then refresh. A single take works. Add up to eight per call for variety."),
-        new("Stow between GCDs", "Use /bmr stow on for automatic sheathing during idle PvE rotation gaps. Use /bmr stow off to disable it or /bmr stow to try it once. Sheathing may cost auto-attacks.")
+        new("Where’s my spot?", "In the M12S readability beta, Rep 1 estimates the wait for clones, previews the direction and highlights your confirmed spot. An edge arrow points to off-screen destinations with world projection on. Only a green line indicates a clear route."),
+        new("Check your roles", "If any party role is missing or duplicated, Rep 1 warns you. Fill each of the eight slots once to restore personal guidance."),
+        new("Idyllic Dream", "The beta calls your assigned stack side even while the carrier moves. It names your tether, checks more south waiting spots and marks covered destinations in red."),
+        new("Sassy has all 47 calls", "The 35 new voice lines include Rep 1, Idyllic and more universal mechanics. Recorded callouts contain explicit language. Adjust or mute them under Voice packs.")
     ];
 }

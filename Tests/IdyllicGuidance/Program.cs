@@ -5,6 +5,7 @@ using BossMod.Components;
 using BossMod.Dawntrail.Savage.M12S2Lindwurm;
 AssemblyLoadContext.Default.Resolving += (ctx,n)=> { var p=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"XIVLauncher","addon","Hooks","dev",n.Name+".dll");return File.Exists(p)?ctx.LoadFromAssemblyPath(p):null;};
 Service.Config.Initialize();Service.LuminaGameData=new Lumina.GameData(args[^1]);
+BossModule.WindowConfig.M12SBetaGuidance = args.Contains("--beta");
 if(args[0]=="--checks"){Checks.Run();return;}
 var replay=ReplayParserLog.ReadOperations(args[0]);var player=new ReplayPlayer(replay);var ws=player.WorldState;M12S2TheLindwurm? module=null;
 var moduleErrors=new List<string>();var errors=new List<string>();var stages=new Dictionary<string,int>();var samples=new List<object>();var count=0;var next=DateTime.MinValue;var previous="";
@@ -34,6 +35,18 @@ while(player.TickForward())
  foreach(var(slot,pc)in ws.Party.WithSlot())
  {
   var plan=guide.GetType().GetMethod("GetPlan")!.Invoke(guide,[slot,pc])!;var stage=(string?)V(plan,"Stage")??"";var text=(string?)V(plan,"Instruction")??"";var point=V(plan,"Position")as WPos?;
+  if (M12Readability.Enabled)
+  {
+   var hints=new BossComponent.TextHints();
+   guide.AddHints(slot,pc,hints);
+   var now=hints.GuidanceNow??"";
+   var blocked=V(plan,"Blocked") as WPos?;
+   if (blocked is {} red && (point!=null || !module.Arena.InBounds(red) || guide is not IM12PersonalGuide g || !g.PersonalDestinationBlocked(slot,pc) || g.PersonalDestination(slot,pc)!=red))
+    errors.Add("Covered destination wasn't retained as blocked");
+   if (stage=="stack" && now.Contains("JOIN ") && (now.Contains("EAST") != text.Contains("EAST")))
+    errors.Add("Stack side changed with carrier position");
+   if (stage=="tether" && now.Contains("TETHER") && !now.Contains("STACK") && !now.Contains("DEFAMATION")) errors.Add("Missing tether shape");
+  }
   if(stage.Length>0)stages[stage]=stages.GetValueOrDefault(stage)+1;
   if(point is {} p)
   {

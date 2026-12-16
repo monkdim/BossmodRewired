@@ -54,9 +54,6 @@ jobs:
       - name: Check position learning and migration
         run: dotnet run --project Tests/PositionLearning/PositionLearning.csproj -c Release
 
-      - name: Check idle stow timing
-        run: dotnet run --project Tests/IdleStow/IdleStow.csproj -c Release
-
       - name: Check welcome version handling
         run: dotnet run --project Tests/Welcome/Welcome.csproj -c Release
 
@@ -100,7 +97,7 @@ jobs:
           }
 
           $takes = Get-ChildItem BossMod/Voice/Recordings/Sassy/*.wav
-          if ($takes.Count -lt 12) { throw "Incomplete Sassy voice pack" }
+          if (($takes | Group-Object { $_.BaseName.Split("_")[0] }).Count -lt 47) { throw "Incomplete Sassy voice pack" }
           foreach ($take in $takes) {
             $installed = Join-Path build/BundledVoices/Sassy $take.Name
             if ((Get-FileHash $take.FullName).Hash -ne (Get-FileHash $installed).Hash) { throw "Voice clip missing or changed $take" }

@@ -43,6 +43,12 @@ static class Checks
     }
     public static void Run()
     {
+        var size = new System.Numerics.Vector2(1920,1080);
+        Check(MiniArena.EdgeBearing(new(0,0,0,1),size)==null,"On-screen spot needs no pointer");
+        Check(MiniArena.EdgeBearing(new(0,0,0,-1),size) is { Y: > 0 },"Behind camera points down");
+        Check(MiniArena.EdgeBearing(new(4,3,0,1),size) is { X: > 0, Y: < 0 },"Northeast edge");
+        Check(MiniArena.EdgeBearing(new(-4,-3,0,1),size) is { X: < 0, Y: > 0 },"Southwest edge");
+        Check(MiniArena.EdgeBearing(new(float.NaN,0,0,1),size)==null,"Invalid camera frame");
         foreach(var defamFirst in new[]{true,false})foreach(var cardinal in new[]{true,false})
         {
             using var c=new Case();c.Layout(defamFirst,cardinal);

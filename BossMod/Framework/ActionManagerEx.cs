@@ -53,8 +53,6 @@ public sealed unsafe class ActionManagerEx : IDisposable
     private readonly AIHints _hints;
     private readonly MovementOverride _movement;
     private readonly ManualActionQueueTweak _manualQueue;
-    private readonly IdleStow _stow = new();
-    public void RequestStow() => _stow.Request();
     private readonly AnimationLockTweak _animLockTweak = new();
     private readonly CooldownDelayTweak _cooldownTweak = new();
     private readonly CancelCastTweak _cancelCastTweak;
@@ -132,21 +130,17 @@ public sealed unsafe class ActionManagerEx : IDisposable
     }
 
     // finish gathering candidate actions for this frame: sort by priority and select best action to execute
-    public void FinishActionGather(bool automaticStow = false)
+    public void FinishActionGather()
     {
         AutoQueue = default;
         var player = _ws.Party.Player();
         if (player == null)
         {
-            _stow.Reset();
             return;
         }
 
         _oocActionsTweak.FillActions(player, _hints);
         AutoQueue = _hints.ActionsToExecute.FindBest(_ws, player, _ws.Client.Cooldowns, EffectiveAnimationLock, _hints, _animLockTweak.DelayEstimate, _dismountTweak.AutoDismountEnabled);
-        // Keep delayed weaves visible to the stow check. They disappear from AutoQueue below.
-        if (_stow.HasState)
-            CheckStow(player, automaticStow);
         if (AutoQueue.Delay > 0)
         {
             AutoQueue = default;
@@ -163,35 +157,6 @@ public sealed unsafe class ActionManagerEx : IDisposable
             {
                 AutoQueue = default; // or if selected target is forbidden
             }
-        }
-    }
-
-    private void CheckStow(Actor player, bool automatic)
-    {
-        if (player.IsDeadOrDestroyed || player.MountId != 0 || player.Role == Role.None || GameMain.IsInPvPInstance()
-            || Service.Condition.Any(ConditionFlag.DutyRecorderPlayback, ConditionFlag.InThisState89)
-            || Service.Condition[ConditionFlag.BetweenAreas] || Service.Condition[ConditionFlag.Mounted]
-            || Service.Condition[ConditionFlag.OccupiedInCutSceneEvent] || Service.Condition[ConditionFlag.OccupiedInQuestEvent]
-            || Service.Condition[ConditionFlag.WatchingCutscene] || Service.Condition[ConditionFlag.WatchingCutscene78])
-        {
-            _stow.Reset();
-            return;
-        }
-
-        var character = (Character*)GameObjectManager.Instance()->Objects.IndexSorted[0].Value;
-        if (character == null || character->EntityId != player.InstanceID)
-        {
-            _stow.Reset();
-            return;
-        }
-
-        var weave = AutoQueue.Action && ActionDefinitions.Instance[AutoQueue.Action]?.IsGCD != true;
-        if (_stow.TryStow(player.InstanceID, Environment.TickCount64, automatic, player.InCombat, character->IsWeaponDrawn, GCD(),
-            player.CastInfo != null || _inst->CastSpellId != 0 || Service.Condition[ConditionFlag.Casting],
-            _inst->AnimationLock, _inst->ActionQueued || _manualQueue.HasPending || AutoQueue.Manual, weave))
-        {
-            // Explicit passive mode only. Never use a toggle, draw command or scheduled re-draw.
-            UIState.Instance()->WeaponState.SetUnsheathed(false, true, false);
         }
     }
 
@@ -550,8 +515,7 @@ public sealed unsafe class ActionManagerEx : IDisposable
         if (!Service.Condition.Any(ConditionFlag.DutyRecorderPlayback, ConditionFlag.InThisState89))
         {
             var autosEnabled = UIState.Instance()->WeaponState.AutoAttackState.IsAutoAttacking;
-            // Only suppress Rewired's automatic restart. Never prevent an intentional player action.
-            if ((autosEnabled || !_stow.HoldAutoStart) && _autoAutosTweak.GetDesiredState(autosEnabled, _ws.Party.Player()?.TargetID ?? 0ul) != autosEnabled)
+            if (_autoAutosTweak.GetDesiredState(autosEnabled, _ws.Party.Player()?.TargetID ?? 0ul) != autosEnabled)
             {
                 _inst->UseAction(CSActionType.GeneralAction, 1u);
             }
@@ -809,9 +773,6 @@ public sealed unsafe class ActionManagerEx : IDisposable
 
     private void HandleActionRequest(ActionID action, uint seq, ulong targetID, Vector3 targetPos, Angle prevRot, Angle currRot)
     {
-        if ((_stow.HasState || Autorotation.RotationModuleManager.Config.StowBetweenGCDs)
-            && action.Type == ActionType.Spell && action.ID != 0 && _ws.Party.Player() is { } owner)
-            _stow.ActionStarted(owner.InstanceID, ActionDefinitions.Instance[action]?.IsGCD == true, Environment.TickCount64);
         _manualQueue.Pop(action);
         _animLockTweak.RecordRequest(seq, _inst->AnimationLock);
         _restoreRotTweak.Preserve(prevRot, currRot);

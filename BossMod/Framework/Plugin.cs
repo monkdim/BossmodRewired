@@ -141,7 +141,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         Service.Config.Get<SetupConfig>().ApplySharingDefaults();
 
-        CommandManager.AddHandler("/bmr", new CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI. Use /bmr stow to sheathe once, or /bmr stow on|off for standard PvE rotations." });
+        CommandManager.AddHandler("/bmr", new CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI" });
 
         ActionDefinitions.Instance.UnlockCheck = QuestUnlocked; // ensure action definitions are initialized and set unlock check functor (we don't really store the quest progress in clientstate, for now at least)
 
@@ -281,21 +281,6 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         switch (split[0].ToUpperInvariant())
         {
-            case "STOW":
-                if (split.Length == 1)
-                    _amex.RequestStow();
-                else if (split.Length == 2 && split[1].ToLowerInvariant() is "on" or "off")
-                {
-                    var settings = RotationModuleManager.Config;
-                    settings.StowBetweenGCDs = split[1].Equals("on", StringComparison.OrdinalIgnoreCase);
-                    settings.Modified.Fire();
-                    Service.ChatGui.Print(settings.StowBetweenGCDs
-                        ? "Automatic stowing enabled for standard PvE rotations. This may cost auto-attacks."
-                        : "Automatic stowing disabled.");
-                }
-                else
-                    Service.ChatGui.Print("Use /bmr stow once, or /bmr stow on or /bmr stow off for automatic stowing.");
-                break;
             case "WELCOME":
                 _wndWelcome.Show();
                 break;
@@ -422,7 +407,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _rotation.Update(_amex.AnimationLockDelayEstimate, _movementOverride.IsMoving(), Service.Condition[ConditionFlag.DutyRecorderPlayback]);
         _ai.Update();
         _broadcast.Update();
-        _amex.FinishActionGather(_rotation.StandardRotationActive);
+        _amex.FinishActionGather();
         _wndReplay.UpdateAutomaticBackfill();
 
         var uiHidden = Service.GameGui.GameUiHidden || Service.Condition[ConditionFlag.OccupiedInCutSceneEvent] || Service.Condition[ConditionFlag.WatchingCutscene78] || Service.Condition[ConditionFlag.WatchingCutscene];

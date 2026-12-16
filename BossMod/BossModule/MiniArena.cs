@@ -1476,6 +1476,38 @@ public sealed class MiniArena(WPos center, ArenaBounds bounds)
         }
     }
 
+    // Bearing only. A pointer never asserts that a straight route is safe.
+    public static Vector2? EdgeBearing(Vector4 clip, Vector2 size)
+    {
+        if (!(size.X > 180 && size.Y > 140) || !float.IsFinite(clip.X + clip.Y + clip.W)) return null;
+        if (clip.W > 0 && MathF.Abs(clip.X) < clip.W * .97f && MathF.Abs(clip.Y) < clip.W * .96f) return null;
+        var delta = new Vector2(clip.X * size.X, -clip.Y * size.Y);
+        if (clip.W <= 0) delta.Y = MathF.Max(MathF.Abs(delta.Y), -clip.W * size.Y);
+        return delta.LengthSquared() < .001f ? Vector2.UnitY : Vector2.Normalize(delta);
+    }
+
+    public void DestinationPointer(WPos point, string label, uint color)
+    {
+        var opacity = BossModule.WindowConfig.WorldOverlayOpacityFactor;
+        if (!_frameProjectIntoWorld || _frameWorldCamera == null || opacity <= 0) return;
+        var viewport = ImGui.GetMainViewport();
+        var clip = Vector4.Transform(new Vector4(ProjectedPoint(point), 1), _frameWorldCamera.ViewProj);
+        if (EdgeBearing(clip, viewport.Size) is not { } dir) return;
+        var half = viewport.Size * .5f;
+        var text = ImGui.CalcTextSize(label);
+        var limit = half - text * .5f - new Vector2(42);
+        if (limit.X <= 0 || limit.Y <= 0) return;
+        var pos = viewport.Pos + half + dir / MathF.Max(MathF.Abs(dir.X) / limit.X, MathF.Abs(dir.Y) / limit.Y);
+        var offset = text * .5f + new Vector2(6, 4);
+        var tip = pos + dir * (MathF.Min(offset.X / MathF.Max(.001f, MathF.Abs(dir.X)), offset.Y / MathF.Max(.001f, MathF.Abs(dir.Y))) + 24);
+        var tangent = new Vector2(-dir.Y, dir.X) * 10;
+        var draw = ImGui.GetForegroundDrawList();
+        color = (color & 0xffffffu) | ((uint)(255 * opacity) << 24);
+        draw.AddRectFilled(pos - offset, pos + offset, (uint)(215 * opacity) << 24, 5f);
+        draw.AddText(pos - text * .5f, color, label);
+        draw.AddTriangleFilled(tip, tip - dir * 18 + tangent, tip - dir * 18 - tangent, color);
+    }
+
     // Plugin-only world ornament: floor ring is drawn separately, with light posts and a raised matching symbol.
     public void WorldWaymark(WPos center, string symbol, uint color)
     {

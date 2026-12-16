@@ -68,14 +68,22 @@ public static class M12Readability
             .Where(g => g.PersonalDestination(slot, actor) == point).OrderByDescending(g => g.PersonalPriority)
             .FirstOrDefault()?.PersonalDestinationBlocked(slot, actor) == true;
 
-    public static void Draw(BossModule module, int slot, Actor actor, WPos? destination, string label = "YOUR SPOT", bool hold = true)
+    public static void Draw(BossModule module, int slot, Actor actor, WPos? destination, string label = "YOUR SPOT", bool hold = true, bool prominent = false, bool blocked = false)
     {
         if (actor.IsDead || destination is not { } point) return;
-        var clear = Clear(module, slot, actor, point);
+        var clear = !blocked && Clear(module, slot, actor, point);
         var color = clear ? Colors.Safe : Colors.Danger;
-        module.Arena.ZoneCircleOutline(point, 0.8f, color);
+        module.Arena.ZoneCircleOutline(point, 0.8f, color, prominent ? 3f : 1f);
         var arrived = actor.Position.InCircle(point, 1f);
         module.Arena.TextWorld(point + new WDir(0, -1.5f), !clear ? "YOUR SPOT - BLOCKED" : arrived && hold ? "HOLD" : label, color);
+        if (prominent && !arrived)
+        {
+            var distance = (point - actor.Position).Length();
+            var tag = clear ? label : "BLOCKED";
+            module.Arena.DestinationPointer(point, $"{tag} {distance:f0}y", color);
+            if (distance > 8 && !Service.Config.Get<StaticSyncConfig>().GroupView)
+                module.Arena.WorldWaymark(point, tag, color);
+        }
         if (clear && !arrived && DirectRouteClear(module, slot, actor, point))
             module.Arena.AddLine(actor.Position, point, Colors.Safe, 2f);
     }

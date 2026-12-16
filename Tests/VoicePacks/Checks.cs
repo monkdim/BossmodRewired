@@ -35,6 +35,10 @@ static class Checks
             var installed = new VoicePack(dir.FullName, config.Pack, bundled);
             string[] starter = ["stack", "spread", "dodge", "clip", "wipe", "provoke", "shirk", "no-candy", "blocked", "face", "route", "cleanse"];
             Check(starter.All(installed.Clips.ContainsKey), "default pack includes every starter cue");
+            Check(VoiceCue.All.All(c => installed.Clips.ContainsKey(c.Id)), "complete bundled pack");
+            Check(VoiceTriggers.Hint("NOW: GRAB THE NE DEFAMATION TETHER",true,true)=="tether","Idyllic grab");
+            Check(VoiceTriggers.Hint("NOW: KEEP THE SE STACK TETHER",false,true)=="keep-tether","Idyllic keep");
+            Check(VoiceTriggers.Hint("NOW: LOOK E — WAIT FOR CONES",false,true)==null,"preview is not a move call");
             foreach (var file in installed.Clips.Values.SelectMany(takes => takes))
             {
                 using var audio = new NAudio.Wave.MediaFoundationReader(file);

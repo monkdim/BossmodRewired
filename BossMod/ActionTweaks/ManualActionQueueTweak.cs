@@ -23,7 +23,6 @@ public sealed class ManualActionQueueTweak(WorldState ws, AIHints hints)
     private readonly ActionTweaksConfig _config = Service.Config.Get<ActionTweaksConfig>();
     private readonly List<Entry> _queue = [];
     private bool _emergencyMode;
-    public bool HasPending => _queue.Count != 0;
 
     private static bool IsRSREnabled()
     {
