@@ -32,3 +32,7 @@ cactbot ships no NOTICE file, so there is none to reproduce here.
 The timelines describe what a fight does and in what order, keyed on ability ID and caster
 name. This plugin reads them to name mechanics and to know what is coming; it does not
 reproduce cactbot's triggers, its callouts, or any of its user interface.
+
+## NAudio
+
+Voice packs use NAudio.Core and NAudio.Wasapi 2.2.1 by Mark Heath. The MIT license is included in `BossMod/BossModRewired.NAudio.LICENSE.txt` and in the plugin download.

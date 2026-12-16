@@ -15,9 +15,9 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("One line per player", "The wipe debrief now lists each player's deaths in order, separated by commas. Times count from the start of the pull. Last hit means the recording could not confirm the killing blow."),
-        new("Copy just what you need", "Use Copy wipe summary for your group chat. Open Death details or use Copy full details for the damage, healing and status history."),
-        new("Who missed the stack?", "M12S calls out a missed Fourth Wall stack when the assignment is clear. It also flags repeat candy hits and missed Heavy Slam towers."),
-        new("Check names before sharing", "If you enable character names, both copy buttons include them. Turn names off for party slots and jobs. Automatic uploads still omit character names.")
+        new("Your raid caller is here", "Sassy is on by default and contains explicit language. Open Voice packs to preview calls, adjust volume, mute reactions or turn voice off."),
+        new("Stack, spread, dodge", "Listen for these calls in supported fights, plus spread clips and wipes. For personal M12S calls, set your party roles and enable the readability beta."),
+        new("Bring your own voice", "Add WAV or MP3 files under VoicePacks, then refresh. A single take works. Add up to eight per call for variety."),
+        new("Stow between GCDs", "Use /bmr stow on for automatic sheathing during idle PvE rotation gaps. Use /bmr stow off to disable it or /bmr stow to try it once. Sheathing may cost auto-attacks.")
     ];
 }

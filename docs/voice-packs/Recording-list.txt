@@ -1,0 +1,231 @@
+﻿PULL, PLEASE!  /  BOSSMOD REWIRED
+47 recording slots. Start with 12 favorites. No need to record them all.
+
+START HERE
+provoke, shirk, clip, no-candy, stack, spread, dodge, blocked, face, route, cleanse, wipe
+
+Record only one column or do both as separate packs. Put the action first.
+Aim for 1–2 seconds. The voice studio saves WAV files for you.
+If you use a different recorder, use WAV or MP3, up to 6 seconds and 4 MB per take.
+All files go directly in VoicePacks/Sassy or VoicePacks/Serious.
+Extra takes use _2, _3 and so on. The plugin loads up to 8 per cue.
+A missing file stays silent. Only the active pack plays.
+
+In Settings > Voice packs, open the VoicePacks folder. Extract the ZIP there.
+Refresh packs, select your folder, enable recorded callouts and try Preview.
+The plugin uses active personal guidance. Enable M12S beta guidance for the most coverage.
+A spread clip means your targeted spread hit a teammate. It doesn't prove who moved.
+Reactions yield to mechanics. The wipe joke needs at least four party members all down in a duty.
+No automatic voice uploads. You decide who gets a ZIP.
+
+
+UNIVERSAL  /  15
+======================================================
+
+[ ] stack.wav    •    Stack
+    Sassy       Get in, loser. We're stacking.
+    Serious     Stack with the group.
+    Bonus       stack_2.wav    Stack, bitch. It's a group project.
+
+[ ] spread.wav    •    Personal spread
+    Sassy       Spread, bitch. I need space.
+    Serious     Spread out.
+    Bonus       spread_2.wav    Spread. I said personal space.
+
+[ ] move.wav    •    Move or get hit
+    Sassy       Move your ass!
+    Serious     Move now.
+
+[ ] freeze.wav    •    Stop moving
+    Sassy       Freeze, diva.
+    Serious     Stop moving.
+
+[ ] stop.wav    •    Stop everything
+    Sassy       Hands off the keyboard!
+    Serious     Stop everything.
+
+[ ] away.wav    •    Look away
+    Sassy       Look away. He's ugly.
+    Serious     Look away.
+
+[ ] look.wav    •    Face the eye
+    Sassy       Eyes on him, gorgeous.
+    Serious     Face the eye.
+
+[ ] dodge.wav    •    Standing in danger
+    Sassy       Girl, the floor.
+    Serious     Dodge.
+    Bonus       dodge_2.wav    Move, girl. That orange is not your color.
+
+[ ] bait.wav    •    Take bait away
+    Sassy       Take that shit outside.
+    Serious     Bait away.
+
+[ ] avoid.wav    •    In another player's hit
+    Sassy       That's their problem. Move.
+    Serious     Avoid the marked player.
+
+[ ] tower.wav    •    Assigned tower
+    Sassy       Clock in. Tower duty.
+    Serious     Soak your tower.
+
+[ ] leave-tower.wav    •    Forbidden tower
+    Sassy       Wrong tower, babe.
+    Serious     Leave the tower.
+
+[ ] knockback.wav    •    Bad knockback landing
+    Sassy       Knockback! Mind the edge.
+    Serious     Unsafe knockback.
+
+[ ] raidwide.wav    •    Raidwide cast
+    Sassy       Raidwide. Thoughts and prayers.
+    Serious     Raidwide.
+
+[ ] buster.wav    •    Tankbuster on you
+    Sassy       Buster on you, big boy.
+    Serious     Tankbuster on you.
+
+
+M12S  /  30
+======================================================
+
+[ ] provoke.wav    •    Superchain tank swap
+    Sassy       Provoke, bitch!
+    Serious     Provoke now.
+    Bonus       provoke_2.wav    Provoke! That's your man now.
+
+[ ] shirk.wav    •    Give aggro back
+    Sassy       Shirk that shit!
+    Serious     Shirk now.
+    Bonus       shirk_2.wav    Shirk, babe. Give him back.
+
+[ ] candy.wav    •    Pop assigned orb
+    Sassy       Eat your candy, babe.
+    Serious     Pop your marked orb.
+
+[ ] no-candy.wav    •    First candy taken
+    Sassy       One candy, bitch. ONE.
+    Serious     No second candy.
+    Bonus       no-candy_2.wav    Put it BACK. You already had one.
+
+[ ] leave-orbs.wav    •    Leave orbs alone
+    Sassy       No snacks for you.
+    Serious     Leave the orbs alone.
+
+[ ] blocked.wav    •    Assigned spot obstructed
+    Sassy       Red means wait, diva.
+    Serious     Spot blocked. Dodge first.
+    Bonus       blocked_2.wav    Spot's blocked. Don't force it.
+
+[ ] inside.wav    •    Curtain Call inside
+    Sassy       Inside the cone, babe.
+    Serious     Spread inside the cone.
+
+[ ] outside.wav    •    Curtain Call outside
+    Sassy       Outside the cone. Boundaries!
+    Serious     Spread outside the cone.
+
+[ ] chain.wav    •    Break your chain
+    Sassy       Break up with him!
+    Serious     Break the chain.
+
+[ ] chain-pair.wav    •    Group for chain
+    Sassy       Find your situationship.
+    Serious     Group for the chain.
+
+[ ] cone-away.wav    •    Aim cone away
+    Sassy       Point it away, bestie.
+    Serious     Aim away from the party.
+
+[ ] wrong-orb.wav    •    Wrong Mortal Slayer orb
+    Sassy       Wrong ball, babe.
+    Serious     Move off the wrong orb.
+
+[ ] rep1.wav    •    Initial clone bait
+    Sassy       Clone bait. Find your spot.
+    Serious     Take your initial bait.
+
+[ ] fire-pair.wav    •    Fire pair
+    Sassy       Fire. Find your man.
+    Serious     Fire pair together.
+
+[ ] dark-spread.wav    •    Dark spread
+    Sassy       Dark. Stay single.
+    Serious     Dark spread.
+
+[ ] tether.wav    •    Take assigned tether
+    Sassy       Grab your leash, babe.
+    Serious     Take your tether.
+
+[ ] keep-tether.wav    •    Correct tether
+    Sassy       That's yours. Keep it.
+    Serious     Keep your tether.
+
+[ ] no-tether.wav    •    No tether assigned
+    Sassy       No strings attached, babe.
+    Serious     Take no tether.
+
+[ ] face.wav    •    Align cone
+    Sassy       Red line on green, queen.
+    Serious     Align red with green.
+    Bonus       face_2.wav    Line it up. Red on green.
+
+[ ] separate.wav    •    No clear cone direction
+    Sassy       Back up. You're too close.
+    Serious     Separate from the party.
+
+[ ] route.wav    •    Route to stack
+    Sassy       Go around, not through his ass.
+    Serious     Follow green to your stack.
+    Bonus       route_2.wav    Around the boss, Miss GPS.
+
+[ ] wait-route.wav    •    No safe route yet
+    Sassy       Hold up. Traffic's a bitch.
+    Serious     Wait for a clear route.
+
+[ ] cleanse.wav    •    Doom cleanse available
+    Sassy       Esuna, bitch!
+    Serious     Cleanse Doom.
+    Bonus       cleanse_2.wav    Esuna, babe. I'm on a timer.
+
+[ ] pyretic.wav    •    Idyllic fire stop
+    Sassy       Pyretic. Don't you dare move.
+    Serious     Pyretic. Stop moving.
+
+[ ] east.wav    •    East platform
+    Sassy       East platform, diva.
+    Serious     East platform.
+
+[ ] west.wav    •    West platform
+    Sassy       West platform, diva.
+    Serious     West platform.
+
+[ ] east-stack.wav    •    East stack
+    Sassy       Stack east, babes.
+    Serious     East stack.
+
+[ ] west-stack.wav    •    West stack
+    Sassy       Stack west, babes.
+    Serious     West stack.
+
+[ ] defam.wav    •    Personal defamation
+    Sassy       Big circle. Get the fuck out.
+    Serious     Take defamation out.
+
+[ ] cone-bait.wav    •    Cone bait position
+    Sassy       Time to bait, babe.
+    Serious     Take your cone bait.
+
+
+REACTION  /  2
+======================================================
+
+[ ] clip.wav    •    Personal spread hit a teammate
+    Sassy       What the fuck?!
+    Serious     Spread clipped a teammate.
+    Bonus       clip_2.wav    Oh, so we're doing PvP now?
+
+[ ] wipe.wav    •    Whole party down
+    Sassy       Same time next Tuesday?
+    Serious     Party down.
+    Bonus       wipe_2.wav    Beautiful. Now let's try it with our monitors on.

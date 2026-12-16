@@ -6,6 +6,9 @@ public sealed class AutorotationConfig : ConfigNode
     [PropertyDisplay("Show in-game UI")]
     public bool ShowUI = false;
 
+    [PropertyDisplay("Stow between GCDs (experimental)", tooltip: "All standard PvE rotations, including tanks and healers. After a GCD, sheathe once if there is a clear gap of at least 0.85s and no weave pending. This can interrupt auto-attacks and lower damage. Rewired waits for the next action before restarting autos. Use /bmr stow for a single request.")]
+    public bool StowBetweenGCDs;
+
     public enum DtrStatus
     {
         [PropertyDisplay("Disabled")]

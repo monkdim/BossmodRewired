@@ -58,6 +58,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Voice/Recordings/Sassy/*.wav" CopyToOutputDirectory="PreserveNewest" TargetPath="BundledVoices/Sassy/%(Filename)%(Extension)" />
+    <None Update="BossModRewired.NAudio.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="DalamudPackager" Version="15.0.0" />
     <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
     <Reference Include="FFXIVClientStructs">
@@ -140,7 +143,7 @@
 
   <Target Name="CleanupOutput" AfterTargets="Build" BeforeTargets="DalamudPackage">
     <ItemGroup>
-      <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossModRewired.*;$(OutputPath)DefaultRotationPresets.json;$(OutputPath)RebornPresets.json;" />
+      <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossModRewired.*;$(OutputPath)NAudio.Core.dll;$(OutputPath)NAudio.Wasapi.dll;$(OutputPath)DefaultRotationPresets.json;$(OutputPath)RebornPresets.json;" />
     </ItemGroup>
     <Delete Files="@(_ExtraOutputFiles)" />
   </Target>

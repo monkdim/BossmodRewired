@@ -39,6 +39,7 @@ public sealed class RotationModuleManager : IDisposable
     private static readonly PartyRolesConfig _prc = Service.Config.Get<PartyRolesConfig>();
     private readonly EventSubscriptions _subscriptions;
     private List<ActiveModule>? ActiveModules;
+    public bool StandardRotationActive => Config.StowBetweenGCDs && ActiveModules?.Exists(static m => IdleStow.StandardRotation(m.Definition.Category)) == true;
     private bool WantsLoSFix
     {
         get

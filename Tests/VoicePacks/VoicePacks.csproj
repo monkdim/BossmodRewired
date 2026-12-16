@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows10.0.26100.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup>
+    <None Include="../../BossMod/bin/Release/BundledVoices/Sassy/*.wav" Link="BundledVoices/Sassy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="BossModRewired"><HintPath>../../BossMod/bin/Release/BossModRewired.dll</HintPath></Reference>
+    <Reference Include="NAudio.Core"><HintPath>../../BossMod/bin/Release/NAudio.Core.dll</HintPath></Reference>
+    <Reference Include="NAudio.Wasapi"><HintPath>../../BossMod/bin/Release/NAudio.Wasapi.dll</HintPath></Reference>
+    <Reference Include="Lumina"><HintPath>$(AppData)/XIVLauncher/addon/Hooks/dev/Lumina.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

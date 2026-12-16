@@ -40,6 +40,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private MultiboxManager _mbox = null!;
     private PartyRolesManager _partyRoles = null!;
     private StaticSyncService _staticSync = null!;
+    private VoiceService _voices = null!;
     private WipeDebriefWindow _wipeDebrief = null!;
     private CancelCastTweak _cancelCastTweak = null!;
     private TimeSpan _prevUpdateTime;
@@ -140,7 +141,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         Service.Config.Get<SetupConfig>().ApplySharingDefaults();
 
-        CommandManager.AddHandler("/bmr", new CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI" });
+        CommandManager.AddHandler("/bmr", new CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI. Use /bmr stow to sheathe once, or /bmr stow on|off for standard PvE rotations." });
 
         ActionDefinitions.Instance.UnlockCheck = QuestUnlocked; // ensure action definitions are initialized and set unlock check functor (we don't really store the quest progress in clientstate, for now at least)
 
@@ -169,6 +170,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _partyRoles = new(_ws);
         _staticSync = new(_ws);
         _wipeDebrief = new(_ws);
+        _voices = new(_ws, _dalamud.ConfigDirectory.FullName, _dalamud.AssemblyLocation.DirectoryName!);
         _timelines = new(_ws);
 
         // Settled here rather than the first time an export asks for it. Generating a salt writes the config,
@@ -247,6 +249,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _wndBossmod.Dispose();
         _configUI.Dispose();
         _partyRoles.Dispose();
+        _voices.Dispose();
         _wipeDebrief.Dispose();
         _staticSync.Dispose();
         _mbox.Dispose();
@@ -278,6 +281,21 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         switch (split[0].ToUpperInvariant())
         {
+            case "STOW":
+                if (split.Length == 1)
+                    _amex.RequestStow();
+                else if (split.Length == 2 && split[1].ToLowerInvariant() is "on" or "off")
+                {
+                    var settings = RotationModuleManager.Config;
+                    settings.StowBetweenGCDs = split[1].Equals("on", StringComparison.OrdinalIgnoreCase);
+                    settings.Modified.Fire();
+                    Service.ChatGui.Print(settings.StowBetweenGCDs
+                        ? "Automatic stowing enabled for standard PvE rotations. This may cost auto-attacks."
+                        : "Automatic stowing disabled.");
+                }
+                else
+                    Service.ChatGui.Print("Use /bmr stow once, or /bmr stow on or /bmr stow off for automatic stowing.");
+                break;
             case "WELCOME":
                 _wndWelcome.Show();
                 break;
@@ -404,7 +422,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _rotation.Update(_amex.AnimationLockDelayEstimate, _movementOverride.IsMoving(), Service.Condition[ConditionFlag.DutyRecorderPlayback]);
         _ai.Update();
         _broadcast.Update();
-        _amex.FinishActionGather();
+        _amex.FinishActionGather(_rotation.StandardRotationActive);
         _wndReplay.UpdateAutomaticBackfill();
 
         var uiHidden = Service.GameGui.GameUiHidden || Service.Condition[ConditionFlag.OccupiedInCutSceneEvent] || Service.Condition[ConditionFlag.WatchingCutscene78] || Service.Condition[ConditionFlag.WatchingCutscene];
@@ -426,10 +444,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
         var module = _bossmod.ActiveModule;
         var pc = _ws.Party[PartyState.PlayerSlot];
         var enabled = config.ShowScreenRiskBorder && !uiHidden && module != null && pc != null && !pc.IsDead;
+        BossComponent.TextHints? voiceHints = null;
         var haveRisks = false;
         if (enabled && config.ScreenRiskBorderIntensity > 0f)
         {
             var hints = module!.CalculateHintsForRaidMember(PartyState.PlayerSlot, pc!);
+            voiceHints = hints;
             var count = hints.Count;
             for (var i = 0; i < count; ++i)
             {
@@ -441,6 +461,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             }
         }
 
+        _voices.Tick(module, pc, uiHidden || Service.Condition[ConditionFlag.DutyRecorderPlayback], voiceHints);
         Camera.Instance?.UpdateScreenRiskBorder(enabled, haveRisks, Colors.Enemy, config.ScreenRiskBorderIntensity);
     }
 

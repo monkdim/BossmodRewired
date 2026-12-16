@@ -1,0 +1,103 @@
+using BossMod;
+using System.IO.Compression;
+
+static class Checks
+{
+    private static int _count;
+    private static void Check(bool result, string msg)
+    {
+        if (!result) throw new Exception(msg);
+        ++_count;
+    }
+
+    public static void Run()
+    {
+        Service.Config.Initialize();
+        var config = Service.Config.Get<VoiceConfig>();
+        Check(config.Enabled && config.Pack == "Sassy" && config.Universal && config.Reactions && config.M12S && config.Volume > 0, "default Sassy voice and categories");
+        Check(VoiceTriggers.Hint("Stop everything!",false,false) == "stop", "stop");
+        Check(VoiceTriggers.Hint("Move!",true,false) == "move", "move");
+        Check(VoiceTriggers.Hint("Turn away from gaze!",true,false) == "away", "gaze");
+        Check(VoiceTriggers.Hint("Face the eye!",true,false) == "look", "inverted gaze");
+        Check(VoiceTriggers.Hint("NOW: TAKE YOUR CONE-BAIT POSITION",true,true) == "cone-bait", "Idyllic cone");
+        Check(new VoiceDirector().Next(["wipe"],1000,_=>true)?.Id == "wipe", "party down reaction");
+        var dir = Directory.CreateTempSubdirectory("RewiredVoice-");
+        try
+        {
+            // Known silence only. Do not use a player's own recordings in playback tests.
+            var silent = dir.FullName;
+            using (var wav = new NAudio.Wave.WaveFileWriter(Path.Combine(silent, "silent.wav"), new NAudio.Wave.WaveFormat(44100, 16, 1)))
+                wav.Write(new byte[44100], 0, 44100);
+            var frame = new byte[417];
+            frame[0] = 0xff; frame[1] = 0xfb; frame[2] = 0x90;
+            File.WriteAllBytes(Path.Combine(silent, "silent.mp3"), Enumerable.Repeat(frame, 20).SelectMany(f => f).ToArray());
+            var bundled = Path.Combine(AppContext.BaseDirectory, "BundledVoices");
+            var installed = new VoicePack(dir.FullName, config.Pack, bundled);
+            string[] starter = ["stack", "spread", "dodge", "clip", "wipe", "provoke", "shirk", "no-candy", "blocked", "face", "route", "cleanse"];
+            Check(starter.All(installed.Clips.ContainsKey), "default pack includes every starter cue");
+            foreach (var file in installed.Clips.Values.SelectMany(takes => takes))
+            {
+                using var audio = new NAudio.Wave.MediaFoundationReader(file);
+                Check(audio.TotalTime.TotalSeconds is > 0 and <= 6 && audio.WaveFormat.Channels == 1, file);
+                var buffer = new byte[8192];
+                int read, signal = 0;
+                while ((read = audio.Read(buffer, 0, buffer.Length)) > 0)
+                    for (var s = 0; s < read; s += 2)
+                        if (Math.Abs((int)BitConverter.ToInt16(buffer, s)) > 1000) ++signal;
+                Check(signal > audio.WaveFormat.SampleRate / 20, "speech level signal in " + file);
+            }
+            Check(new VoicePack(dir.FullName, "Serious", bundled).Clips.Count == 0, "no Sassy bleed into custom packs");
+            var folder = dir.CreateSubdirectory("Sassy");
+            foreach (var f in new[] { "stack.wav", "stack_2.wav", "stack_3.wav", "other.wav", "stack_foo.wav", "stack.mp3.exe" })
+                File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(folder.FullName, f));
+            var overridden = new VoicePack(dir.FullName, "Sassy", bundled);
+            Check(overridden.Clips["stack"].All(c => Path.GetDirectoryName(c) == folder.FullName) && overridden.Clips.ContainsKey("spread"), "local takes replace only their cue");
+            var pack = new VoicePack(dir.FullName, "Sassy");
+            Check(pack.Clips.Count == 1 && pack.Clips["stack"].Count == 3 && pack.Skipped == 2, "scan approved audio only");
+            Check(!VoicePack.ValidName(@"..\other") && !VoicePack.ValidName("C:/"), "folder escape");
+            var last = "";
+            for (int i = 0; i < 50; i++)
+            {
+                var next = pack.Pick("stack");
+                Check(next != last, "random variations cannot repeat back to back");
+                last = next;
+            }
+            using (var zip = ZipFile.OpenRead(pack.Export()))
+                Check(zip.Entries.Count == 3 && zip.Entries.All(e => e.FullName.StartsWith("Sassy/stack") && e.FullName.EndsWith(".wav")), "audio-only archive");
+            var d = new VoiceDirector();
+            string? Call(int ms, params string[] ids) => d.Next(ids, ms, _ => true)?.Id;
+            Check(Call(0, "clip", "stack") == "stack", "personal first");
+            Check(Call(100, "stack") == null && Call(200, "provoke") == "provoke", "edge and emergency");
+            Check(Call(300, "clip") == null, "no late joke");
+            for (int t = 500; t < 10000; t += 100) Check(Call(t, "provoke") == null, "no repeats on persistent warnings");
+            Check(Call(12000, "provoke") == "provoke", "new mechanic after gap");
+            Check(d.Next(["shirk"], 14000, _ => false) == null, "silent missing or disabled cue");
+            Check(VoiceTriggers.Hint("NOW: ALPHA: CO-TANK MUST PROVOKE",true,true) == null, "no co-tank prompts");
+            Check(VoiceTriggers.Hint("NOW: PROVOKE NOW - take the boss",true,true) == "provoke", "personal swap");
+            Check(VoiceTriggers.Hint("NOW: SHIRK YOUR CO-TANK",true,false) == null, "duty gate");
+            Check(VoiceTriggers.Hint("NOW: HOLD IN YOUR STACK",false,true) == null, "no movement on arrival");
+            Check(VoiceTriggers.Hint("Stack!",false,false) == null && VoiceTriggers.Hint("Stack!",true,false) == "stack", "stack safety");
+            Check(VoiceTriggers.Hint("NOW: YOUR SPOT IS BLOCKED - AVOID THE DANGER",true,true) == "blocked", "no route when blocked");
+            Check(VoiceTriggers.Hint("NOW: WAIT / DODGE — NO CLEAR ROUTE YET", true, true) == "wait-route", "no route");
+            Check(VoiceTriggers.Hint("NOW: CANDY DONE - AVOID A SECOND", true, true) == "no-candy", "personal candy stop");
+            d.Reset();
+            d.SpreadClip(3000);
+            Check(d.Next([],3050,_ => true, true) == null && Call(3400) == "clip" && Call(3600) == null, "one joke after the channel clears");
+            d.SpreadClip(12500);
+            Check(Call(12500,"provoke") == "provoke" && Call(14500) == null, "emergency wins and old joke expires");
+            Check(VoiceCue.All.Length == VoiceCue.ById.Count, "unique cues");
+            using var output = new VoiceOutput();
+            Check(!output.Play(last, 30, 0), "muted");
+            Check(output.Play(last, 10, .2f), "reaction starts");
+            Check(output.Play(Path.Combine(silent, "silent.mp3"), 100, .2f), "urgent interrupt");
+            Check(!output.Play(last, 5, .2f), "joke cannot interrupt");
+            Thread.Sleep(1100);
+            Check(output.Error == "", "MP3: " + output.Error);
+            Check(output.Play(last, 90, .2f), "WAV starts");
+            Thread.Sleep(900);
+            Check(output.Error == "", "WAV: " + output.Error);
+            Console.WriteLine($"{_count} voice pack checks passed");
+        }
+        finally { dir.Delete(true); }
+    }
+}

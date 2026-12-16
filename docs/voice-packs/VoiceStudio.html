@@ -1,0 +1,107 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data:; connect-src 'none'">
+<title>Pull, Please! · BossMod Rewired voice studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#16131f;color:#fcf6ed;font:16px/1.5 "Segoe UI",sans-serif;--pink:#ff98c4;--lime:#d6fc96;--muted:#c0b7ce;--line:#483b56}main{max-width:1000px;margin:auto;padding:36px 24px 100px}h1{font-size:clamp(46px,8vw,83px);letter-spacing:-.065em;line-height:1;margin:15px 0 12px;font-weight:900}h1 i{color:var(--pink)}header{display:flex;justify-content:space-between;align-items:center;gap:18px}p{margin:6px 0;color:var(--muted)}header p{max-width:590px}.kicker,small,code{font:700 12px/1.6 Consolas,monospace;letter-spacing:.07em;color:var(--pink)}.kicker,small{text-transform:uppercase}code{font-size:14px;letter-spacing:0;color:var(--lime)}h2{font-size:20px;margin:0 0 8px}button,select,input{font:inherit;color:inherit;border:1px solid var(--line);padding:9px 14px;background:#2b2439;border-radius:10px;font-size:14px}button,select{cursor:pointer;font-weight:650}button:hover:enabled,select:hover{border-color:var(--pink);color:white}button:disabled{opacity:.4;cursor:default}button.primary,button.primary:hover:enabled{color:#201623;background:var(--lime);border-color:transparent}button.rec,button.rec:hover:enabled{color:#241426;background:var(--pink);border-color:transparent}button.stop{background:#ba2858;color:white}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}.top,.actions,.line,.filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top,.line{justify-content:space-between}.top{margin:26px 0 9px}.status{font-weight:700;color:var(--lime)}progress{height:8px;display:block;width:100%;border:0;border-radius:5px;overflow:hidden;accent-color:var(--lime)}progress::-webkit-progress-bar{background:#393049}progress::-webkit-progress-value{background:var(--lime)}.booth{margin:24px 0;background:linear-gradient(125deg,#3c2947,#262038);padding:25px;border:1px solid #634567;border-radius:20px}.quote{font-weight:750;line-height:1.18;font-size:clamp(25px,5vw,42px);letter-spacing:-.028em;margin:12px 0 18px}.sub{margin-top:12px;font-size:14px}#note{min-height:23px;color:var(--muted)}#note.warn{color:#ffd5a2}#library{border-top:1px solid var(--line);margin-top:12px}.cue{width:100%;display:grid;grid-template-columns:28px minmax(125px,1fr) 1.6fr 38px;text-align:left;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:15px 9px;gap:6px}.cue:hover,.cue.sel{background:#30253d}.cue.sel{box-shadow:inset 4px 0 var(--pink)}.cue span{color:var(--muted);font-weight:400}.cue .has{color:var(--lime);font-size:18px}b{font-weight:650}.count{justify-self:end}.cue small{display:block;font-size:10px;color:var(--muted)}#takes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}audio{width:230px;height:36px}#takes div{padding:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #634567;width:100%}details{margin:18px 0;border-bottom:1px solid var(--line);padding-bottom:14px}summary{cursor:pointer;font-weight:600}li{margin-bottom:6px;color:var(--muted)}.filters{margin-top:22px}.filters input{flex:1;min-width:120px}svg{max-width:22%;height:auto}label{font-size:14px;color:var(--muted)}@media(max-width:650px){main{padding:20px 13px 60px}.booth{padding:15px}.cue{grid-template-columns:25px 1fr 32px}.cue .sample{grid-column:2}.count{grid-column:3;grid-row:1}svg{display:none}.actions{gap:6px}button{padding:9px}}
+</style></head><body><main>
+<header><div><div class="kicker">BossMod Rewired &nbsp; / &nbsp; voice studio</div>
+<h1>Pull, <i>Please!</i></h1><p>One mechanic, one punchline. Get the call out first. Save the Oscar speech for the wipe.</p></div>
+<svg viewBox="0 0 172 160" width="170" aria-hidden="true"><circle cx="83" cy="83" r="68" fill="#352641"/><g transform="rotate(15 82 80)" fill="none" stroke="#ff98c4" stroke-width="8" stroke-linecap="round"><rect x="61" y="23" width="44" height="74" rx="22" fill="#ff98c4"/><path d="M44 72a39 39 0 0 0 78 0M83 112v20M63 133h40"/><path d="M64 50h12m-12 14h12" stroke="#352641" stroke-width="5"/></g><path fill="#d6fc96" d="M29 11q2 20 19 21-17 1-19 21-2-20-19-21 17-1 19-21M144 82q1 17 15 18-14 1-15 18-1-17-15-18 14-1 15-18"/></svg></header>
+<div class="top"><div class="actions"><select aria-label="Voice style" id="style"><option>Sassy</option><option>Serious</option></select><span class="status" id="progress"></span></div><button class="primary" id="save" disabled>Save pack ZIP ↓</button></div>
+<progress id="meter" max="47" value="0"></progress>
+<section class="booth" id="booth"><div class="line"><small id="trigger"></small><code id="file"></code></div><div class="quote" id="quote"></div>
+<div class="actions"><button id="record" class="rec">● Record</button><button id="stop" class="stop" disabled>■ Stop</button><button id="next">Next missing →</button></div>
+<p id="note" role="status" class="sub">Use Chrome or Edge. Your audio stays on this device.</p><div id="takes"></div>
+</section>
+<details><summary>How to record, save, and install</summary><ol>
+<li>Press Record, allow microphone access, speak, then Stop. Aim for one to two seconds with little silence up front. Recording stops automatically after five seconds.</li>
+<li>Listen back. Keep up to eight takes per cue. Each voice style has its own takes. Save each style separately. Closing or refreshing this page clears all recordings.</li>
+<li>Save a ZIP even if you only have a few lines. Verify the ZIP before closing. Sassy falls back to the bundled takes. Other folders skip missing lines. Keep the WAV filenames as written.</li>
+<li>In the plugin, open Settings → Voice packs → Open VoicePacks folder. Extract the ZIP there. Your folder should look like <code>VoicePacks/Sassy/provoke.wav</code>. Rename Sassy before merging if you want to keep an older pack.</li>
+<li>Refresh packs. Select your folder, turn on recorded callouts and Preview a clip. For all M12S calls use the readability beta and set party roles. You can send friends the ZIP yourself. Your custom clips stay local unless you share them.</li>
+<li>If your browser blocks local recording, use a recorder of your choice. Save mono or stereo WAV or MP3, at most 6 seconds and 4 MB each. Use <code>stack.wav</code>, <code>stack_2.wav</code>, etc.</li></ol></details>
+<div class="filters"><select id="group" aria-label="Filter"><option value="Starter">Start here (12)</option><option value="More">Beyond the starter pack (35)</option><option value="All">All cues</option><option>Universal</option><option>M12S</option><option>Reaction</option></select><input id="find" type="search" placeholder="Find a callout" aria-label="Find a callout"><label><input id="missing" type="checkbox"> Missing only</label></div>
+<div id="library"></div><p class="sub">A clip reaction means your personal spread also hit a teammate. It cannot tell who stepped into whose circle.</p>
+</main><script>
+"use strict";
+const cues=[["stack","74","Stack","Get in, loser. We're stacking.","Stack with the group.","Universal"],["spread","76","Personal spread","Spread, bitch. I need space.","Spread out.","Universal"],["move","80","Move or get hit","Move your ass!","Move now.","Universal"],["freeze","98","Stop moving","Freeze, diva.","Stop moving.","Universal"],["stop","99","Stop everything","Hands off the keyboard!","Stop everything.","Universal"],["away","92","Look away","Look away. He's ugly.","Look away.","Universal"],["look","90","Face the eye","Eyes on him, gorgeous.","Face the eye.","Universal"],["dodge","66","Standing in danger","Girl, the floor.","Dodge.","Universal"],["bait","77","Take bait away","Take that shit outside.","Bait away.","Universal"],["avoid","71","In another player's hit","That's their problem. Move.","Avoid the marked player.","Universal"],["tower","78","Assigned tower","Clock in. Tower duty.","Soak your tower.","Universal"],["leave-tower","82","Forbidden tower","Wrong tower, babe.","Leave the tower.","Universal"],["knockback","86","Bad knockback landing","Knockback! Mind the edge.","Unsafe knockback.","Universal"],["raidwide","44","Raidwide cast","Raidwide. Thoughts and prayers.","Raidwide.","Universal"],["buster","87","Tankbuster on you","Buster on you, big boy.","Tankbuster on you.","Universal"],["provoke","100","Superchain tank swap","Provoke, bitch!","Provoke now.","M12S"],["shirk","100","Give aggro back","Shirk that shit!","Shirk now.","M12S"],["candy","85","Pop assigned orb","Eat your candy, babe.","Pop your marked orb.","M12S"],["no-candy","93","First candy taken","One candy, bitch. ONE.","No second candy.","M12S"],["leave-orbs","83","Leave orbs alone","No snacks for you.","Leave the orbs alone.","M12S"],["blocked","96","Assigned spot obstructed","Red means wait, diva.","Spot blocked. Dodge first.","M12S"],["inside","84","Curtain Call inside","Inside the cone, babe.","Spread inside the cone.","M12S"],["outside","84","Curtain Call outside","Outside the cone. Boundaries!","Spread outside the cone.","M12S"],["chain","87","Break your chain","Break up with him!","Break the chain.","M12S"],["chain-pair","74","Group for chain","Find your situationship.","Group for the chain.","M12S"],["cone-away","84","Aim cone away","Point it away, bestie.","Aim away from the party.","M12S"],["wrong-orb","89","Wrong Mortal Slayer orb","Wrong ball, babe.","Move off the wrong orb.","M12S"],["rep1","77","Initial clone bait","Clone bait. Find your spot.","Take your initial bait.","M12S"],["fire-pair","81","Fire pair","Fire. Find your man.","Fire pair together.","M12S"],["dark-spread","81","Dark spread","Dark. Stay single.","Dark spread.","M12S"],["tether","80","Take assigned tether","Grab your leash, babe.","Take your tether.","M12S"],["keep-tether","73","Correct tether","That's yours. Keep it.","Keep your tether.","M12S"],["no-tether","82","No tether assigned","No strings attached, babe.","Take no tether.","M12S"],["face","91","Align cone","Red line on green, queen.","Align red with green.","M12S"],["separate","92","No clear cone direction","Back up. You're too close.","Separate from the party.","M12S"],["route","82","Route to stack","Go around, not through his ass.","Follow green to your stack.","M12S"],["wait-route","89","No safe route yet","Hold up. Traffic's a bitch.","Wait for a clear route.","M12S"],["cleanse","96","Doom cleanse available","Esuna, bitch!","Cleanse Doom.","M12S"],["pyretic","99","Idyllic fire stop","Pyretic. Don't you dare move.","Pyretic. Stop moving.","M12S"],["east","77","East platform","East platform, diva.","East platform.","M12S"],["west","77","West platform","West platform, diva.","West platform.","M12S"],["east-stack","81","East stack","Stack east, babes.","East stack.","M12S"],["west-stack","81","West stack","Stack west, babes.","West stack.","M12S"],["defam","85","Personal defamation","Big circle. Get the fuck out.","Take defamation out.","M12S"],["cone-bait","78","Cone bait position","Time to bait, babe.","Take your cone bait.","M12S"],["clip","12","Personal spread hit a teammate","What the fuck?!","Spread clipped a teammate.","Reaction"],["wipe","5","Whole party down","Same time next Tuesday?","Party down.","Reaction"]],start=["provoke","shirk","clip","no-candy","stack","spread","dodge","blocked","face","route","cleanse","wipe"];
+const $=s=>document.getElementById(s),all={Sassy:{},Serious:{}},dirty=new Set();
+let style="Sassy",id="provoke",busy=false,timer,recorder,stream,context,urls=[];
+const current=()=>cues.find(c=>c[0]===id),takes=()=>all[style][id]||[],line=c=>c[style==="Sassy"?3:4],name=(key,i)=>key+(i?"_"+(i+1):"")+".wav";
+function note(msg,w=false){$("note").textContent=msg;$("note").className="sub"+(w?" warn":"")}
+function filtered(){const g=$("group").value,k=$("find").value.trim().toLowerCase();
+ const list=g==="Starter"?start.map(key=>cues.find(c=>c[0]===key)):cues.filter(c=>g==="More"?!start.includes(c[0]):g==="All"||c[5]===g);
+ return list.filter(c=>(!$("missing").checked||!all[style][c[0]]?.length)&&[c[0],c[2],line(c)].join(" ").toLowerCase().includes(k))}
+function library(){const list=filtered();$("library").replaceChildren();for(const c of list){
+ const n=all[style][c[0]]?.length||0,b=document.createElement("button");b.className="cue"+(c[0]===id?" sel":"");b.disabled=busy;
+ b.innerHTML='<span class="'+(n?"has":"")+'">'+(n?"✓":"○")+'</span><b>'+c[2]+'<small>'+c[0]+'.wav</small></b><span class="sample">'+line(c)+'</span><span class="count">'+(n?n+"/8":"")+'</span>';
+ b.onclick=()=>{id=c[0];draw();$("booth").scrollIntoView({block:"center"})};$("library").append(b)}
+ if(!list.length)$("library").textContent="No matching cues. Try All cues or clear the search."}
+const alternate={"provoke":"Provoke! That's your man now.","shirk":"Shirk, babe. Give him back.","clip":"Oh, so we're doing PvP now?","wipe":"Beautiful. Now let's try it with our monitors on.","no-candy":"Put it BACK. You already had one.","stack":"Stack, bitch. It's a group project.","spread":"Spread. I said personal space.","dodge":"Move, girl. That orange is not your color.","face":"Line it up. Red on green.","route":"Around the boss, Miss GPS.","cleanse":"Esuna, babe. I'm on a timer.","blocked":"Spot's blocked. Don't force it."};
+function draw(){
+ const c=current(),n=Object.values(all[style]).filter(x=>x.length).length;
+ $("trigger").textContent=c[5]+" / "+c[2];$("quote").textContent=style==="Sassy" && takes().length%2 && alternate[id] || line(c);$("file").textContent=name(id,Math.min(takes().length,7));
+ $("progress").textContent=n+" / "+cues.length+" recorded";$("meter").value=n;
+ $("save").disabled=busy||!n;$("record").disabled=busy||takes().length>=8;$("stop").disabled=recorder?.state!=="recording";
+ for(const key of ["style","next","missing","group","find"])$(key).disabled=busy;
+ for(const u of urls)URL.revokeObjectURL(u);urls=[];$("takes").replaceChildren();
+ takes().forEach((blob,i)=>{let row=document.createElement("div"),a=document.createElement("audio"),tag=document.createElement("code"),remove=document.createElement("button");tag.textContent=name(id,i);a.controls=true;a.src=URL.createObjectURL(blob);urls.push(a.src);remove.textContent="Remove";remove.disabled=busy;remove.onclick=()=>{takes().splice(i,1);dirty.add(style);draw()};row.append(tag,a,remove);$("takes").append(row)});
+ library();
+}
+function wav(samples,rate){let buf=new ArrayBuffer(44+2*samples.length),v=new DataView(buf);
+ const put=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0))),u=(o,x)=>v.setUint32(o,x,true),w=(o,x)=>v.setUint16(o,x,true);
+ put(0,"RIFF");u(4,buf.byteLength-8);put(8,"WAVEfmt ");u(16,16);w(20,1);w(22,1);u(24,rate);u(28,rate*2);w(32,2);w(34,16);put(36,"data");u(40,buf.byteLength-44);
+ samples.forEach((x,i)=>v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,x))*32767),true));return new Blob([buf],{type:"audio/wav"})}
+function release(){clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());stream=null}
+function done(){release();busy=false;recorder=null;context?.close().catch(()=>{});context=null;draw()}
+$("record").onclick=async()=>{
+ if(busy||takes().length>=8)return;busy=true;document.querySelectorAll("audio").forEach(a=>a.pause());draw();note("Waiting for microphone permission…");
+ try{
+ context=new AudioContext({sampleRate:44100});
+ stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false});
+ const chunks=[];recorder=new MediaRecorder(stream);
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ recorder.onstop=async()=>{release();try{
+ const raw=await new Blob(chunks,{type:recorder.mimeType}).arrayBuffer(),decoded=await context.decodeAudioData(raw);
+ const samples=decoded.getChannelData(0).subarray(0,decoded.sampleRate*5);
+ if(samples.length<decoded.sampleRate*.1||!samples.some(x=>Math.abs(x)>.001))throw Error("Too quiet");
+ (all[style][id]??=[]).push(wav(samples,decoded.sampleRate));dirty.add(style);note("Take saved on this page. Download your ZIP before closing.");
+ }catch(e){note("No usable take. Check your microphone, then try again.",true)}finally{done()}};
+ recorder.start();draw();note("Recording… Press Stop when you're done. Five seconds max.");timer=setTimeout(stop,5000);
+ }catch(e){done();note("Microphone unavailable. Allow access in Chrome or Edge, or use the filename with your own recorder.",true)}
+};
+function stop(){if(recorder?.state==="recording"){recorder.stop();release();$("stop").disabled=true;note("Preparing playback…")}}
+$("stop").onclick=stop;
+$("style").onchange=()=>{style=$("style").value;draw();note("Each style saves to its own ZIP.")};
+$("next").onclick=()=>{const list=filtered(),i=list.findIndex(c=>c[0]===id),c=list.slice(i+1).concat(list.slice(0,i+1)).find(c=>!all[style][c[0]]?.length);if(c){id=c[0];draw()}else note("No missing takes in this filter. Try All cues.")};
+for(const k of ["find","missing"])$(k).oninput=library;
+$("group").oninput=()=>{const first=filtered()[0];if(first&&!busy){id=first[0];draw()}else library()};
+window.addEventListener("beforeunload",e=>{if(busy||dirty.size){e.preventDefault();e.returnValue=""}});
+window.addEventListener("pagehide",release);
+// Stored ZIP entries. All path components come from the fixed catalog.
+function crc(bytes){let c=-1;for(const b of bytes){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^-1)>>>0}
+async function archive(folder,clips){
+ let data=[],index=[],offset=0,central=0,count=0;
+ for(const [key,items] of Object.entries(clips))for(let i=0;i<items.length;i++){
+ const bytes=new Uint8Array(await items[i].arrayBuffer()),path=new TextEncoder().encode(folder+"/"+name(key,i)),sum=crc(bytes);
+ const local=new Uint8Array(30+path.length),cd=new Uint8Array(46+path.length);
+ for(const [buf,isCD] of [[local,false],[cd,true]]){
+  const v=new DataView(buf.buffer),o=isCD?2:0;
+  v.setUint32(0,isCD?0x02014b50:0x04034b50,true);v.setUint16(4,20,true);v.setUint16(4+o,20,true);v.setUint16(12+o,0x21,true);
+  v.setUint32(14+o,sum,true);v.setUint32(18+o,bytes.length,true);v.setUint32(22+o,bytes.length,true);v.setUint16(26+o,path.length,true);
+  if(isCD)v.setUint32(42,offset,true);buf.set(path,isCD?46:30)
+ }
+ data.push(local,bytes);index.push(cd);offset+=local.length+bytes.length;central+=cd.length;count++;
+ }
+ const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,count,true);end.setUint16(10,count,true);end.setUint32(12,central,true);end.setUint32(16,offset,true);
+ return new Blob([...data,...index,end.buffer],{type:"application/zip"});
+}
+$("save").onclick=async()=>{
+ busy=true;draw();
+ try{const zip=await archive(style,all[style]),a=document.createElement("a");a.href=URL.createObjectURL(zip);a.download="Rewired-"+style+".zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty.delete(style);note("Check Downloads for "+a.download+" before closing this page.")}
+ catch(e){note("Could not save. Keep this page open and try again.",true)}
+ finally{busy=false;draw()}
+};
+draw();
+</script></body></html>
