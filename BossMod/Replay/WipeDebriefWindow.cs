@@ -13,14 +13,17 @@ public sealed class WipeDebriefWindow : UIWindow
     private WipeDebrief.Pull? _last;
     private Task? _save;
     private string _saveStatus = "";
+    private string? _summary;
+    private bool _summaryNames;
     public WipeDebriefWindow(WorldState ws) : base("Wipe debrief", false, new(650, 430))
     {
         _ws = ws; _analyzer = new(ws); Instance = this; IsOpen = false;
         _finished = _analyzer.Finished.Subscribe(pull =>
         {
             _last = pull;
+            _summary = null;
             if (_config.ShowAfterPull && ws.CurrentCFCID != 0) IsOpen = true;
-            var text = WipeDebrief.Text([pull], _config.LocalNames);
+            var text = WipeDebrief.Summary(pull, _config.LocalNames);
             var json = WipeDebrief.Json([pull], _config.LocalNames);
             var dir = Path.Combine(ReplayAnalysis.EncounterDump.TargetDirectory(), "WipeDebriefs");
             var file = $"{pull.Start:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
@@ -47,13 +50,23 @@ public sealed class WipeDebriefWindow : UIWindow
     {
         if (_last == null) { ImGui.TextWrapped("The next completed pull will appear here."); return; }
         var p = _last;
-        ImGui.TextUnformatted($"{p.Start:HH:mm:ss} | {(p.End - p.Start).TotalSeconds:f0}s | {p.Deaths.Length} deaths");
-        ImGui.TextWrapped("Facts come from recorded events. Likely killing hits and uncertain assignments are labeled; this is not an automatic blame list.");
-        if (ImGui.Checkbox("Show character names locally", ref _config.LocalNames)) _config.Modified.Fire();
-        if (ImGui.Button("Copy debrief")) ImGui.SetClipboardText(WipeDebrief.Text([p], _config.LocalNames));
-        ImGui.SameLine(); ImGui.TextUnformatted(_saveStatus);
+        if (ImGui.Checkbox("Include character names in local reports and copies", ref _config.LocalNames))
+            _config.Modified.Fire();
+        if (_summary == null || _summaryNames != _config.LocalNames)
+        {
+            _summaryNames = _config.LocalNames;
+            _summary = WipeDebrief.Summary(p, _summaryNames);
+        }
+        if (ImGui.Button("Copy wipe summary")) ImGui.SetClipboardText(_summary);
+        ImGui.SameLine();
+        if (ImGui.Button("Copy full details")) ImGui.SetClipboardText(WipeDebrief.Details([p], _config.LocalNames));
+        ImGui.Separator();
+        ImGui.TextWrapped(_summary);
+        ImGui.Separator();
+        ImGui.TextWrapped(_saveStatus);
+        if (!ImGui.CollapsingHeader("Death details")) return;
         foreach (var f in p.Findings)
-            ImGui.TextWrapped($"+{(f.At - p.Start).TotalSeconds:f1}s {f.Fact} {string.Join(", ", f.Involved.Select(a => a.Label(_config.LocalNames)))}");
+            ImGui.TextWrapped($"+{(f.At - p.Start).TotalSeconds:f1}s {f.Fact} {(f.IdentifyPlayers ? string.Join(", ", f.Involved.Select(a => a.Label(_config.LocalNames))) : "")}");
         for (var i = 0; i < p.Deaths.Length; ++i)
         {
             var d = p.Deaths[i];

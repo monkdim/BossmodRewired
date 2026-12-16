@@ -15,11 +15,9 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Match your sign to your spot", "In Party markers and static sync (beta), turn on arena waymarks and overhead symbols. Assign all eight roles and enable world projection and billboards when prompted. You can be the only plugin user."),
-        new("Find your way in M12S", "For supported assignments, match the symbol over your head to the raised symbol and floor rings in the arena. Your spot says YOU. Only plugin users who opt in see these drawings. Game signs and waymarks stay put."),
-        new("Replication holds your spot", "Rep 1 can adjust the opening formation to dodge cones while keeping role and pair assignments. Rep 2 keeps known destinations visible when another player is out of position. A blocked spot turns red. Wait for a safe route."),
-        new("Superchain tank calls", "Watch for Provoke and Shirk cues and a reminder to avoid a second candy after your first hit."),
-        new("What happened that pull?", "Wipe debrief opens after combat in duties. Review deaths, recent hits, healing and supported mechanic findings. In Wipe debrief and local coaching, you can reopen the last report or turn the popup off."),
-        new("Names stay local", "Character names are off by default. Turn them on for local coaching reports if you like. Shared reports still use party slots and jobs.")
+        new("One line per player", "The wipe debrief now lists each player's deaths in order, separated by commas. Times count from the start of the pull. Last hit means the recording could not confirm the killing blow."),
+        new("Copy just what you need", "Use Copy wipe summary for your group chat. Open Death details or use Copy full details for the damage, healing and status history."),
+        new("Who missed the stack?", "M12S calls out a missed Fourth Wall stack when the assignment is clear. It also flags repeat candy hits and missed Heavy Slam towers."),
+        new("Check names before sharing", "If you enable character names, both copy buttons include them. Turn names off for party slots and jobs. Automatic uploads still omit character names.")
     ];
 }
