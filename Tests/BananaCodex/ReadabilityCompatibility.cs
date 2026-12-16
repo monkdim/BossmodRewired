@@ -7,8 +7,13 @@ static class M12Readability
     public static bool Enabled => false;
     public static bool Clear(BossModule m, int slot, Actor a, WPos p) => m.Bounds.Contains(p-m.Center);
     public static bool DirectRouteClear(BossModule m, int slot, Actor a, WPos p) => Clear(m,slot,a,p);
-    public static void Draw(BossModule m, int slot, Actor a, WPos? p, string label = "YOUR SPOT", bool hold = true) { if (p is {} point) m.Arena.ZoneCircleOutline(point, .8f, Colors.Safe); }
+    public static void Draw(BossModule m, int slot, Actor a, WPos? p, string label = "YOUR SPOT", bool hold = true, bool prominent = false, bool blocked = false) { if (p is {} point) m.Arena.ZoneCircleOutline(point, .8f, Colors.Safe); }
     public static void Show(BossModule m, int slot, Actor a, TextHints h, string now, string? next = null, WPos? destination = null) => throw new InvalidOperationException("Legacy test unexpectedly entered beta path");
+}
+partial class WorldState { public DateTime CurrentTime => Now; }
+partial class Arena
+{
+    public void DestinationPointer(WPos point, string label, uint color) => throw new InvalidOperationException("Legacy test unexpectedly drew a beta pointer");
 }
 static class ReadabilityCompatibility
 {
