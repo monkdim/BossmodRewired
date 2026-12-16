@@ -15,11 +15,11 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Crystal Tower lights up", "Bone Dragon, Scylla, Glasya Labolas, Angra Mainyu, Five-headed Dragon and Cerberus now run by default. Angra shows which half to avoid based on your brand."),
-        new("More help on your roulettes", "New encounters cover ARR dungeons and trials, Syrcus Tower, the World of Darkness and Rabanastre. Three unfinished Labyrinth packs stay off by default."),
-        new("All eight Pandaemonium normals", "Look for flail directions, Fireplume starting positions, Pinax stack or spread calls and Bough of Attis side reminders."),
-        new("Rathalos EX joins the hunt", "Watch for charges, fire puddles and stacks. Get behind Garula for the blast and attack the tail when Rathalos goes down."),
-        new("M12S Doom reminders", "Idyllic Dream now tracks who has Doom and clears the reminder when the debuff disappears."),
-        new("Two optional Ultimate settings", "FRU can use Reborn priorities for Diamond Dust and Crystallize Time. In DSR, set all eight roles and enable P6 Wroth Flames personal assignments for your spread or pair spot. Both options keep your existing defaults unless you turn them on.")
+        new("Match your sign to your spot", "In Party markers and static sync (beta), turn on arena waymarks and overhead symbols. Assign all eight roles and enable world projection and billboards when prompted. You can be the only plugin user."),
+        new("Find your way in M12S", "For supported assignments, match the symbol over your head to the raised symbol and floor rings in the arena. Your spot says YOU. Only plugin users who opt in see these drawings. Game signs and waymarks stay put."),
+        new("Replication holds your spot", "Rep 1 can adjust the opening formation to dodge cones while keeping role and pair assignments. Rep 2 keeps known destinations visible when another player is out of position. A blocked spot turns red. Wait for a safe route."),
+        new("Superchain tank calls", "Watch for Provoke and Shirk cues and a reminder to avoid a second candy after your first hit."),
+        new("What happened that pull?", "Wipe debrief opens after combat in duties. Review deaths, recent hits, healing and supported mechanic findings. In Wipe debrief and local coaching, you can reopen the last report or turn the popup off."),
+        new("Names stay local", "Character names are off by default. Turn them on for local coaching reports if you like. Shared reports still use party slots and jobs.")
     ];
 }

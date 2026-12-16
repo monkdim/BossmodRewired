@@ -44,6 +44,8 @@ sealed class SuperchainGuidance(BossModule module) : BossComponent(module), IM12
         {
             if (initial == (uint)SID.MutationA)
                 return new(Module.Center, "Alpha: wait mid; stay away from the objects while betas pop them", "wait");
+            if (mana.PlayerContacts.GetValueOrDefault(actor.InstanceID) > 0)
+                return new(Module.Center, "YOUR CANDY IS DONE - move clear; do not touch a second object", "wait");
             var target = mana.PopTarget(actor);
             if (target == null)
                 return new(null, "Beta: wait for the objects to identify your pop", "unknown");
@@ -99,7 +101,7 @@ sealed class SuperchainGuidance(BossModule module) : BossComponent(module), IM12
         var now = plan.Stage switch
         {
             "pop" => "POP YOUR MARKED ORB",
-            "wait" => "WAIT AT CENTER — LEAVE ORBS ALONE",
+            "wait" => plan.Instruction.StartsWith("YOUR CANDY") ? "CANDY DONE - AVOID A SECOND" : "WAIT AT CENTER - LEAVE ORBS ALONE",
             "missed" => "STOP CHASING — YOUR ORB WAS ABSORBED",
             "dodge" => "DODGE AT YOUR GREEN CIRCLE",
             "wait-stack" => "DODGES DONE — WAIT FOR STACK",
@@ -115,6 +117,8 @@ sealed class SuperchainGuidance(BossModule module) : BossComponent(module), IM12
             "stack" => "Hold until the stack resolves",
             _ => (string?)null
         };
+        if (Module.FindComponent<ManaSphere>()?.PlayerContacts.GetValueOrDefault(actor.InstanceID) > 0)
+            next = "Candy taken: do not touch another object. " + next;
         DateTime? impact = null;
         if (plan.Stage == "dodge" && Module.FindComponent<BloodWakeningReplay>() is { } replay)
             foreach (ref readonly var aoe in replay.ActiveAOEs(slot, actor))
@@ -126,9 +130,37 @@ sealed class SuperchainGuidance(BossModule module) : BossComponent(module), IM12
     {
         var plan = GetPlan(slot, actor);
         if (M12Readability.Enabled)
-        { if (!string.IsNullOrEmpty(plan.Instruction)) BetaHints(slot, actor, hints, plan); return; }
+        { if (!string.IsNullOrEmpty(plan.Instruction)) BetaHints(slot, actor, hints, plan); TankHints(actor, hints); return; }
         if (!string.IsNullOrEmpty(plan.Instruction))
             hints.Add(plan.Instruction, plan.Stage is "uncertain" or "missed" || plan.Position is { } p && !actor.Position.InCircle(p, 1f));
+        TankHints(actor, hints);
+    }
+
+    private readonly Dictionary<ulong, DateTime> _shirkedAlpha = [];
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID == 7537 && caster.Role == Role.Tank)
+        { if (caster.FindStatus((uint)SID.MutationA) is { } status && WorldState.Actors.Find(spell.MainTargetID) is { Role: Role.Tank }) _shirkedAlpha[caster.InstanceID] = status.ExpireAt; }
+    }
+    private void TankHints(Actor actor, TextHints hints)
+    {
+        if (actor.IsDead || Module.FindComponent<ManaSphere>() is not { } mana) return;
+        if (mana.PlayerContacts.GetValueOrDefault(actor.InstanceID) > 0)
+            hints.Add("CANDY TAKEN - avoid every other moving object", false);
+        if (actor.Role != Role.Tank) return;
+        var alpha = actor.FindStatus((uint)SID.MutationA) != null;
+        var beta = actor.FindStatus((uint)SID.MutationB) != null;
+        var mutating = actor.FindStatus((uint)SID.MutatingCells) != null;
+        var other = Raid.WithoutSlot().FirstOrDefault(p => p != actor && !p.IsDead && p.Role == Role.Tank);
+        if (other == null) return;
+        var otherSafe = other.FindStatus((uint)SID.MutationB) != null || other.FindStatus((uint)SID.MutatingCells) != null;
+        var target = Module.PrimaryActor.TargetID;
+        if ((beta || mutating) && target != actor.InstanceID && other.FindStatus((uint)SID.MutationA) != null)
+            hints.SetGuidance("PROVOKE NOW - take the boss from the alpha tank", "Then return to your marked position; do not take a second candy", true, 100);
+        else if (alpha && otherSafe && target == other.InstanceID && (!_shirkedAlpha.TryGetValue(actor.InstanceID, out var expiry) || expiry != actor.FindStatus((uint)SID.MutationA)!.Value.ExpireAt))
+            hints.SetGuidance("SHIRK YOUR CO-TANK - stay off boss aggro", "Alpha: avoid damage and do not touch candy", true, 100);
+        else if (alpha && target == actor.InstanceID)
+            hints.SetGuidance("ALPHA: CO-TANK MUST PROVOKE", "Shirk after the boss switches to your co-tank", true, 100);
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)

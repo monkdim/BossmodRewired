@@ -119,7 +119,7 @@ static class ReplicationRegression
         guide.OnCastStarted(module.PrimaryActor,new(new((uint)AID.FirefallSplashCast)));
         guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),new(90,100)));
         module.Raid.Actors[0].Position=new(120,100);
-        Check(Plan(1).Position==null,"Someone beyond east defamation spot vetoes claimed farthest bait");
+        Check(Plan(1).Position==new WPos(119,100) && Plan(1).Instruction.StartsWith("BLOCKED:"),"Contested farthest bait retains the east assignment with a blocked warning");
         module.Raid.Actors[0].Position=new(100,100);
         Check(Plan(1).Position==new WPos(119,100),"Uncontested east defamation retains its marker");
         return checks;

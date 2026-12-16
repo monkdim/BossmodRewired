@@ -80,11 +80,12 @@ static class RouteRegression
         movingBait.Rotation=0.Degrees();
         m.Arena.Markers.Clear();m.Arena.Labels.Clear();
         guide.DrawArenaForeground(0,m.Raid.Actors[0]);
-        Check(m.Arena.Markers.Count==0&&!m.Arena.Labels.Contains("HOLD"),"Never show HOLD or a green destination inside another player's imminent cone");
+        Check(m.Arena.Markers.Count>0&&m.Arena.MarkerColors[^1]==Colors.Danger&&!m.Arena.Labels.Contains("HOLD"),"Never show HOLD or a green destination inside another player's imminent cone");
         hints=new();guide.AddHints(0,m.Raid.Actors[0],hints);
-        Check(hints.Values.Any(x=>x.Item1.StartsWith("ADJUST:")),"Covered personal destination gives an explicit cone warning");
+        Check(hints.Values.Any(x=>x.Item1.Contains("BLOCKED:")),"Covered personal destination gives an explicit cone warning");
         Check(guide.Relevant(0,m.Raid.Actors[0],p=>Distance(p,new(115,100))-1),"Unsafe destination restores the full danger overview");
         movingBait.Activation=m.WorldState.FutureTime(30);
+        m.Arena.Markers.Clear();m.Arena.MarkerColors.Clear();
         guide.DrawArenaForeground(0,m.Raid.Actors[0]);
         Check(m.Arena.Markers.Count==1,"A cone after the current stack deadline does not hide the current assignment");
         proteans.CurrentBaits.Clear();

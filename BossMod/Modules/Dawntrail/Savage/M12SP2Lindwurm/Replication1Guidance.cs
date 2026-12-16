@@ -3,7 +3,25 @@ namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 sealed class Replication1Guidance : BossComponent, IM12PersonalGuide
 {
     public WPos? PersonalDestination(int slot, Actor actor) => slot is >= 0 and < 8 && _assignments.Length == 8 && !actor.IsDead
-        ? DebuffsAssigned() ? FinalPosition(slot, actor) : InitialPosition(_assignments[slot]) : null;
+        ? DebuffsAssigned() ? FinalPosition(slot, actor) : AdjustedInitialPosition(slot, actor) : null;
+    private string _initialPattern = "";
+    private WPos[]? _initialAdjusted;
+    private WPos AdjustedInitialPosition(int slot, Actor actor)
+    {
+        var preferred = _assignments.Select(InitialPosition).ToArray();
+        if (_rep1.IsStatic || _rep1.IsDN) return preferred[slot];
+        var sources = Module.FindComponent<MightyMagicTopTierSlamFirstBait>()?.BaitSources ?? [];
+        var cones = Module.FindComponent<WingedScourge>()?.ActiveAOEs(slot, actor).ToArray()
+            .Select(a => new Replication1Positions.Cone(a.Origin, a.Rotation)).ToArray() ?? [];
+        if (sources.Length != 2 || cones.Length != 4) return _initialAdjusted?[slot] ?? preferred[slot];
+        var key = string.Join(";", sources.Select(s => $"{s.Position}:{s.Stack}")) + string.Join(";", cones.Select(c => $"{c.Origin}:{c.Rotation}"));
+        if (key != _initialPattern)
+        {
+            _initialPattern = key;
+            _initialAdjusted = Replication1InitialPositions.Solve(Center, preferred, sources, cones);
+        }
+        return _initialAdjusted?[slot] ?? preferred[slot];
+    }
     const float InitialRadius = 7.5f;
     const float PairOffset = 2.25f;
     const float FireCenterOffset = 1.5f;
@@ -584,15 +602,12 @@ sealed class Replication1Guidance : BossComponent, IM12PersonalGuide
         if (_rep1.IsStatic && TryGetFormation(out _, out _, out _, out var farDark))
             Arena.ZoneCircleOutline(farDark, 1.25f, Colors.Other1);
 
-        var pos = DebuffsAssigned()
-            ? FinalPosition(pcSlot, pc)
-            : InitialPosition(_assignments[pcSlot]);
+        var pos = PersonalDestination(pcSlot, pc);
 
         if (pos == null)
             return;
 
-        Arena.ZoneCircleOutline(pos.Value, 0.5f, Colors.Safe);
-        Arena.AddLine(pc.Position, pos.Value, Colors.Safe);
+        M12Readability.Draw(Module, pcSlot, pc, pos);
     }
 
     // ------------------------------------------------------------

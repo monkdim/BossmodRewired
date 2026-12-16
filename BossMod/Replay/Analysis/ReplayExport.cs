@@ -23,7 +23,7 @@ static class ReplayExport
     /// The number is the only thing that changed, and it changed on every row, which is exactly the case this
     /// version exists to catch: without the bump a re-export would look current and be skipped.
     /// </summary>
-    public const int FormatVersion = 9;
+    public const int FormatVersion = 10;
 
     private static string Stamp => $"Export format {FormatVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)}.";
 
@@ -43,12 +43,16 @@ static class ReplayExport
     /// several files back together.
     /// </summary>
     public static (string Text, string Summary) Build(Replay replay, PositionExport? export, LearnedPositions? learned)
+        => Build(replay, export, learned, WipeDebrief.Analyze(replay));
+
+    private static (string Text, string Summary) Build(Replay replay, PositionExport? export, LearnedPositions? learned, List<WipeDebrief.Pull> debrief)
     {
         var sb = new StringBuilder();
 
         // First line, so deciding whether a file needs redoing costs one read of a few bytes rather than a
         // parse of the recording behind it.
         sb.AppendLine(Stamp);
+        sb.AppendLine(WipeDebrief.Text(debrief));
         sb.AppendLine();
 
         if (replay.Encounters.Count == 0)
@@ -122,11 +126,14 @@ static class ReplayExport
     {
         var export = new PositionExport();
         var learned = new LearnedPositions();
-        var (text, summary) = Build(replay, export, learned);
+        var debrief = WipeDebrief.Analyze(replay);
+        var (text, summary) = Build(replay, export, learned, debrief);
         var dir = EncounterDump.TargetDirectory();
         Directory.CreateDirectory(dir);
         var target = Path.Combine(dir, FileName(replay.Path));
         File.WriteAllText(target, text);
+        if (Service.Config.Get<WipeDebriefConfig>().LocalNames)
+            File.WriteAllText(Path.Combine(dir, Path.GetFileNameWithoutExtension(replay.Path) + ".local-coaching.txt"), WipeDebrief.Text(debrief, true));
 
         // The data file is written alongside rather than instead. The text is what a person reads; this is what
         // anything else reads, and a failure to write it must not cost the export that was already produced.
@@ -143,6 +150,7 @@ static class ReplayExport
             // removed on the way out.
             var mine = export.Build(setup.CaptureContributions, setup.CaptureRotations, true);
             var reference = System.Text.Json.JsonSerializer.Serialize(new { schema = ReplayEvidence.Schema, sha256 = evidence.Sha256, bytes = evidence.Bytes, path = evidence.RepositoryPath });
+            mine = mine.Insert(mine.LastIndexOf('}'), ",\n  \"debrief\": " + WipeDebrief.Json(debrief) + "\n");
             mine = mine.Insert(mine.LastIndexOf('}'), ",\n  \"evidence\": " + reference + "\n");
             File.WriteAllText(Path.Combine(dir, DataFileName(replay.Path)), mine);
             LearnedPositions.Merge(Path.Combine(dir, LearnedPositions.FileName), learned);
@@ -160,6 +168,7 @@ static class ReplayExport
                     ? export.Build(setup.CaptureContributions && setup.ShareContributions,
                                    setup.CaptureRotations && setup.ShareRotations, false)
                     : mine;
+                if (trim) shared = shared.Insert(shared.LastIndexOf('}'), ",\n  \"debrief\": " + WipeDebrief.Json(debrief) + "\n");
                 if (setup.ShareFullReplayEvidence)
                     ExportUploader.SendEvidence(evidence, DataFileName(replay.Path), mine);
                 else

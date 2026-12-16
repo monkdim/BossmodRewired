@@ -67,6 +67,7 @@ namespace BossMod.Components
 }
 namespace BossMod.Dawntrail.Savage.M12S2Lindwurm
 {
+    class MightyMagicTopTierSlamFirstBait { public Replication1InitialPositions.Source[] BaitSources = []; }
     class WingedScourge
     {
         public AOEInstance[] AOEs=[];

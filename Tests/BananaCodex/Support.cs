@@ -19,9 +19,10 @@ namespace BossMod
     class TextHints { public readonly List<(string,bool)> Values=[]; public void Add(string s,bool risk=true)=>Values.Add((s,risk)); }
     partial class Arena {
         public readonly List<WPos> Markers=[];
+        public readonly List<uint> MarkerColors=[];
         public readonly List<(WPos,WPos)> Lines=[];
         public readonly List<uint> LineColors=[];
-        public void ZoneCircleOutline(WPos p,float radius,uint color)=>Markers.Add(p);
+        public void ZoneCircleOutline(WPos p,float radius,uint color) { Markers.Add(p); MarkerColors.Add(color); }
         public void AddLine(WPos p,WPos q,uint color,float thickness=1){Lines.Add((p,q));LineColors.Add(color);}
         public readonly List<string> Labels=[];
         public void TextWorld(WPos p,string text,uint color)=>Labels.Add(text);

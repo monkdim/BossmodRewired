@@ -106,7 +106,7 @@ var aoes=new Replication2ReenactmentAOEs(){AOEs=[new(new(86,86))]};
 module.Components[typeof(Replication2ReenactmentAOEs)]=aoes;
 ResetDrawing();
 guide.DrawArenaForeground(0,module.Raid.Actors[0]);
-Check(module.Arena.Markers.Count==0,"Replay hazard vetoes a destination marker");
+Check(module.Arena.Markers.Count>0 && module.Arena.MarkerColors.Last()==Colors.Danger,"Replay hazard preserves the assigned marker in red");
 Service.Config.Current.Rep2Strategy=Replication2Strategy.DN;
 Check(Destination().Position==null && string.IsNullOrEmpty(Destination().Instruction),"DN selection disables Banana personal guidance");
 
@@ -116,7 +116,7 @@ Check(Destination().Position==null,"Incomplete player assignments cannot infer n
 staging.PlayersAssigned=true;
 Start(AID.FirefallSplashCast);
 guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),new(110,100)));
-Check(Destination().Position==null && Destination().Instruction.Contains("off position"),"Off-strategy jump suppresses stale template marker");
+Check(Destination().Position!=null && Destination().Instruction.StartsWith("BLOCKED:"),"Off-strategy jump retains the assigned template with an explicit blocked warning");
 Start(AID.FirefallSplashCast);
 module.Raid.Actors[0].IsDead=true;
 Check(Destination().Position==null,"Dead players receive no destination");
@@ -152,7 +152,7 @@ foreach(var landing in data.RootElement.EnumerateArray())
     guide.OnEventCast(module.PrimaryActor,new(new((uint)AID.FirefallSplash),point));
     var destination=Destination();
     if(!point.InCircle(boss,3))
-        Check(destination.Position is not { } safeSpread || !safeSpread.InCircle(point,20),"Displaced jump cannot retain a spread marker overlapping the jump target");
+        Check(destination.Position is not { } safeSpread || !safeSpread.InCircle(point,20) || destination.Instruction.StartsWith("BLOCKED:"),"Displaced jump cannot label an overlapping assigned marker safe");
     else
         foreach(var role in baitRoles)
             Check(!(module.Center+BananaCodexPositions.Opening(role)).InCircle(point,5),"Bait spot avoids captured west jump splash");
@@ -213,4 +213,5 @@ Check(module.Arena.Lines.Where((line,i)=>module.Arena.LineColors[i]==Colors.Safe
 
 
 
-checks += ReplicationRegression.Run(); checks += ComponentRegression.Run(); checks += DefaultsRegression.Run(); checks += RouteRegression.Run(); Console.WriteLine(checks+" checks passed.");
+checks += ReplicationRegression.Run();
+checks += InitialReplicationRegression.Run(); checks += ComponentRegression.Run(); checks += DefaultsRegression.Run(); checks += RouteRegression.Run(); Console.WriteLine(checks+" checks passed.");

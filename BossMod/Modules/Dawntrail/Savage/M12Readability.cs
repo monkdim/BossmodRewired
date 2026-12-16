@@ -5,6 +5,7 @@ public interface IM12PersonalGuide
 {
     WPos? PersonalDestination(int slot, Actor actor);
     int PersonalPriority => 20;
+    bool PersonalDestinationBlocked(int slot, Actor actor) => false;
 }
 
 public static class M12Readability
@@ -62,13 +63,20 @@ public static class M12Readability
         return true;
     }
 
+    public static bool AssignedSpotBlocked(BossModule module, int slot, Actor actor, WPos point)
+        => !Clear(module, slot, actor, point) || module.Components.OfType<IM12PersonalGuide>()
+            .Where(g => g.PersonalDestination(slot, actor) == point).OrderByDescending(g => g.PersonalPriority)
+            .FirstOrDefault()?.PersonalDestinationBlocked(slot, actor) == true;
+
     public static void Draw(BossModule module, int slot, Actor actor, WPos? destination, string label = "YOUR SPOT", bool hold = true)
     {
-        if (actor.IsDead || destination is not { } point || !Clear(module, slot, actor, point)) return;
-        module.Arena.ZoneCircleOutline(point, 0.8f, Colors.Safe);
+        if (actor.IsDead || destination is not { } point) return;
+        var clear = Clear(module, slot, actor, point);
+        var color = clear ? Colors.Safe : Colors.Danger;
+        module.Arena.ZoneCircleOutline(point, 0.8f, color);
         var arrived = actor.Position.InCircle(point, 1f);
-        module.Arena.TextWorld(point + new WDir(0, -1.5f), arrived && hold ? "HOLD" : label, Colors.Safe);
-        if (!arrived && DirectRouteClear(module, slot, actor, point))
+        module.Arena.TextWorld(point + new WDir(0, -1.5f), !clear ? "YOUR SPOT - BLOCKED" : arrived && hold ? "HOLD" : label, color);
+        if (clear && !arrived && DirectRouteClear(module, slot, actor, point))
             module.Arena.AddLine(actor.Position, point, Colors.Safe, 2f);
     }
 
@@ -80,7 +88,7 @@ public static class M12Readability
         if (destination is { } point)
         {
             if (!Clear(module, slot, actor, point))
-            { next = now; now = "DODGE — YOUR SPOT IS COVERED"; risk = true; priority = Math.Max(priority, 90); }
+            { next = now; now = "YOUR SPOT IS BLOCKED - AVOID THE DANGER"; risk = true; priority = Math.Max(priority, 90); }
             else if (hold && actor.Position.InCircle(point, 1f)) now = "HOLD — " + now;
             else risk = !actor.Position.InCircle(point, 1f);
         }

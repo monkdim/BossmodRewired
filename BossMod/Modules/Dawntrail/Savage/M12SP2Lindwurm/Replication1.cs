@@ -11,6 +11,8 @@ sealed class MightyMagicTopTierSlamFirstBait(BossModule module)
 
     readonly List<Caster> _casters = [];
 
+    public Replication1InitialPositions.Source[] BaitSources => _casters.Select(c => new Replication1InitialPositions.Source(c.Actor.Position, c.Stack)).ToArray();
+
     public int NumFire;
     public int NumDark;
 

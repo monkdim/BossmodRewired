@@ -40,6 +40,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private MultiboxManager _mbox = null!;
     private PartyRolesManager _partyRoles = null!;
     private StaticSyncService _staticSync = null!;
+    private WipeDebriefWindow _wipeDebrief = null!;
     private CancelCastTweak _cancelCastTweak = null!;
     private TimeSpan _prevUpdateTime;
     private DateTime _throttleJump;
@@ -167,6 +168,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _mbox = new(_rotation, _ws);
         _partyRoles = new(_ws);
         _staticSync = new(_ws);
+        _wipeDebrief = new(_ws);
         _timelines = new(_ws);
 
         // Settled here rather than the first time an export asks for it. Generating a salt writes the config,
@@ -245,6 +247,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _wndBossmod.Dispose();
         _configUI.Dispose();
         _partyRoles.Dispose();
+        _wipeDebrief.Dispose();
         _staticSync.Dispose();
         _mbox.Dispose();
         _dtr.Dispose();
@@ -391,6 +394,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Camera.Instance?.Update();
         _wsSync.Update(_prevUpdateTime);
         _staticSync.Update();
+        _wipeDebrief.Tick();
         _partyRoles.Update();
         _timelines.Update();
         _bossmod.Update();

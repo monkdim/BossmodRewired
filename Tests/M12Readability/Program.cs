@@ -10,7 +10,19 @@ AssemblyLoadContext.Default.Resolving += (ctx, n) => { var p = Path.Combine(Envi
 if (args[0] == "--transport") { await Transport.Run(args); return; }
 Service.Config.Initialize(); Service.LuminaGameData = new Lumina.GameData(args[^1]);
 if (args[0] == "--live-transport") { await Transport.Live(); return; }
-if (args[0] == "--checks") Tests.Run(); else Replay.Run(args);
+if (args[0] == "--rep1-events")
+{
+    var log = ReplayParserLog.ReadOperations(args[1]); var playback = new ReplayPlayer(log); var world = playback.WorldState; var events = new List<object>();
+    using var observed = world.Actors.CastEvent.Subscribe((caster, spell) =>
+    {
+        if (spell.Action.ID is 46302 or 46304)
+            events.Add(new { at = world.CurrentTime, source = caster.InstanceID, action = spell.Action.ID, sequence = spell.GlobalSequence, target = spell.MainTargetID,
+                hits = spell.Targets.Where(t => world.Party.FindSlot(t.ID) is >= 0 and < 8).Select(t => new { slot = world.Party.FindSlot(t.ID), hp = world.Actors.Find(t.ID)?.HPMP.CurHP, position = world.Actors.Find(t.ID) is { } a ? new[] { a.Position.X, a.Position.Z } : null }).ToArray() });
+    });
+    while (playback.TickForward()) { }
+    File.WriteAllText(args[2], JsonSerializer.Serialize(events, new JsonSerializerOptions { WriteIndented = true })); return;
+}
+if (args[0] == "--checks") Tests.Run(); else if (args[0] is "--debrief" or "--debrief-local") { var r = ReplayParserLog.ReadOperations(args[1]); var pulls = WipeDebrief.Analyze(r); File.WriteAllText(args[2], WipeDebrief.Json(pulls, args[0] == "--debrief-local")); File.WriteAllText(args[2] + ".txt", WipeDebrief.Text(pulls, args[0] == "--debrief-local")); Console.WriteLine($"{pulls.Count} pulls, {pulls.Sum(p => p.Deaths.Length)} deaths, {pulls.Sum(p => p.Findings.Length)} mechanic findings"); } else Replay.Run(args);
 
 static class Tests
 {
@@ -60,7 +72,7 @@ static class Tests
             Check(M12Readability.Relevant(m, 0, pc, new AOEShapeCircle(1), new(100, 119), default, pc.InstanceID), "Never hide own targeted mechanic");
             danger.Shapes = [new(new AOEShapeCircle(4), guide.Point)]; hints = [];
             M12Readability.Show(m, 0, pc, hints, "STACK", destination: guide.Point);
-            Check(hints.GuidanceNow!.Contains("COVERED"), "Covered destination becomes a dodge instruction");
+            Check(hints.GuidanceNow!.Contains("BLOCKED"), "Covered destination becomes a dodge instruction");
             Check(M12Readability.DestinationColor(true) == Colors.Safe, "Correct arrival stays green");
             config.M12SBetaGuidance = false;
             Check(M12Readability.Relevant(m, 0, pc, new AOEShapeCircle(1), new(100, 119), default, 0), "Live opt-out restores full visuals");
@@ -69,6 +81,8 @@ static class Tests
         }
         Settings();
         LocalMarkers();
+        DebriefChecks.Run();
+        SuperchainTankChecks.Run();
         Console.WriteLine($"{checks} production beta/static checks passed");
     }
     static void LocalMarkers()
@@ -85,6 +99,9 @@ static class Tests
         Check(groups.Count == 1 && groups[0].Count == 8 && groups[0][0].IsLocal, "Shared stack labels combine and keep your exact destination primary");
         var distinct = markers.Select((m, i) => m with { Destination = new(85 + i * 4, 110) });
         Check(StaticSyncService.GroupDestinations(distinct).Count == 8, "Distinct spread spots keep their own labels");
+        var hazard = new Hazard(module) { Shapes = [new(new AOEShapeCircle(3), new(110, 100))] }; module.Components.Add(hazard);
+        Check(service.GroupMarkers(module, 0).Count == 8 && service.GroupMarkers(module, 0).All(m => m.Blocked), "Covered assigned spots remain visible and explicitly blocked");
+        module.Components.Remove(hazard);
         roles.Assignments.Remove(101);
         Check(service.GroupMarkers(module, 0).Count == 0, "Incomplete roles do not produce guessed group labels");
         roles.Assignments[101] = PartyRolesConfig.Assignment.MT; config.Enabled = true;
@@ -156,6 +173,8 @@ static class Replay
         var replay = ReplayParserLog.ReadOperations(args[0]); var player = new ReplayPlayer(replay); var ws = player.WorldState;
         var modules = new Dictionary<ulong, BossModule>(); var failures = new List<string>(); var diagnostics = new List<string>();
         var counts = new Dictionary<string, int>(); var candidates = new Dictionary<string, int>(); var covered = new Dictionary<string, int>();
+        var initialPatterns = new Dictionary<string, object>();
+        var initialAvailability = new Dictionary<string, int>();
         var next = DateTime.MinValue; var rosterKey = ""; var samples = 0; var safeRoutes = 0; var suppressedRoutes = 0;
         while (player.TickForward())
         {
@@ -198,6 +217,56 @@ static class Replay
                         if (component is IM12PersonalGuide guide && !actor.IsDead && guide.PersonalDestination(slot, actor) is { } candidate)
                         {
                             var name = component.GetType().Name;
+                            if (name == "Replication1Guidance")
+                            {
+                                var type = component.GetType();
+                                var sourceComponent = m.Components.FirstOrDefault(c => c.GetType().Name == "MightyMagicTopTierSlamFirstBait");
+                                var sourceCount = sourceComponent == null ? 0 : ((Array)sourceComponent.GetType().GetProperty("BaitSources")!.GetValue(sourceComponent)!).Length;
+                                var wingComponent = m.Components.FirstOrDefault(c => c.GetType().Name == "WingedScourge") as GenericAOEs;
+                                var coneCount = wingComponent == null ? 0 : wingComponent.ActiveAOEs(slot, actor).Length;
+                                var availability = $"{sourceCount} sources, {coneCount} cones";
+                                initialAvailability[availability] = initialAvailability.GetValueOrDefault(availability) + 1;
+                                if (sourceCount == 2 && coneCount == 4)
+                                {
+                                    var snapKey = $"raw:{m.PrimaryActor.InstanceID}:{sourceCount}:{coneCount}:{ws.CurrentTime:HH:mm:ss}";
+                                    if (slot == 0 && !initialPatterns.ContainsKey(snapKey))
+                                    {
+                                        var src = ((System.Collections.IEnumerable)sourceComponent!.GetType().GetProperty("BaitSources")!.GetValue(sourceComponent)!).Cast<object>().Select(o => new { position = (WPos)o.GetType().GetProperty("Position")!.GetValue(o)!, stack = (bool)o.GetType().GetProperty("Stack")!.GetValue(o)! }).ToArray();
+                                        var a = (PartyRolesConfig.Assignment[])type.GetField("_assignments", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(component)!;
+                                        initialPatterns[snapKey] = new { raw = true, at = ws.CurrentTime, preferred = a.Select(r => (WPos)type.GetMethod("InitialPosition", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(component, [r])!).Select(p => new[] {p.X,p.Z}), sources = src.Select(s => new { position = new[] {s.position.X,s.position.Z}, s.stack }), cones = wingComponent!.ActiveAOEs(slot, actor).ToArray().Select(c => new { origin = new[] {c.Origin.X,c.Origin.Z}, rotation = c.Rotation.Rad }) };
+                                    }
+                                }
+                                var pattern = (string)type.GetField("_initialPattern", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(component)!;
+                                if (pattern.Length > 0 && !initialPatterns.ContainsKey(pattern))
+                                {
+                                    var adjusted = (WPos[]?)type.GetField("_initialAdjusted", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(component);
+                                    var assignments = (PartyRolesConfig.Assignment[])type.GetField("_assignments", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(component)!;
+                                    var preferred = assignments.Select(a => (WPos)type.GetMethod("InitialPosition", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(component, [a])!).ToArray();
+                                    var bait = m.Components.FirstOrDefault(c => c.GetType().Name == "MightyMagicTopTierSlamFirstBait");
+                                    var sources = ((System.Collections.IEnumerable)bait!.GetType().GetProperty("BaitSources")!.GetValue(bait)!).Cast<object>().Select(o => new { position = (WPos)o.GetType().GetProperty("Position")!.GetValue(o)!, stack = (bool)o.GetType().GetProperty("Stack")!.GetValue(o)! }).ToArray();
+                                    var cones = ((GenericAOEs)m.Components.First(c => c.GetType().Name == "WingedScourge")).ActiveAOEs(slot, actor).ToArray();
+                                    object Point(WPos p) => new[] { p.X, p.Z };
+                                    initialPatterns[pattern] = new { at = ws.CurrentTime, preferred = preferred.Select(Point), adjusted = adjusted?.Select(Point), sources = sources.Select(s => new { position = Point(s.position), s.stack }), cones = cones.Select(c => new { origin = Point(c.Origin), rotation = c.Rotation.Rad }) };
+                                    if (adjusted != null)
+                                    {
+                                        float Distance(WPos a, WPos b) => (a - b).Length();
+                                        int Group(WPos p) => (p.X >= m.Center.X ? 1 : 0) + (p.Z >= m.Center.Z ? 2 : 0);
+                                        foreach (var c in Enumerable.Range(0, sources.Length))
+                                        {
+                                            var expected = Enumerable.Range(0,8).OrderBy(i => MathF.Round(Distance(preferred[i],sources[c].position),1)).ThenBy(i => preferred[i].X).ThenBy(i => preferred[i].Z).Take(sources[c].stack ? 1 : 2).ToArray();
+                                            var actual = Enumerable.Range(0,8).OrderBy(i => Distance(adjusted[i],sources[c].position)).Take(sources[c].stack ? 1 : 2).ToArray();
+                                            if (!expected.Order().SequenceEqual(actual.Order())) failures.Add("Rep1 adjustment changes the intended bait targets");
+                                            foreach (var i in actual)
+                                            {
+                                                var nearby = Enumerable.Range(0,8).Where(j => Distance(adjusted[i],adjusted[j])<=5).ToArray();
+                                                if (sources[c].stack ? nearby.Length != 2 || nearby.Any(j => Group(preferred[j]) != Group(preferred[i])) : nearby.Length != 1) failures.Add("Rep1 adjusted stack/spread formation is incompatible");
+                                            }
+                                        }
+                                        for (var i = 0; i < 8; ++i)
+                                            if (!m.Arena.InBounds(adjusted[i]) || cones.Any(c => c.Check(adjusted[i]))) failures.Add("Rep1 adjusted position intersects recorded cone or arena edge");
+                                    }
+                                }
+                            }
                             candidates[name] = candidates.GetValueOrDefault(name) + 1;
                             if (!M12Readability.Clear(m, slot, actor, candidate)) covered[name] = covered.GetValueOrDefault(name) + 1;
                         }
@@ -219,7 +288,7 @@ static class Replay
                 }
         }
         foreach (var module in modules.Values) module.Dispose();
-        File.WriteAllText(args[1], JsonSerializer.Serialize(new { samples, safeRoutes, suppressedRoutes, counts, candidates, covered, failures, diagnostics }, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(args[1], JsonSerializer.Serialize(new { samples, safeRoutes, suppressedRoutes, counts, candidates, covered, initialAvailability, initialPatterns, failures, diagnostics }, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"{samples} player samples; {safeRoutes} verified routes; {suppressedRoutes} unsafe shortcuts suppressed; {failures.Count} failures");
         if (failures.Count > 0) Environment.ExitCode = 1;
     }

@@ -5,6 +5,7 @@ namespace BossMod.Dawntrail.Savage.M12S2Lindwurm;
 sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(module), IM12PersonalGuide
 {
     public WPos? PersonalDestination(int slot, Actor actor) => slot is >= 0 and < 8 ? Destination(slot, actor).Position : null;
+    public bool PersonalDestinationBlocked(int slot, Actor actor) => slot is >= 0 and < 8 && Destination(slot, actor).Instruction?.StartsWith("BLOCKED:") == true;
     public override bool DrawArenaForegroundLast => true;
     private enum Step { Tethers, Baits, Stacks, Projection, Kick, Reenactment, Netherwrath, Replay }
     private Step _step;
@@ -91,12 +92,12 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
                 if (aoe.Activation > holdUntil)
                     continue;
                 if (aoe.Shape.Distance(aoe.Origin, aoe.Rotation).Distance(position) < Replication2Route.Clearance)
-                    return (null, "WAIT: the next destination is still covered by a replay AOE");
+                    return (position, "BLOCKED: your assigned destination is covered by a replay AOE");
             }
             foreach (var bait in Module.FindComponent<Replication2ReenactmentScaldingWaves>()?.CurrentBaits ?? [])
                 if (bait.Target != actor && !bait.Target.IsDead && bait.Activation <= holdUntil
                     && bait.Shape.Distance(bait.Source.Position, bait.Rotation).Distance(position) < Replication2Route.Clearance)
-                    return (null, "ADJUST: another player's cone covers your next spot; avoid the highlighted cone");
+                    return (position, "BLOCKED: another player's cone covers your assigned spot");
         }
         return plan;
     }
@@ -139,12 +140,12 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
                 if (_jumpPosition is { } jump && !jump.InCircle(Module.Center + BananaCodexPositions.Opening(Replication2Role.Boss), 3f)
                     && (role.IsCone || role.IsStack || role == Replication2Role.Boss
                         || jump.InCircle(Module.Center + BananaCodexPositions.Opening(role), 20)))
-                    return (null, "Boss jump landed off position; adjust to the live proteans");
+                    return (Module.Center + BananaCodexPositions.Opening(role), "BLOCKED: boss jump landed off position; your assigned lane is still marked");
                 var opening = Module.Center + BananaCodexPositions.Opening(role);
                 if (role == Replication2Role.None && _jumpPosition is { } source)
                     foreach (var other in Raid.WithoutSlot())
                         if (other != actor && !other.IsDead && Replication1Positions.Distance(other.Position, source) >= Replication1Positions.Distance(opening, source) - 0.5f)
-                            return (null, "Far defamation bait is contested: stay east while the party moves closer to the boss");
+                            return (opening, "BLOCKED: far defamation bait is contested; your east spot is still marked");
                 if (_jumpPosition is { } landed && (role.IsCone || role.IsStack))
                 {
                     // Follow a small landing displacement without changing the bait order.
@@ -257,11 +258,13 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
                 }
                 else action = "SEPARATE — NO CLEAR CONE DIRECTION";
             }
+            if (position is { } assigned && (instruction.StartsWith("BLOCKED:") || !M12Readability.Clear(Module, slot, actor, assigned)))
+            { action = "YOUR ASSIGNED SPOT IS BLOCKED - AVOID THE DANGER"; next = instruction; }
             // The navigation solver already checks timed hazards. Do not replace that route with a straight-line shortcut.
             hints.SetGuidance(action, next, position != null && !arrived || action.StartsWith("FACE") || action.StartsWith("SEPARATE"));
             return;
         }
-        if (position is { } destination && Navigating)
+        if (position is { } destination && Navigating && !instruction.StartsWith("BLOCKED:"))
         {
             var route = Route(slot, actor, destination);
             instruction = actor.Position.InCircle(destination, 1.5f)
@@ -270,7 +273,7 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
                 : $"MOVE: follow the green route. {instruction}";
         }
         if (!string.IsNullOrEmpty(instruction))
-            hints.Add(instruction, position is { } p && !actor.Position.InCircle(p, 2f));
+            hints.Add(instruction, instruction.StartsWith("BLOCKED:") || position is { } p && !actor.Position.InCircle(p, 2f));
         if ((_step == Step.Projection || _step == Step.Stacks) && Enabled && !actor.IsDead && Role(slot) is { } role && role.IsCone)
             hints.Add(SafeFacing(actor) == null ? "No clear cone direction: separate from the party" : "Aim your red facing line along the green line", true);
     }
@@ -319,11 +322,12 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
     {
-        var (position, _) = Destination(pcSlot, pc);
+        var (position, instruction) = Destination(pcSlot, pc);
         if (position is not { } target || !Module.Bounds.Contains(target - Module.Center))
             return;
 
-        if (Navigating)
+        var clear = !instruction.StartsWith("BLOCKED:") && M12Readability.Clear(Module, pcSlot, pc, target);
+        if (Navigating && clear)
         {
             var route = Route(pcSlot, pc, target);
             for (var i = 1; i < route.Points.Length; ++i)
@@ -343,15 +347,16 @@ sealed partial class BananaCodexGuidance(BossModule module) : BossComponent(modu
             if (pc.Position.InCircle(target, 1.5f)) label = "HOLD";
             Arena.TextWorld(target + new WDir(0, -1.5f), label, Colors.Safe);
         }
-        else if (!M12Readability.Enabled)
+        else if (!M12Readability.Enabled && clear)
         {
-            Arena.AddLine(pc.Position, target, Colors.Safe);
+            if (M12Readability.DirectRouteClear(Module, pcSlot, pc, target)) Arena.AddLine(pc.Position, target, Colors.Safe);
             if (_step == Step.Stacks)
                 Arena.TextWorld(target + new WDir(0, -1.5f), pc.Position.InCircle(target, 1.5f) ? "HOLD" : "STACK HERE", Colors.Safe);
         }
-        else
+        else if (clear)
             M12Readability.Draw(Module, pcSlot, pc, target, _step == Step.Tethers ? "YOUR TETHER" : "YOUR SPOT", _step != Step.Tethers);
-        if (!M12Readability.Enabled || Navigating || M12Readability.Clear(Module, pcSlot, pc, target)) Arena.ZoneCircleOutline(target, 1f, Colors.Safe);
+        Arena.ZoneCircleOutline(target, 1f, clear ? Colors.Safe : Colors.Danger);
+        if (!clear) Arena.TextWorld(target + new WDir(0, -1.5f), "YOUR SPOT - BLOCKED", Colors.Danger);
         if ((_step == Step.Projection || _step == Step.Stacks) && Role(pcSlot) is { } role && role.IsCone)
         {
             Arena.AddLine(pc.Position, pc.Position + 8f * pc.Rotation.ToDirection(), 0xff0000ff); // red current facing

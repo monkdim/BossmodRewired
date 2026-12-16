@@ -19,6 +19,7 @@ sealed class ManaSphere(BossModule module) : BossComponent(module)
     public readonly List<Sphere> AllSpheres = [];
     private readonly Dictionary<ulong, uint> _initialMutation = [];
     private readonly HashSet<ulong> _pops = [];
+    public readonly Dictionary<ulong, int> PlayerContacts = [];
     public bool SwapDone;
     public bool HaveDebuff;
     public bool LayoutReady { get; private set; }
@@ -70,6 +71,9 @@ sealed class ManaSphere(BossModule module) : BossComponent(module)
     {
         if (spell.GlobalSequence != 0 && !_pops.Add(spell.GlobalSequence))
             return;
+        foreach (var hit in spell.Targets)
+            if (WorldState.Actors.Find(hit.ID) is { Type: ActorType.Player })
+                PlayerContacts[hit.ID] = PlayerContacts.GetValueOrDefault(hit.ID) + 1;
         // Bloody Burst is the damage to players, not a five-yalm delay aura around them.
         // Recorded contacts can be over 3y away in another client's delayed position sample. Resolve one
         // unambiguous contact, not every nearby orb (which can belong to a different wave).

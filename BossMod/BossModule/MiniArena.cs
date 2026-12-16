@@ -1468,12 +1468,28 @@ public sealed class MiniArena(WPos center, ArenaBounds bounds)
 
     // Text/Icon drawing
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void TextWorldBillboard(Vector3 center, string text, uint color, uint outlineColor = 0u, float outlineWidth = 0f)
+    public void TextWorldBillboard(Vector3 center, string text, uint color, uint outlineColor = 0u, float outlineWidth = 0f, float scale = 1f)
     {
         if (_frameShowWorldTextIconBillboards)
         {
-            _frameWorldCamera?.DrawWorldTextBillboard(center, text, color, _frameWorldTextFontSize, outlineColor, outlineWidth);
+            _frameWorldCamera?.DrawWorldTextBillboard(center, text, color, _frameWorldTextFontSize * scale, outlineColor, outlineWidth);
         }
+    }
+
+    // Plugin-only world ornament: floor ring is drawn separately, with light posts and a raised matching symbol.
+    public void WorldWaymark(WPos center, string symbol, uint color)
+    {
+        if (!_frameProjectIntoWorld || _frameWorldCamera == null) return;
+        var y = _frameWorldProjectionY;
+        var beamColor = (color & 0x00ffffffu) | 0x60000000u;
+        for (var i = 0; i < 4; ++i)
+        {
+            var angle = i * MathF.PI / 2 + MathF.PI / 4;
+            var x = center.X + .8f * MathF.Cos(angle);
+            var z = center.Z + .8f * MathF.Sin(angle);
+            _frameWorldCamera.DrawWorldLine(new(x, y + .05f, z), new(x, y + 1.4f, z), beamColor, 2);
+        }
+        TextWorldBillboard(new Vector3(center.X, y + 1.6f, center.Z), symbol, color, 0xff000000, 2, 1.2f);
     }
 
     // WPos callers intentionally opt into the currently selected projection floor because WPos has no vertical component
