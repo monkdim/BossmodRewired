@@ -7,7 +7,7 @@ provoke, shirk, clip, no-candy, stack, spread, dodge, blocked, face, route, clea
 Record only one column or do both as separate packs. Put the action first.
 Aim for 1–2 seconds. The voice studio saves WAV files for you.
 If you use a different recorder, use WAV or MP3, up to 6 seconds and 4 MB per take.
-All files go directly in VoicePacks/Sassy or VoicePacks/Serious.
+All files go directly in VoicePacks/My Sassy or VoicePacks/My Serious.
 Extra takes use _2, _3 and so on. The plugin loads up to 8 per cue.
 A missing file stays silent. Only the active pack plays.
 

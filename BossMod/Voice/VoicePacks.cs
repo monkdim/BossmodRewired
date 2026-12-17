@@ -12,7 +12,18 @@ public sealed class VoicePack
     public readonly string Folder;
     public int Skipped { get; private set; }
     private const long MaxFile = 4 * 1024 * 1024;
-    private const int MaxTakes = 8;
+    public const string DefaultName = "Qwen";
+    public const int MaxTakes = 12;
+
+    // Older versions created these folders even when empty. Leave any personal files intact.
+    private static readonly HashSet<string> Retired = new(StringComparer.OrdinalIgnoreCase) { "Sassy", "Serious", "Nicole" };
+    public static string[] AvailableNames(string root)
+    {
+        Directory.CreateDirectory(Path.Combine(root, DefaultName));
+        return Directory.EnumerateDirectories(root).Select(d => Path.GetFileName(d))
+            .Where(n => ValidName(n) && !Retired.Contains(n)).Order().ToArray();
+    }
+
     public static bool ValidName(string name) => !string.IsNullOrWhiteSpace(name) && name.Length <= 64
         && name == name.Trim() && name.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_');
 
@@ -33,21 +44,17 @@ public sealed class VoicePack
             if (list.Count < MaxTakes) list.Add(file.FullName);
             else Skipped++;
         }
-        // A local Sassy recording replaces all bundled takes for its cue. Custom packs stay independent.
-        if (bundledRoot != null && name == "Sassy" && Directory.Exists(Path.Combine(bundledRoot, name)))
+        // Local overrides replace just their cue. Never fall back to a retired bundle.
+        if (bundledRoot != null && name == DefaultName && Directory.Exists(Path.Combine(bundledRoot, name)))
         {
-            foreach (var (cue, files) in new VoicePack(bundledRoot, name).Clips)
-            {
-                // An in-place update can leave the retired 1.40.0.0 take on disk.
-                // Reserve this filename in the bundled pack only. Local overrides still work.
-                if (cue == "dodge")
-                    files.RemoveAll(path => Path.GetFileName(path).Equals("dodge_6.wav", StringComparison.OrdinalIgnoreCase));
-                if (files.Count != 0) Clips.TryAdd(cue, files);
-            }
+            var bundled = new VoicePack(bundledRoot, name);
+            Skipped += bundled.Skipped;
+            foreach (var (cue, files) in bundled.Clips)
+                Clips.TryAdd(cue, files);
         }
-        // Explicit opt-in to extending Sassy. Keep existing local replacements
+        // Explicit opt-in to extending a local replacement. Keep the user's takes
         // and never overwrite a numbered take, even if its format differs.
-        if (name == "Sassy" && Directory.Exists(Path.Combine(Folder, "Extras")))
+        if (name == DefaultName && Directory.Exists(Path.Combine(Folder, "Extras")))
         {
             var extras = new VoicePack(Folder, "Extras");
             Skipped += extras.Skipped;

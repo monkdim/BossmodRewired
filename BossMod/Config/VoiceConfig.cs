@@ -3,7 +3,7 @@ namespace BossMod;
 [ConfigDisplay(Name = "Voice packs", Order = 5)]
 public sealed class VoiceConfig : ConfigNode
 {
-    [PropertyDisplay("Enable recorded callouts", tooltip: "The bundled Sassy pack contains explicit language. Local playback only. Only loaded recordings can play. No microphone access or automatic sharing.")]
+    [PropertyDisplay("Enable recorded callouts", tooltip: "The bundled Qwen 1.7B voice contains explicit language. Local playback only. Only loaded recordings can play. No microphone access or automatic sharing.")]
     public bool Enabled = true;
     [PropertyDisplay("Boost and balance recorded voices", tooltip: "Makes quieter speech easier to hear and limits peaks. Also applies to previews. Turn off at 100% or below for the original mix.")]
     public bool LevelSpeech = true;
@@ -15,6 +15,6 @@ public sealed class VoiceConfig : ConfigNode
     public bool M12S = true;
     [PropertyDisplay("Reactions to a spread clip or full party wipe")]
     public bool Reactions = true;
-    public string Pack = "Sassy";
+    public string Pack = VoicePack.DefaultName;
     public override void DrawCustom(UITree tree, WorldState ws) => VoiceService.Instance?.DrawSettings();
 }

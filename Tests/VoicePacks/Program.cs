@@ -8,7 +8,7 @@ Service.Config.Initialize(); Service.LuminaGameData = new Lumina.GameData(args[^
 BossModule.WindowConfig.M12SBetaGuidance = true;
 var seen = new Dictionary<string,int>();
 var spoken = new Dictionary<string,int>();
-var shipped = new VoicePack(Path.Combine(AppContext.BaseDirectory, "BundledVoices"), "Sassy");
+var shipped = new VoicePack(Path.Combine(AppContext.BaseDirectory, "BundledVoices"), "Qwen");
 var clips = 0;
 var directors = Enumerable.Range(0,8).Select(_ => new VoiceDirector()).ToArray();
 void Count(Dictionary<string,int> counts, string key) => counts[key] = 1 + counts.GetValueOrDefault(key);

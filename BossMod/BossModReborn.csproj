@@ -58,7 +58,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Update="Voice/Recordings/Sassy/*.wav" CopyToOutputDirectory="PreserveNewest" TargetPath="BundledVoices/Sassy/%(Filename)%(Extension)" />
+    <None Update="Voice/Recordings/Qwen/*.wav" CopyToOutputDirectory="PreserveNewest" TargetPath="BundledVoices/Qwen/%(Filename)%(Extension)" />
     <None Update="BossModRewired.NAudio.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="DalamudPackager" Version="15.0.0" />

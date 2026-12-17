@@ -36,7 +36,7 @@ static class Checks
     {
         Service.Config.Initialize();
         var config = Service.Config.Get<VoiceConfig>();
-        Check(config.Enabled && config.Pack == "Sassy" && config.Universal && config.Reactions && config.M12S && config.Volume > 0, "default Sassy voice and categories");
+        Check(config.Enabled && config.Pack == "Qwen" && config.Universal && config.Reactions && config.M12S && config.Volume > 0, "default Qwen voice and categories");
         Check(VoiceTriggers.Hint("Stop everything!",false,false) == "stop", "stop");
         Check(VoiceTriggers.Hint("Move!",true,false) == "move", "move");
         Check(VoiceTriggers.Hint("Turn away from gaze!",true,false) == "away", "gaze");
@@ -65,16 +65,29 @@ static class Checks
                 existing.Deserialize(System.Text.Json.JsonSerializer.SerializeToElement(new { Volume = saved }), Serialization.BuildSerializationOptions());
                 Check(existing.Volume == saved, "preserve saved volume");
             }
-            var stale = dir.CreateSubdirectory("previous");
-            var bundle = stale.CreateSubdirectory("Sassy");
-            File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(bundle.FullName, "dodge_6.wav"));
-            Check(!new VoicePack(dir.FullName, "Sassy", stale.FullName).Clips.ContainsKey("dodge"), "ignore leftover bundled dodge take");
-            Check(new VoicePack(stale.FullName, "Sassy").Clips["dodge"].Count == 1, "local custom dodge still supported");
+            foreach (var name in new[] { "Sassy", "Serious", "Nicole" })
+            {
+                var old = dir.CreateSubdirectory(name);
+                File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(old.FullName, "stack.wav"));
+                Check(!VoicePack.AvailableNames(dir.FullName).Contains(name) && File.Exists(Path.Combine(old.FullName, "stack.wav")), "retired pack hidden without deleting files");
+            }
             foreach (var (value, expected) in new (float, float)[] { (-1, 0), (0, 0), (30, .3f), (100, 1), (150, 1.5f), (200, 1.5f), (float.NaN, 0) })
                 Check(new VoiceConfig { Volume = value }.PlaybackVolume() == expected, "volume limits");
-            foreach (var cue in VoiceCue.All.Where(c => c.Group != VoiceGroup.M12S))
-                Check(installed.Clips[cue.Id].Count >= (cue.Id == "dodge" ? 5 : 6), $"variations for {cue.Id}");
-            Check(installed.Clips["dodge"].All(p => !Path.GetFileName(p).Equals("dodge_6.wav", StringComparison.OrdinalIgnoreCase)), "retired dodge excluded");
+            Check(installed.Skipped == 0 && installed.Clips.Count == 47, "exact bundle");
+            foreach (var cue in VoiceCue.All)
+            {
+                Check(installed.Clips[cue.Id].Count == 12, $"variations for {cue.Id}");
+                string? previous = null;
+                for (int n = 0; n < 4; n++)
+                {
+                    var cycle = Enumerable.Range(0, 12).Select(_ => installed.Pick(cue.Id)).ToArray();
+                    Check(cycle.Distinct().Count() == 12 && cycle[0] != previous, $"shuffle for {cue.Id}");
+                    previous = cycle[^1];
+                }
+            }
+            var roast = Path.Combine(bundled, config.Pack, "wipe.wav");
+            Check(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(roast))) ==
+                "4ddf52e8db640cd814b2c764dc4c248e2184166805f301c96378511177a7e881", "original Qwen 1.7B roast");
             Check(starter.All(installed.Clips.ContainsKey), "default pack includes every starter cue");
             Check(VoiceCue.All.All(c => installed.Clips.ContainsKey(c.Id)), "complete bundled pack");
             Check(VoiceTriggers.Hint("NOW: GRAB THE NE DEFAMATION TETHER",true,true)=="tether","Idyllic grab");
@@ -121,13 +134,13 @@ static class Checks
             gains.Sort();
             Console.WriteLine($"Leveling at 70% across {gains.Count} recordings, gain in dB: min {gains.First():f2}, median {gains[gains.Count / 2]:f2}, max {gains.Last():f2}");
             Check(gains[gains.Count / 2] > 2, "audible median gain");
-            Check(new VoicePack(dir.FullName, "Serious", bundled).Clips.Count == 0, "no Sassy bleed into custom packs");
-            var folder = dir.CreateSubdirectory("Sassy");
+            Check(new VoicePack(dir.FullName, "Custom", bundled).Clips.Count == 0, "no Qwen bleed into custom packs");
+            var folder = dir.CreateSubdirectory("Qwen");
             foreach (var f in new[] { "stack.wav", "stack_2.wav", "stack_3.wav", "other.wav", "stack_foo.wav", "stack.mp3.exe" })
                 File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(folder.FullName, f));
-            var overridden = new VoicePack(dir.FullName, "Sassy", bundled);
+            var overridden = new VoicePack(dir.FullName, "Qwen", bundled);
             Check(overridden.Clips["stack"].All(c => Path.GetDirectoryName(c) == folder.FullName) && overridden.Clips.ContainsKey("spread"), "local takes replace only their cue");
-            var pack = new VoicePack(dir.FullName, "Sassy");
+            var pack = new VoicePack(dir.FullName, "Qwen");
             Check(pack.Clips.Count == 1 && pack.Clips["stack"].Count == 3 && pack.Skipped == 2, "scan approved audio only");
             Check(!VoicePack.ValidName(@"..\other") && !VoicePack.ValidName("C:/"), "folder escape");
             var last = "";
@@ -138,12 +151,12 @@ static class Checks
                 last = next;
             }
             using (var zip = ZipFile.OpenRead(pack.Export()))
-                Check(zip.Entries.Count == 3 && zip.Entries.All(e => e.FullName.StartsWith("Sassy/stack") && e.FullName.EndsWith(".wav")), "audio-only archive");
+                Check(zip.Entries.Count == 3 && zip.Entries.All(e => e.FullName.StartsWith("Qwen/stack") && e.FullName.EndsWith(".wav")), "audio-only archive");
             var extras = folder.CreateSubdirectory("Extras");
             foreach (var n in new[] { "stack_2.mp3", "stack_4.wav", "stack_5.wav", "stack_6.wav", "move_8.wav" })
                 File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(extras.FullName, n));
-            var extended = new VoicePack(dir.FullName, "Sassy", bundled);
-            Check(extended.Clips["stack"].Count == 6 && extended.Clips["move"].Count == installed.Clips["move"].Count + 1, "extras merge with local or bundled calls");
+            var extended = new VoicePack(dir.FullName, "Qwen", bundled);
+            Check(extended.Clips["stack"].Count == 6 && extended.Clips["move"].Count == installed.Clips["move"].Count, "extras merge within take limit");
             Check(extended.Clips["move"].Contains(installed.Clips["move"][0]), "first take preserved");
             last = "";
             for (int pass = 0; pass < 12; pass++)

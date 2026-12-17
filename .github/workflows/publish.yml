@@ -96,10 +96,12 @@ jobs:
             if (!(Test-Path (Join-Path build $file))) { throw "Missing voice dependency $file" }
           }
 
-          $takes = Get-ChildItem BossMod/Voice/Recordings/Sassy/*.wav
-          if (($takes | Group-Object { $_.BaseName.Split("_")[0] }).Count -lt 47) { throw "Incomplete Sassy voice pack" }
+          $takes = Get-ChildItem BossMod/Voice/Recordings/Qwen/*.wav
+          $groups = $takes | Group-Object { $_.BaseName.Split("_")[0] }
+          if ($groups.Count -ne 47 -or ($groups | Where-Object Count -ne 12)) { throw "Incomplete Qwen voice pack" }
+          if ((Get-ChildItem build/BundledVoices -Recurse -File).Count -ne 564) { throw "Unexpected bundled files" }
           foreach ($take in $takes) {
-            $installed = Join-Path build/BundledVoices/Sassy $take.Name
+            $installed = Join-Path build/BundledVoices/Qwen $take.Name
             if ((Get-FileHash $take.FullName).Hash -ne (Get-FileHash $installed).Hash) { throw "Voice clip missing or changed $take" }
           }
 

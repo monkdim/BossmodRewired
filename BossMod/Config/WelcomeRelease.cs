@@ -15,8 +15,8 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("Mic check", "Sassy has 142 takes across 47 alerts. New setups start at 107% volume. Your saved volume stays the same. Use Test alert in Voice packs to hear it. The pack contains explicit language."),
-        new("Your usual spot", "Under Party roles assignment, turn on eight-player auto-assignment and choose your preferred slot. Returning groups can reuse saved layouts. A shared static plan takes priority."),
-        new("More fights, more calls", "New cast warnings cover parts of Alexander, Deltascape V2.0, the Striking Tree (Hard) and the Copied Factory. Universal alerts also play alongside M12S personal instructions.")
+        new("New voice, same attitude", "Qwen 1.7B replaces the old voice packs with 564 AI-generated clips. Expect explicit language. Your volume and alert switches stay as you set them."),
+        new("Twelve takes per call", "Each of the 47 calls shuffles through twelve lines before repeating. That includes universal warnings, personal M12S calls and reactions."),
+        new("Mic check", "Use Test alert under Voice packs to check your volume. Expand a category and click Preview to hear different takes. Turn off Reactions to skip the roasts.")
     ];
 }

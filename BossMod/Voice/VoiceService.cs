@@ -45,10 +45,12 @@ public sealed class VoiceService : IDisposable
         _pack = null;
         Try(() =>
         {
-            Directory.CreateDirectory(Path.Combine(_root, "Sassy"));
-            Directory.CreateDirectory(Path.Combine(_root, "Serious"));
-            _names = Directory.EnumerateDirectories(_root).Select(d => Path.GetFileName(d)).Where(VoicePack.ValidName).Order().ToArray();
-            if (!_names.Contains(_config.Pack)) _config.Pack = "Sassy";
+            _names = VoicePack.AvailableNames(_root);
+            if (!_names.Contains(_config.Pack))
+            {
+                _config.Pack = VoicePack.DefaultName;
+                _config.Modified.Fire();
+            }
             _pack = new(_root, _config.Pack, _bundledRoot);
             _status = _pack.Skipped > 0 ? $"{_pack.Skipped} takes skipped. Check filenames and file sizes." : "";
         });
@@ -165,8 +167,8 @@ public sealed class VoiceService : IDisposable
         if (ImGui.Button("Open VoicePacks folder")) Try(() => Process.Start(new ProcessStartInfo(_root) { UseShellExecute = true }));
         ImGui.SameLine();
         if (ImGui.Button("Refresh packs")) Refresh();
-        ImGui.TextWrapped("Sassy includes explicit language. Add clips in VoicePacks/Sassy to replace a call or Sassy/Extras to add new takes. Each take plays once per shuffle.");
-        ImGui.TextWrapped("Put WAV or MP3 clips inside a pack folder. Use stack.wav, stack_2.mp3, etc. Up to 8 takes per cue, 6 seconds and 4 MB each. Refresh after edits. Missing clips stay silent.");
+        ImGui.TextWrapped("Qwen 1.7B uses locally played, AI-generated speech with explicit language. Each take plays once per shuffle. Replace a cue by putting your own takes in VoicePacks/Qwen.");
+        ImGui.TextWrapped($"Use WAV or MP3 files like stack.wav, stack_2.mp3, etc. Up to {VoicePack.MaxTakes} takes per cue, 6 seconds and 4 MB each. Refresh after edits. Missing clips stay silent.");
         ImGui.TextWrapped("To install a shared pack, extract its folder into VoicePacks. To share yours, send the exported ZIP yourself. Only recognized audio files are included.");
         if (_export?.IsCompleted == true)
         {
@@ -198,7 +200,7 @@ public sealed class VoiceService : IDisposable
                         Play(pack.Pick(cue.Id), VoiceOutput.PreviewPriority);
                 }
                 ImGui.TextWrapped(takes == null
-                    ? "Missing   " + (_config.Pack == "Serious" ? cue.Serious : cue.Sassy)
+                    ? "Missing   " + cue.Serious
                     : string.Join("  ", takes.Select(s => Path.GetFileName(s))));
             }
         }

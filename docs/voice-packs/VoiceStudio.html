@@ -16,9 +16,9 @@
 </section>
 <details><summary>How to record, save, and install</summary><ol>
 <li>Press Record, allow microphone access, speak, then Stop. Aim for one to two seconds with little silence up front. Recording stops automatically after five seconds.</li>
-<li>Listen back. Keep up to eight takes per cue. Each voice style has its own takes. Save each style separately. Closing or refreshing this page clears all recordings.</li>
+<li>Listen back. Keep up to twelve takes per cue. Each voice style has its own takes. Save each style separately. Closing or refreshing this page clears all recordings.</li>
 <li>Save a ZIP even if you only have a few lines. Verify the ZIP before closing. Sassy falls back to the bundled takes. Other folders skip missing lines. Keep the WAV filenames as written.</li>
-<li>In the plugin, open Settings → Voice packs → Open VoicePacks folder. Extract the ZIP there. Your folder should look like <code>VoicePacks/Sassy/provoke.wav</code>. Rename Sassy before merging if you want to keep an older pack.</li>
+<li>In the plugin, open Settings → Voice packs → Open VoicePacks folder. Extract the ZIP there. Your folder should look like <code>VoicePacks/My Sassy/provoke.wav</code>. Rename My Sassy before merging if you want to keep an older pack.</li>
 <li>Refresh packs. Select your folder, turn on recorded callouts and Preview a clip. For all M12S calls use the readability beta and set party roles. You can send friends the ZIP yourself. Your custom clips stay local unless you share them.</li>
 <li>If your browser blocks local recording, use a recorder of your choice. Save mono or stereo WAV or MP3, at most 6 seconds and 4 MB each. Use <code>stack.wav</code>, <code>stack_2.wav</code>, etc.</li></ol></details>
 <div class="filters"><select id="group" aria-label="Filter"><option value="Starter">Start here (12)</option><option value="More">Beyond the starter pack (35)</option><option value="All">All cues</option><option>Universal</option><option>M12S</option><option>Reaction</option></select><input id="find" type="search" placeholder="Find a callout" aria-label="Find a callout"><label><input id="missing" type="checkbox"> Missing only</label></div>
@@ -35,7 +35,7 @@ function filtered(){const g=$("group").value,k=$("find").value.trim().toLowerCas
  return list.filter(c=>(!$("missing").checked||!all[style][c[0]]?.length)&&[c[0],c[2],line(c)].join(" ").toLowerCase().includes(k))}
 function library(){const list=filtered();$("library").replaceChildren();for(const c of list){
  const n=all[style][c[0]]?.length||0,b=document.createElement("button");b.className="cue"+(c[0]===id?" sel":"");b.disabled=busy;
- b.innerHTML='<span class="'+(n?"has":"")+'">'+(n?"✓":"○")+'</span><b>'+c[2]+'<small>'+c[0]+'.wav</small></b><span class="sample">'+line(c)+'</span><span class="count">'+(n?n+"/8":"")+'</span>';
+ b.innerHTML='<span class="'+(n?"has":"")+'">'+(n?"✓":"○")+'</span><b>'+c[2]+'<small>'+c[0]+'.wav</small></b><span class="sample">'+line(c)+'</span><span class="count">'+(n?n+"/12":"")+'</span>';
  b.onclick=()=>{id=c[0];draw();$("booth").scrollIntoView({block:"center"})};$("library").append(b)}
  if(!list.length)$("library").textContent="No matching cues. Try All cues or clear the search."}
 const alternate={"provoke":"Provoke! That's your man now.","shirk":"Shirk, babe. Give him back.","clip":"Oh, so we're doing PvP now?","wipe":"Beautiful. Now let's try it with our monitors on.","no-candy":"Put it BACK. You already had one.","stack":"Stack, bitch. It's a group project.","spread":"Spread. I said personal space.","dodge":"Move, girl. That orange is not your color.","face":"Line it up. Red on green.","route":"Around the boss, Miss GPS.","cleanse":"Esuna, babe. I'm on a timer.","blocked":"Spot's blocked. Don't force it."};
@@ -43,7 +43,7 @@ function draw(){
  const c=current(),n=Object.values(all[style]).filter(x=>x.length).length;
  $("trigger").textContent=c[5]+" / "+c[2];$("quote").textContent=style==="Sassy" && takes().length%2 && alternate[id] || line(c);$("file").textContent=name(id,Math.min(takes().length,7));
  $("progress").textContent=n+" / "+cues.length+" recorded";$("meter").value=n;
- $("save").disabled=busy||!n;$("record").disabled=busy||takes().length>=8;$("stop").disabled=recorder?.state!=="recording";
+ $("save").disabled=busy||!n;$("record").disabled=busy||takes().length>=12;$("stop").disabled=recorder?.state!=="recording";
  for(const key of ["style","next","missing","group","find"])$(key).disabled=busy;
  for(const u of urls)URL.revokeObjectURL(u);urls=[];$("takes").replaceChildren();
  takes().forEach((blob,i)=>{let row=document.createElement("div"),a=document.createElement("audio"),tag=document.createElement("code"),remove=document.createElement("button");tag.textContent=name(id,i);a.controls=true;a.src=URL.createObjectURL(blob);urls.push(a.src);remove.textContent="Remove";remove.disabled=busy;remove.onclick=()=>{takes().splice(i,1);dirty.add(style);draw()};row.append(tag,a,remove);$("takes").append(row)});
@@ -56,7 +56,7 @@ function wav(samples,rate){let buf=new ArrayBuffer(44+2*samples.length),v=new Da
 function release(){clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());stream=null}
 function done(){release();busy=false;recorder=null;context?.close().catch(()=>{});context=null;draw()}
 $("record").onclick=async()=>{
- if(busy||takes().length>=8)return;busy=true;document.querySelectorAll("audio").forEach(a=>a.pause());draw();note("Waiting for microphone permission…");
+ if(busy||takes().length>=12)return;busy=true;document.querySelectorAll("audio").forEach(a=>a.pause());draw();note("Waiting for microphone permission…");
  try{
  context=new AudioContext({sampleRate:44100});
  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false});
@@ -99,7 +99,7 @@ async function archive(folder,clips){
 }
 $("save").onclick=async()=>{
  busy=true;draw();
- try{const zip=await archive(style,all[style]),a=document.createElement("a");a.href=URL.createObjectURL(zip);a.download="Rewired-"+style+".zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty.delete(style);note("Check Downloads for "+a.download+" before closing this page.")}
+ try{const zip=await archive("My "+style,all[style]),a=document.createElement("a");a.href=URL.createObjectURL(zip);a.download="Rewired-"+style+".zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty.delete(style);note("Check Downloads for "+a.download+" before closing this page.")}
  catch(e){note("Could not save. Keep this page open and try again.",true)}
  finally{busy=false;draw()}
 };

@@ -18,7 +18,7 @@
 <li>Read the big line. The pink direction is just for you. Hit the mechanic first, then land the joke. Aim for 1–2 seconds. Wipes can run longer. Recording stops after 5 seconds.</li>
 <li>Each line has its own file. Listen back and retake it if you want. A new successful take replaces only this card. Next missing skips completed cards.</li>
 <li>Save often. Audio stays in this tab until you save a ZIP. Closing or refreshing the page clears unsaved work. To continue later, open this page and load your last Encore ZIP. Use the same browser to record or resume in Chrome or Edge.</li>
-<li>The ZIP contains only your new takes in Sassy/Extras. Keep it for the next plugin build. If recording is blocked, record WAV files separately with the filenames shown here.</li>
+<li>The ZIP contains only your new takes in My Encore. Keep it for the next plugin build. If recording is blocked, record WAV files separately with the filenames shown here.</li>
 <li>Stack already has two readings of the same line. Dodge has five lines. Every other situation has six.</li></ol></details>
 <div class="filters"><select id="group" aria-label="Choose a cue"><option value="all">All 79 lines</option><option value="common">Frequent calls</option><option value="reactions">Reactions</option></select><input id="find" type="search" placeholder="Search lines or directions" aria-label="Search"><label><input type="checkbox" id="missing"> Missing only</label></div>
 <div id="library"></div><p class="sub">A clip means your spread hit a teammate. Who stepped into whose circle is between you and the replay.</p></main><script>
@@ -103,7 +103,7 @@ async function archive(folder,clips){
 }
 // Only import uncompressed WAV entries made by this studio. Never extract paths.
 function restore(bytes){
- const v=new DataView(bytes.buffer),u=i=>v.getUint32(i,true),w=i=>v.getUint16(i,true),allowed=new Map(cards.map(c=>["Sassy/Extras/"+name(c.file),c.file])),add={};
+ const v=new DataView(bytes.buffer),u=i=>v.getUint32(i,true),w=i=>v.getUint16(i,true),allowed=new Map(cards.flatMap(c=>["My Encore/","Sassy/Extras/"].map(prefix=>[prefix+name(c.file),c.file]))),add={};
  let pos=0;
  while(u(pos)===0x04034b50){
   const len=u(pos+18),start=pos+30+w(pos+26)+w(pos+28),end=start+len;
@@ -128,7 +128,7 @@ $("open").onchange=async e=>{
  finally{e.target.value="";busy=false;draw()}};
 $("save").onclick=async()=>{
  busy=true;draw();
- try{const zip=await archive("Sassy/Extras",clips),a=document.createElement("a");a.href=URL.createObjectURL(zip);a.download="Rewired-Sassy-Encore.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty=false;note("Check Downloads for "+a.download+" before closing this page.")}
+ try{const zip=await archive("My Encore",clips),a=document.createElement("a");a.href=URL.createObjectURL(zip);a.download="Rewired-Sassy-Encore.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty=false;note("Check Downloads for "+a.download+" before closing this page.")}
  catch(e){note("Could not save. Keep this page open and try again.",true)}
  finally{busy=false;draw()}
 };
