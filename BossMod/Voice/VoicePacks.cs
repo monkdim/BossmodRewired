@@ -35,8 +35,16 @@ public sealed class VoicePack
         }
         // A local Sassy recording replaces all bundled takes for its cue. Custom packs stay independent.
         if (bundledRoot != null && name == "Sassy" && Directory.Exists(Path.Combine(bundledRoot, name)))
+        {
             foreach (var (cue, files) in new VoicePack(bundledRoot, name).Clips)
-                Clips.TryAdd(cue, files);
+            {
+                // An in-place update can leave the retired 1.40.0.0 take on disk.
+                // Reserve this filename in the bundled pack only. Local overrides still work.
+                if (cue == "dodge")
+                    files.RemoveAll(path => Path.GetFileName(path).Equals("dodge_6.wav", StringComparison.OrdinalIgnoreCase));
+                if (files.Count != 0) Clips.TryAdd(cue, files);
+            }
+        }
         // Explicit opt-in to extending Sassy. Keep existing local replacements
         // and never overwrite a numbered take, even if its format differs.
         if (name == "Sassy" && Directory.Exists(Path.Combine(Folder, "Extras")))

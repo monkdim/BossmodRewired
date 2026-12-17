@@ -58,11 +58,23 @@ static class Checks
             string[] starter = ["stack", "spread", "dodge", "clip", "wipe", "provoke", "shirk", "no-candy", "blocked", "face", "route", "cleanse"];
             Check(installed.TestClip() == installed.Clips["stack"][0] && installed.TestClip() == installed.TestClip(), "repeatable test clip");
             Check(new VoicePack(dir.FullName, "Serious").TestClip() == null, "empty pack test");
-            Check(config.Volume == 70 && config.PlaybackVolume() == .70f, "shared test and live volume");
+            Check(config.Volume == 107 && config.PlaybackVolume() == 1.07f, "shared default test and live volume");
+            foreach (var saved in new[] { 0, 70, 107, 128 })
+            {
+                var existing = new VoiceConfig();
+                existing.Deserialize(System.Text.Json.JsonSerializer.SerializeToElement(new { Volume = saved }), Serialization.BuildSerializationOptions());
+                Check(existing.Volume == saved, "preserve saved volume");
+            }
+            var stale = dir.CreateSubdirectory("previous");
+            var bundle = stale.CreateSubdirectory("Sassy");
+            File.Copy(Path.Combine(silent, "silent.wav"), Path.Combine(bundle.FullName, "dodge_6.wav"));
+            Check(!new VoicePack(dir.FullName, "Sassy", stale.FullName).Clips.ContainsKey("dodge"), "ignore leftover bundled dodge take");
+            Check(new VoicePack(stale.FullName, "Sassy").Clips["dodge"].Count == 1, "local custom dodge still supported");
             foreach (var (value, expected) in new (float, float)[] { (-1, 0), (0, 0), (30, .3f), (100, 1), (150, 1.5f), (200, 1.5f), (float.NaN, 0) })
                 Check(new VoiceConfig { Volume = value }.PlaybackVolume() == expected, "volume limits");
             foreach (var cue in VoiceCue.All.Where(c => c.Group != VoiceGroup.M12S))
-                Check(installed.Clips[cue.Id].Count >= 6, $"six takes for {cue.Id}");
+                Check(installed.Clips[cue.Id].Count >= (cue.Id == "dodge" ? 5 : 6), $"variations for {cue.Id}");
+            Check(installed.Clips["dodge"].All(p => !Path.GetFileName(p).Equals("dodge_6.wav", StringComparison.OrdinalIgnoreCase)), "retired dodge excluded");
             Check(starter.All(installed.Clips.ContainsKey), "default pack includes every starter cue");
             Check(VoiceCue.All.All(c => installed.Clips.ContainsKey(c.Id)), "complete bundled pack");
             Check(VoiceTriggers.Hint("NOW: GRAB THE NE DEFAMATION TETHER",true,true)=="tether","Idyllic grab");
@@ -99,7 +111,9 @@ static class Checks
             {
                 var original = Measure(file, .70f, false);
                 var balanced = Measure(file, .70f, true);
+                var standard = Measure(file, config.PlaybackVolume(), config.LevelSpeech);
                 var boost = Measure(file, 1.5f, true);
+                Check(standard.energy > balanced.energy && standard.energy <= boost.energy, "default boost within slider range");
                 Check(original.samples == balanced.samples && balanced.samples == boost.samples, "levels preserve duration");
                 Check(boost.energy > balanced.energy, "boost is effective");
                 gains.Add(10 * Math.Log10(balanced.energy / original.energy));

@@ -7,7 +7,7 @@ public sealed class VoiceConfig : ConfigNode
     public bool Enabled = true;
     [PropertyDisplay("Boost and balance recorded voices", tooltip: "Makes quieter speech easier to hear and limits peaks. Also applies to previews. Turn off at 100% or below for the original mix.")]
     public bool LevelSpeech = true;
-    public float Volume = 70;
+    public float Volume = 107;
     public float PlaybackVolume() => float.IsFinite(Volume) ? Math.Clamp(Volume / 100, 0, 1.5f) : 0;
     [PropertyDisplay("Universal mechanics (all supported duties, including M12S)")]
     public bool Universal = true;
