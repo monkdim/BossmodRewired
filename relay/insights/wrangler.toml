@@ -1,0 +1,22 @@
+name = "bossmod-rewired-insights"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+[observability]
+enabled = false
+[triggers]
+crons = ["17 1 * * *"]
+[[durable_objects.bindings]]
+name = "COUNTERS"
+class_name = "RewiredCounters"
+
+[[migrations]]
+tag = "insights-v1"
+new_sqlite_classes = ["RewiredCounters"]
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "42017"
+simple = { limit = 120, period = 60 }
+
+[vars]
+DATASET = "production"

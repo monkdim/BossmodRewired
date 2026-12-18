@@ -1,0 +1,289 @@
+[
+ [
+  "Role positions from recordings",
+  "436e673125",
+  "Replay analysis already existed",
+  "Replay analysis already existed",
+  "Rewired groups actual player locations by job assignment and mechanic. The underlying replay engine is inherited."
+ ],
+ [
+  "Live mechanic timer bars",
+  "7499a464a2",
+  "State-machine timers",
+  "State-machine timers",
+  "The later cactbot import is the clearer difference. Generic combat timing predates the fork."
+ ],
+ [
+  "Automatic duty export",
+  "68a5452439",
+  "Replay recording",
+  "Already had a request for missing fights",
+  "Rewired automatically produces local exports, including unsupported duties. This first step does not send data."
+ ],
+ [
+  "Export an entire replay folder",
+  "8c88ebb6cf",
+  "No matching feature found",
+  "No matching feature found",
+  "Batch generation of fight summaries, separate from recording and replay playback."
+ ],
+ [
+  "Arena inference from player movement",
+  "bfe4b1cfc4",
+  "Authored arenas",
+  "Authored arenas",
+  "Estimates the room from observations and withholds shapes when the evidence is weak."
+ ],
+ [
+  "Pool pulls for one boss",
+  "0dbf9891d0",
+  "Analysis tools",
+  "Analysis tools",
+  "Combines observations within the export. Cross-recording revocation came in October."
+ ],
+ [
+  "cactbot timelines in live timer bars",
+  "2b5117fdf0",
+  "No matching feature found",
+  "No matching feature found",
+  "Imports cactbot fight data and uses it in the plugin. Credit for the source timelines belongs to cactbot."
+ ],
+ [
+  "Learned positions during a cast",
+  "33806aaebf",
+  "Authored hints",
+  "Authored hints",
+  "Uses previously observed positions while the same mechanic is casting."
+ ],
+ [
+  "Automatic summary uploads",
+  "e6477e1ee7",
+  "d0e60ae8b|Optional anonymous replay upload when recording stops",
+  "e12406745|Manual replay upload and library",
+  "Opt-in. Automatic export calls the sender. Sends summary data. Full recordings came later."
+ ],
+ [
+  "Per-player contributions and actions",
+  "a686612934",
+  "Replay event inspection",
+  "Replay event inspection",
+  "Optional pull contributions, later expanded to include button usage and movement cost."
+ ],
+ [
+  "In-plugin feedback and issue workflow",
+  "6fe8bb747d",
+  "No matching workflow found",
+  "No matching workflow found",
+  "The routed feedback workflow is separate from Dalamud’s generic feedback option."
+ ],
+ [
+  "Rendering overhaul",
+  "dbb6bfb6ee",
+  "Related rendering code",
+  "Source of the merge",
+  "Rewired brought this over from Reborn. No first claimed."
+ ],
+ [
+  "Welcome and version notes",
+  "cf6a60d73d",
+  "7aa4d371a|Earlier changelog visible on mainline",
+  "No equivalent update prompt found in reviewed build",
+  "The original already generated prompts for new settings. Rewired wrote its own welcome and release notes."
+ ],
+ [
+  "Withdraw contradicted hints",
+  "9d29d51cb0",
+  "No matching feature found",
+  "No matching feature found",
+  "Combines independent recordings and stops recommending a learned spot when newer observations conflict."
+ ],
+ [
+  "Context-aware position storage",
+  "c77c33a7ed",
+  "No matching feature found",
+  "No matching feature found",
+  "Separates situations that share an action ID and compacts the evidence saved locally."
+ ],
+ [
+  "M12S Banana Codex personal guidance",
+  "1e31ad17a5",
+  "15954190b|Banana Codex config in the original",
+  "f11cdc4b9|Banana Codex option reaches Reborn main",
+  "The additional personal markers and instructions are the distinction. The strategy predates Rewired."
+ ],
+ [
+  "Curtain Call cone and debuff instructions",
+  "5d01b64a60",
+  "1139ce89d|Curtain Call cone logic",
+  "6f608196e|Earlier Curtain Call work",
+  "Adds a visual response to the player’s debuff. Both other projects already had parts of the solution."
+ ],
+ [
+  "FRU NAUR preset for P1 and P2",
+  "f27a42d805",
+  "Per-mechanic options",
+  "078172423|Opt-in NAUR support",
+  "Both projects added FRUNaur.cs. Rewired uses assignment helpers. Reborn uses preset tables and configurable variants. NAUR developed the strategy."
+ ],
+ [
+  "FRU NAUR for P3 through P5",
+  "eba3ea331b",
+  "No named FRU preset found",
+  "078172423|Late phases",
+  "Both cover Darklit, Akh Morn and Polarizing Strikes. Rewired enables personal guidance by default. Counted with P1/P2 as one feature."
+ ],
+ [
+  "M12S Clone Relative and Banana Codex",
+  "21b968925a",
+  "15954190b|Banana Codex config in the original",
+  "f11cdc4b9|Banana Codex option reaches Reborn main",
+  "Rewired added assignment checks and made Banana Codex the Rep 2 default. Clone Relative was already the Rep 1 default in Reborn."
+ ],
+ [
+  "TEA P1 NAUR guidance",
+  "dc60c2734a",
+  "TEA encounter",
+  "TEA encounter",
+  "Personal NAUR Protean, doll and Drainage guidance. Other NAUR encounters are different comparisons."
+ ],
+ [
+  "Verified full recording evidence",
+  "c3925ed853",
+  "d0e60ae8b|Optional anonymous replay upload when recording stops",
+  "e12406745|Manual replay upload and library",
+  "Rewired builds a sanitized export. The original sends eligible anonymous replay files. Reborn can anonymize a copy."
+ ],
+ [
+  "Automatic full sharing and backfill",
+  "ccc17af1e8",
+  "d0e60ae8b|Optional anonymous replay upload when recording stops",
+  "e12406745|Manual replay upload and library",
+  "Rewired queues older recordings too and respects a prior opt-out. The original checkbox starts off. No comparable automatic historical upload found."
+ ],
+ [
+  "Resumable uploads",
+  "eb00b1151b",
+  "d0e60ae8b|Optional anonymous replay upload when recording stops",
+  "e12406745|Manual replay upload and library",
+  "Rewired supports chunk retries and serialized writes to the relay. A checksum alone does not give resume support."
+ ],
+ [
+  "M12S Rep 2 stack route",
+  "8e5652f5be",
+  "Replication solver",
+  "Replication solver",
+  "Personal route around danger between stacks. A general pathfinder is a different feature."
+ ],
+ [
+  "39 WIP modules promoted",
+  "fa2006f409",
+  "Mixed coverage",
+  "Most already enabled",
+  "Includes two Ultima phases under one encounter ID. See the duty comparison for the six Crystal Tower leads."
+ ],
+ [
+  "Pharos and Crystal Tower",
+  "0eafb157fc",
+  "Thanatos and Cloud earlier. No exact Pharos ID match.",
+  "Pharos earlier, two raids later",
+  "Thanatos and Cloud of Darkness cleared the default threshold here before Reborn."
+ ],
+ [
+  "Superchain step guidance",
+  "05a7a320c9",
+  "M12S mechanics",
+  "M12S mechanics",
+  "Personal steps and orb timing. The first GitHub release containing this change also includes Idyllic."
+ ],
+ [
+  "Idyllic DN uptime guidance",
+  "2695c995e6",
+  "Idyllic solver",
+  "Idyllic solver",
+  "Personal positioning and instructions for the selected strategy. Later updates repaired Doom tracking."
+ ],
+ [
+  "Static sync and in-world opacity",
+  "78ec0e943f",
+  "Existing party assignments",
+  "Window opacity and risk effects",
+  "Private room sync for leader roles and strategies, plus a slider for marks drawn in the game world. Window transparency is a different control."
+ ],
+ [
+  "Expanded encounter coverage",
+  "9de8ba70eb",
+  "Several earlier modules",
+  "078172423|Large module update",
+  "Includes Angra Mainyu. Earlier Rewired WIP edits did not enable it by default."
+ ],
+ [
+  "Moving local signs and floor marks",
+  "ffc54e2d9d",
+  "General arena overlays",
+  "General arena overlays",
+  "Matches an overhead symbol to a moving personal destination without moving public FFXIV waymarks."
+ ],
+ [
+  "Post-pull wipe window",
+  "ffc54e2d9",
+  "Replay events",
+  "Replay events",
+  "Initial wipe debrief. The compact copy format followed in a separate commit."
+ ],
+ [
+  "Compact copyable death summaries",
+  "6170ba50f1",
+  "Replay events",
+  "Replay events",
+  "A per-player summary after the pull, with expandable detail. Event data alone is not counted as a debrief."
+ ],
+ [
+  "Custom voice packs and recorder",
+  "181a54e050",
+  "No matching feature found",
+  "No matching feature found",
+  "Situation-based recorded lines, plus an authoring tool. The temporary idle stow option was removed in the following update."
+ ],
+ [
+  "Saved eight-player layouts",
+  "9b89abec1b",
+  "Party assignment tools",
+  "5e38dec57|Preferred role support",
+  "Rewired remembers recent complete lineups. Role preferences and automatic assignment existed earlier."
+ ],
+ [
+  "Voice balancing, test and volume",
+  "9b89abec1b",
+  "No matching feature found",
+  "No matching feature found",
+  "One slider covers the preview and in-fight output. The next patch removed the pumpkin take and set the initial volume to 107%."
+ ],
+ [
+  "A5N Hummelfaust",
+  "9b89abec1b",
+  "No dedicated module found",
+  "No dedicated module found",
+  "Dedicated Panzer Vor raidwide warning for action 5611. Do not confuse it with the similar A9N action."
+ ],
+ [
+  "Twelve voice takes per cue",
+  "82278d953",
+  "No matching feature found",
+  "No matching feature found",
+  "Qwen 1.7B pack with 564 clips across 47 categories."
+ ],
+ [
+  "DMU WTFDIG strategy selection",
+  "",
+  "No named preset found",
+  "e9637523d|DMU strategy support",
+  "Reborn main received additional DMU assignments. Our DMU remains WIP."
+ ],
+ [
+  "Horizontal timeline editor experiment",
+  "",
+  "455e86bbf|Horizontal timeline experiment",
+  "No equivalent confirmed",
+  "An editor experiment differs from live mechanic countdowns."
+ ]
+]

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Rewired · Insights</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f3f8;color:#1a2137;font:15px/1.48 "Segoe UI",system-ui,sans-serif;margin:0}
+header{background:#171a35;color:white}main,.shell{max-width:1320px;margin:auto;padding:24px 4%}header .shell{padding-bottom:0}
+.brand{font-weight:750;letter-spacing:2.5px;font-size:12px;color:#9dede0}.brand span{float:right;color:#c5c7ec;font-weight:400;letter-spacing:1px}
+nav,.tools,.stats{display:flex;flex-wrap:wrap;gap:12px}nav{gap:0;margin-top:20px}
+button,input,select{font:inherit;border:1px solid #d5d6e2;background:#fff;color:inherit;border-radius:9px;padding:9px 12px;max-width:100%}
+button{cursor:pointer}nav button{background:transparent;color:#cacfe6;border:none;border-bottom:3px solid transparent;border-radius:0;padding:12px 20px}
+nav button[aria-pressed=true],nav button:hover{border-color:#88ead2;color:white;background:#272b4e}
+h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.3px;margin:19px 0 0}h2{letter-spacing:-.5px;font-size:24px;margin:0 0 6px}h3{margin:12px 0}
+p{max-width:95ch;color:#535d76;margin:0 0 18px}.stats{margin-bottom:24px}.stats div,.panel{background:white;border:1px solid #dedfea;border-radius:15px;padding:17px 20px}.stats div{flex:1;min-width:145px}
+.stats b{display:block;font-size:28px;line-height:1.25;color:#403394}.stats small,small{color:#5b627b;font-size:13px}
+.panel{margin:14px 0;overflow:auto}.tools{align-items:center;margin:18px 0 12px}input{width:310px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th{white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#53597e;padding:10px;background:#f6f6fb}
+td{vertical-align:top;padding:16px 10px;border-bottom:1px solid #e9e9f2;min-width:96px}
+td:first-child{font-weight:650;min-width:170px;width:21%}td:last-child{min-width:240px}
+tr:hover{background:#fbfaff}a{color:#4c39a2;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+code{font-size:12px;display:inline-block;padding:2px 6px;border-radius:5px;background:#efedff;color:#5441aa}
+td a{white-space:nowrap}td small{display:block;margin-top:5px}.tag{display:inline-block;color:#096357;background:#dbf6f0;padding:3px 9px;border-radius:6px;white-space:nowrap;font-weight:600;font-size:13px}
+.hold{background:#ffe7dd;color:#943e25}.muted{background:#eff0f7;color:#555d7c}
+.bar{display:grid;grid-template-columns:minmax(102px,26%) 1fr minmax(32px,auto);align-items:center;gap:16px;margin:8px 0;font-variant-numeric:tabular-nums}
+.bar i{height:12px;border-radius:3px;background:#6858ba}.bar:nth-child(2n) i{background:#308982}
+.panel h3{margin-top:0}summary{cursor:pointer;font-weight:650}footer{color:#676f85;font-size:13px;margin:20px 0}
+@media(max-width:620px){nav button{padding:10px;font-size:13px}.stats div{min-width:128px;padding:12px}.panel{padding:12px}.brand span{display:none}td:first-child{min-width:135px}}
+</style>
+<header><div class="shell"><div class="brand">BOSSMOD / REWIRED <span>PRIVATE SNAPSHOT</span></div>
+<h1>Rewired insights</h1><nav id="nav"></nav></div></header>
+<main><div id="body"></div><footer>Offline snapshot. Only commit links open GitHub. Keep this copy private, especially for small groups.</footer></main>
+<script>
+const D=/*DATA*/null, el=id=>document.getElementById(id), body=el('body')
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const total=a=>a.reduce((s,v)=>s+v,0), entries=x=>Object.entries(x||{})
+const stats=items=>'<div class="stats">'+items.map(([n,t])=>'<div><b>'+esc(n)+'</b><small>'+esc(t)+'</small></div>').join('')+'</div>'
+const table=(headers,rows)=>'<div class="panel"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>No matches. Try a different search.</p>')+'</div>'
+const commit=c=>c.url?'<a target="_blank" rel="noreferrer" href="'+esc(c.url)+'" title="'+esc(c.title)+'">'+c.date+' <code>'+c.sha.slice(0,7)+'</code></a><small>'+esc(c.label)+'</small>':esc(c.label)
+function bars(title,rows){
+ const max=Math.max(1,...rows.map(r=>r[1]))
+ return '<section class="panel"><h3>'+esc(title)+'</h3>'+rows.map(([s,n])=>'<div class="bar"><span>'+esc(s)+'</span><i style="width:'+n*100/max+'%"></i><b>'+esc(n)+'</b></div>').join('')+(rows.length?'':'<small>No observations in this period.</small>')+'</section>'
+}
+function filter(data,opts,match,headers,row){
+ body.insertAdjacentHTML('beforeend','<div class="tools"><input id="search" type="search" placeholder="Search this view" aria-label="Search"><select aria-label="Filter" id="filter">'+opts.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><small id="count"></small></div><div id="results"></div>')
+ const draw=()=>{const q=el('search').value.toLowerCase().trim(),s=el('filter'),f=data.filter(r=>(!s.selectedIndex||match(r,s.value))&&JSON.stringify(r).toLowerCase().includes(q))
+ el('count').textContent=f.length+' of '+data.length
+ el('results').innerHTML=table(headers,f.map(row))}
+ el('search').oninput=el('filter').onchange=draw
+ draw()
+}
+function timeline(){
+ const n=D.features.filter(f=>f.cells.filter(c=>c.url).length>1).length
+ body.innerHTML=stats([[D.features.length,'Feature comparisons'],[n,'Dated on multiple projects'],[D.pending.length,'Commits awaiting review']])+
+ '<h2>When did each feature appear?</h2><p>Dates link to the earliest mainline commit identified for the scope shown. Some are related implementations. A missing date means the comparison is still open. Similar timing alone cannot establish copying.</p>'+
+ '<details class="panel"><summary>Repository snapshots and review queue</summary>'+D.heads.map((c,i)=>'<p>'+['Rewired','Reborn','Original'][i]+' · '+commit(c)+'</p>').join('')+D.pending.map(c=>'<p>'+esc(c.project)+' '+commit(c)+esc(c.title)+'</p>').join('')+'</details>'
+ filter(D.features,['All features','Multiple dated commits','Rewired only dated','Upstream only dated'],(r,s)=>s.startsWith('Multiple')?r.cells.filter(c=>c.url).length>1:s.startsWith('Rewired')?r.cells[0].url&&!r.cells.slice(1).some(c=>c.url):!r.cells[0].url,['Feature','Rewired','Reborn','Original','What changed'],r=>[esc(r.title),...r.cells.map(commit),esc(r.note)])
+}
+function audit(){
+ const a=D.audit, sum=k=>total(a.map(r=>r[k])),order=['Candidate','Extend','Hold WIP','Investigate','Need more','Active']
+ body.innerHTML=stats([[a.length,'Duties'],[sum('files'),'Distinct recording files'],[sum('sessions'),'Estimated sessions'],[sum('shared'),'Shared recordings']])+
+ '<h2>Replay review</h2><p>'+esc(D.auditDate)+' · Sessions group casts with matching action IDs and relative times. Counts include seven older exports rechecked. Cast totals use one view per session. Active actors count distinct registered enemy IDs. “Active” means at least one default-enabled module matched an actor. It does not certify the entire duty. Candidates need new logic.</p>'
+ filter([...a].sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)),['All duties',...order],(r,s)=>r.status===s,['Duty','Review','Files / sessions','Active actors','Evidence and next check'],r=>[esc(r.name)+'<small>Zone '+r.zone+'</small>','<span class="tag '+(r.status==='Active'?'muted':order.indexOf(r.status)>=2?'hold':'')+'">'+esc(r.status)+'</span>',r.files+' / '+r.sessions+'<small>'+r.casts+' casts</small>',r.modules+'<small>'+esc(r.actors)+'</small>',esc(r.note)])
+}
+function github(){
+ const g=D.github, list=entries(g.releases).sort((a,b)=>b[1].published.localeCompare(a[1].published)),clones=entries(g.clones).sort(),snap=entries(g.downloads).sort()
+ body.innerHTML=stats([[total(list.map(r=>r[1].count)),'ZIP downloads'],[list.length,'Release assets'],[clones.length?total(clones.map(r=>r[1][0])):'—','Clones in saved history']])+
+ '<h2>GitHub activity</h2><p>Captured '+esc(g.asOf)+'. Downloads include updates and verification requests. Clones can include CI jobs. Neither count identifies players or proves who read the code.</p>'+
+ bars('Clone events by UTC day',clones.map(([d,v])=>[d,v[0]]))+
+ (snap.length>1?bars('ZIP downloads since previous snapshot',snap.slice(1).map(([d,v],i)=>[d,total(entries(v).map(([k,n])=>Math.max(0,n-(snap[i][1][k]||0))))])):'<p>This is the first daily download snapshot. Later snapshots will show changes over time. Previous download dates cannot be inferred from the release dates.</p>')+
+ bars('Lifetime ZIP downloads by release · newest first',list.map(([v,r])=>[v,r.count]))
+}
+function usage(){
+ const a=D.usage.filter(x=>x.metric==='active'),days=a.filter(x=>x.period.length===10).sort((a,b)=>b.period.localeCompare(a.period)),months=a.filter(x=>x.period.length===7).sort((a,b)=>b.period.localeCompare(a.period))
+ body.innerHTML=stats([[days[0]?.n??'—','Daily active installations'],[months[0]?.n??'—','Calendar month active installations']])+
+ '<h2>Replay sharing statistics</h2><p>Only installations sharing full recordings with Rewired and allowing usage reports are counted. A random key rotates each month. Feature adoption shows enabled settings. Duty popularity counts each installation once per duty per UTC day. Updating may count an installation under two versions.</p>'
+ if(!days.length){body.insertAdjacentHTML('beforeend','<div class="panel"><h3>No installation data yet</h3>Daily activity, months, versions, duties and feature settings will appear here after reporting starts. Replay uploads and GitHub traffic are excluded.</div>');return}
+ body.insertAdjacentHTML('beforeend','<select id="day" aria-label="Report date">'+days.map(d=>'<option>'+esc(d.period)+'</option>').join('')+'</select><div id="breakdown"></div>'+bars('Daily active installations',days.map(d=>[d.period,d.n]))+bars('Monthly active installations',months.map(d=>[d.period,d.n])))
+ const draw=()=>{const list=prefix=>D.usage.filter(x=>x.period===el('day').value&&x.metric.startsWith(prefix+'/')).map(x=>[x.metric.split('/')[1],x.n]).sort((a,b)=>b[1]-a[1])
+ el('breakdown').innerHTML=bars('Versions in use',list('version'))+bars('Features enabled',list('feature'))+bars('Most played duties',list('duty').map(([id,n])=>[D.names[id]||'Duty '+id,n]))}
+ el('day').onchange=draw;draw()
+}
+const views={'Timeline':timeline,'Replays':audit,'GitHub':github,'Installations':usage}
+function show(name){for(const b of el('nav').children)b.setAttribute('aria-pressed',b.textContent===name); views[name]()}
+for(const name in views){let b=document.createElement('button');b.textContent=name;b.onclick=()=>show(name);el('nav').append(b)}
+show('Timeline')
+</script></html>

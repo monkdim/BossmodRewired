@@ -40,6 +40,22 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private MultiboxManager _mbox = null!;
     private PartyRolesManager _partyRoles = null!;
     private StaticSyncService _staticSync = null!;
+    private InsightsReporter _insights = null!;
+    private SetupConfig _sharingConfig = null!;
+    private InsightsConfig _insightsConfig = null!;
+    private static readonly string InsightsVersion = typeof(Plugin).Assembly.GetName().Version!.ToString(4);
+    private static string[] EnabledFeatures()
+    {
+        List<string> result = [];
+        if (Service.Config.Get<VoiceConfig>().Enabled) result.Add("voice");
+        if (Service.Config.Get<WipeDebriefConfig>().ShowAfterPull) result.Add("debrief");
+        if (Service.Config.Get<StaticSyncConfig>().Enabled) result.Add("static");
+        if (Service.Config.Get<StaticSyncConfig>().GroupView) result.Add("markers");
+        if (Service.Config.Get<PartyRolesConfig>().AlwaysAssignEightPlayerDuties) result.Add("roles");
+        if (BossModule.WindowConfig.M12SBetaGuidance) result.Add("m12beta");
+        return [.. result];
+    }
+
     private VoiceService _voices = null!;
     private WipeDebriefWindow _wipeDebrief = null!;
     private CancelCastTweak _cancelCastTweak = null!;
@@ -170,6 +186,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _partyRoles = new(_ws);
         _staticSync = new(_ws);
         _wipeDebrief = new(_ws);
+        _sharingConfig = Service.Config.Get<SetupConfig>();
+        _insightsConfig = Service.Config.Get<InsightsConfig>();
+        _insights = new(_dalamud.ConfigDirectory.FullName);
+        if (!_insightsConfig.Allowed(_sharingConfig)) _insights.Forget();
         _voices = new(_ws, _dalamud.ConfigDirectory.FullName, _dalamud.AssemblyLocation.DirectoryName!);
         _timelines = new(_ws);
 
@@ -249,6 +269,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _wndBossmod.Dispose();
         _configUI.Dispose();
         _partyRoles.Dispose();
+        _insights.Dispose();
         _voices.Dispose();
         _wipeDebrief.Dispose();
         _staticSync.Dispose();
@@ -399,6 +420,10 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _staticSync.Update();
         _wipeDebrief.Tick();
         _partyRoles.Update();
+        if (_insightsConfig.Allowed(_sharingConfig))
+            _insights.Tick(true, !_wndWelcome.IsOpen && !_wndSetup.IsOpen && _ws.Party.Player() != null && !Service.Condition[ConditionFlag.DutyRecorderPlayback], (int)_ws.CurrentCFCID, EnabledFeatures, InsightsVersion, DateTime.UtcNow, Environment.TickCount64);
+        else
+            _insights.Disable();
         _timelines.Update();
         _bossmod.Update();
         _zonemod.ActiveModule?.Update();

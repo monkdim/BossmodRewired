@@ -113,7 +113,7 @@ public sealed class StaticSyncService : IDisposable
     public void DrawSettings()
     {
         ImGui.TextWrapped("Works with 1â€“8 plugin users; non-plugin party members still have assigned roles. Only mechanic settings and roles are shared. Your display, opacity, beta guidance and automation choices stay yours.");
-        ImGui.TextWrapped("Shared settings: M12S, FRU and TEA. Group destination drawings: verified M12S destinations. Player names and raw character IDs are not sent; room-specific fingerprints identify party members.");
+        ImGui.TextWrapped("Shared settings: M12S, FRU and TEA. Only your own verified M12S destination is drawn. Player names and raw character IDs are not sent; room-specific fingerprints identify party members.");
         ImGui.TextWrapped(_client is { Connected: false } ? _client.Status : _status);
         if (_client != null) ImGui.TextUnformatted($"{(IsLeader ? "Leader" : "Member")} Â· {_peers.Select(p => p.Player).Distinct().Count()} connected Â· plan {_revision}");
         if (InCombat) ImGui.TextWrapped("Shared mechanic changes wait until the pull ends.");
@@ -126,7 +126,7 @@ public sealed class StaticSyncService : IDisposable
         if (_config.GroupView && BossModule.WindowConfig.WorldOverlayOpacityFactor == 0)
             ImGui.TextWrapped("Arena waymarks are hidden at 0% opacity. Raise In-world overlay opacity in the radar settings to see them.");
         if (_config.GroupView && Service.Config.Get<PartyRolesConfig>().AssignmentsPerSlot(_ws.Party).Length != 8)
-            ImGui.TextWrapped("Party markers are waiting for all eight unique party roles. Set them in Party roles assignment.");
+            ImGui.TextWrapped("Your marker is waiting for all eight unique party roles. Set them in Party roles assignment.");
         using (ImRaii.Disabled(_creating != null || InCombat))
         {
             if (ImGui.Button("Create a private static"))
@@ -175,60 +175,28 @@ public sealed class StaticSyncService : IDisposable
             || DateTime.UtcNow - _lastMessage > TimeSpan.FromSeconds(30))) return result;
         var roles = Service.Config.Get<PartyRolesConfig>();
         if (roles.AssignmentsPerSlot(_ws.Party).Length != 8) return result;
-        foreach (var (slot, actor) in module.Raid.WithSlot())
-        {
-            if (slot >= 8 || actor.IsDead) continue;
-            var role = (int)roles[_ws.Party.Members[slot].ContentId];
-            if (role >= 8 || M12Readability.Destination(module, slot, actor) is not { } destination) continue;
-            result.Add(new(actor, destination, role, slot == localSlot, M12Readability.AssignedSpotBlocked(module, slot, actor, destination)));
-        }
+        // Both the radar and the projected world use this single assignment.
+        if (localSlot != PartyState.PlayerSlot || module.Raid[localSlot] is not { IsDead: false } actor)
+            return result;
+        var role = (int)roles[_ws.Party.Members[localSlot].ContentId];
+        if (role is >= 0 and < 8 && M12Readability.Destination(module, localSlot, actor) is { } spot)
+            result.Add(new(actor, spot, role, true, M12Readability.AssignedSpotBlocked(module, localSlot, actor, spot)));
         return result;
     }
+
     public void DrawGroup(BossModule module, int localSlot)
     {
-        string[] labels = ["A Â· MT", "B Â· OT", "C Â· H1", "D Â· H2", "1 Â· M1", "2 Â· M2", "3 Â· R1", "4 Â· R2"];
-        var markers = GroupMarkers(module, localSlot);
-        foreach (var marker in markers)
-        {
-            var color = marker.Blocked ? Colors.Danger : marker.IsLocal ? Colors.Safe : 0xffdfb676u;
-            module.Arena.TextWorld(marker.Actor.Position + new WDir(0, 1.2f), labels[marker.Role], color);
-            var symbol = "[" + "ABCD1234"[marker.Role] + "]";
-            module.Arena.TextWorldBillboard(new Vector3(marker.Actor.PosRot.X, marker.Actor.PosRot.Y + 2.8f, marker.Actor.PosRot.Z), symbol, color, 0xff000000, 2, .75f);
-        }
-        foreach (var group in GroupDestinations(markers))
-        {
-            var first = group[0]; // Your exact spot is the anchor if shared with other roles.
-            var color = group.Any(m => m.Blocked) ? Colors.Danger : first.IsLocal ? Colors.Safe : 0xffdfb676u;
-            module.Arena.ZoneCircle(first.Destination, 0.9f, (color & 0x00ffffffu) | 0x28000000u);
-            module.Arena.ZoneCircleOutline(first.Destination, 0.9f, color);
-            module.Arena.ZoneCircleOutline(first.Destination, 1.15f, color);
-            var ownSymbol = "[" + "ABCD1234"[first.Role] + "]";
-            module.Arena.WorldWaymark(first.Destination, ownSymbol + (first.IsLocal ? " YOU" : ""), color);
-            var others = string.Join(" ", group.Skip(1).Select(m => "[" + "ABCD1234"[m.Role] + "]"));
-            if (others.Length > 0) module.Arena.TextWorldBillboard(new Vector3(first.Destination.X, module.PrimaryActor.PosRot.Y + .25f, first.Destination.Z), others, color, 0xff000000, 2, .45f);
-            var offset = 1.5f;
-            if (first.IsLocal)
-            {
-                module.Arena.TextWorld(first.Destination + new WDir(0, offset), (first.Blocked ? "YOUR SPOT BLOCKED Â· " : "YOU Â· ") + labels[first.Role], color);
-                offset += 1.2f;
-            }
-            foreach (var row in group.Where(m => !m.IsLocal).Chunk(3))
-            {
-                module.Arena.TextWorld(first.Destination + new WDir(0, offset), string.Join(" / ", row.Select(m => labels[m.Role])), 0xffdfb676u);
-                offset += 1.2f;
-            }
-        }
+        if (GroupMarkers(module, localSlot) is not [var marker]) return;
+        var color = marker.Blocked ? Colors.Danger : Colors.Safe;
+        var symbol = "[" + "ABCD1234"[marker.Role] + "]";
+        var arena = module.Arena;
+        var head = marker.Actor.PosRot;
+        arena.TextWorldBillboard(new Vector3(head.X, head.Y + 2.8f, head.Z), symbol, color, 0xff000000, 2, .75f);
+        arena.ZoneCircleOutline(marker.Destination, 1.15f, color);
+        arena.WorldWaymark(marker.Destination, symbol + " YOU", color);
+        arena.TextWorld(marker.Destination + new WDir(0, 1.5f), symbol + (marker.Blocked ? " BLOCKED" : " YOU"), color);
     }
-    public static List<List<Marker>> GroupDestinations(IEnumerable<Marker> markers)
-    {
-        List<List<Marker>> groups = [];
-        foreach (var marker in markers.OrderByDescending(m => m.IsLocal).ThenBy(m => m.Role))
-        {
-            var group = groups.FirstOrDefault(g => g[0].Destination.InCircle(marker.Destination, 0.6f));
-            if (group == null) groups.Add([marker]); else group.Add(marker);
-        }
-        return groups;
-    }
+
     public void Dispose()
     {
         _client?.Dispose(); StaticSettings.Restore(Service.Config);

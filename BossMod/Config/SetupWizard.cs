@@ -219,12 +219,13 @@ public sealed class SetupWizard : UIWindow
 
     private void SharingPage()
     {
-        ImGui.TextWrapped("Complete combat recording sharing is on by default.");
+        ImGui.TextWrapped("Complete recording sharing includes usage statistics by default.");
         ImGui.Spacing();
         ImGui.TextWrapped("What it is for: the plugin can only tell you where to stand for fights it has seen enough of. Pooling recordings is what makes that work for content you personally have not run twenty times, and for roles other than your own.");
         ImGui.Spacing();
         ImGui.TextWrapped("What is sent: the combat recording, including positions, facing, debuffs, tethers, casts, actions, damage, healing, and arena events. Names and account IDs are replaced. Chat, personal notes, and raw network packets are excluded. The same combat evidence is saved locally and uploaded without trimming.");
         ImGui.Spacing();
+        DrawUsageOption();
         ImGui.TextWrapped("Saved recordings will be re-exported and uploaded automatically in the background after setup. You can turn sharing off here or in settings at any time.");
 
         // Said plainly rather than hidden, because a yes that quietly does nothing is worse than a no.
@@ -257,6 +258,14 @@ public sealed class SetupWizard : UIWindow
 
         ImGui.SameLine();
         ImGui.TextDisabled("step 5 of 5");
+    }
+
+    internal static void DrawUsageOption()
+    {
+        var stats = Service.Config.Get<InsightsConfig>();
+        if (ImGui.Checkbox("Include usage statistics with complete replay sharing", ref stats.Enabled))
+            stats.Modified.Fire();
+        ImGui.TextWrapped("While sharing complete replays with Rewired, a separate report counts active installations, duty numbers, plugin version and enabled features. A random key changes monthly. No names or account IDs. Turn this off to share replays alone.");
     }
 
     private void Decide(bool share)

@@ -49,9 +49,8 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
             var target = staging!.WurmClones.FirstOrDefault(w => w.Shape != null && w.AssignedRole == wanted);
             if (target == null)
                 return new(null, $"Your clone: {playerClone.Clock} — take the {quadrant} {name} tether when it appears", "identify");
+            // The source stays fixed even if the current holder runs across the room.
             var destination = target.Actor.Position;
-            if (target.Target != null && target.Target != actor)
-                destination = WPos.Lerp(target.Actor.Position, target.Target.Position, 0.3f);
             return Checked(destination, $"{(target.Target == actor ? "Keep" : "Grab")} the {quadrant} {name} tether — then dodge the stored attacks", "tether", slot, actor);
         }
 
@@ -151,12 +150,13 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
             foreach (var z in new float[] { 88, 90, 92, 96, 100, 104, 108, 110, 112 })
             {
                 var point = new WPos(x, z);
-                if (role != PartyRolesConfig.Assignment.Unassigned && (x < 100) != ((int)role % 2 == 0) || !Clear(point, slot, actor))
+                if (role != PartyRolesConfig.Assignment.Unassigned && (x < 100) != ((int)role % 2 == 0) || !Clear(point, slot, actor, false))
                     continue;
-                var distance = (point - actor.Position).LengthSq();
+                var anchor = role == PartyRolesConfig.Assignment.Unassigned ? Center : PlatformSpot(role);
+                var distance = (point - anchor).LengthSq();
                 if (distance < score) { best = point; score = distance; }
             }
-        return best is { } p ? new(p, $"{text}: {(p.Z < 100 ? "NORTH" : "SOUTH")} / {(p.X < 100 ? "WEST" : "EAST")} green pocket — hold until the attacks finish", "dodge")
+        return best is { } p ? Checked(p, $"{text}: {(p.Z < 100 ? "NORTH" : "SOUTH")} / {(p.X < 100 ? "WEST" : "EAST")} pocket — hold until the attacks finish", "dodge", slot, actor)
             : new(null, "Stored attacks: no validated pocket yet — follow the live danger zones", "uncertain");
     }
 
@@ -174,33 +174,16 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
         {
             if (defams.Any(e => e.Target == actor))
                 return Checked(DefamationSpot(east), $"Defamation {order / 2 + 1}: go {(east ? "NORTHEAST" : "NORTHWEST")} to the edge — hold until YOUR hit resolves", "defamation", slot, actor);
-            foreach (var z in new float[] { 108, 110, 112, 114, 116, 118 })
-            {
-                var point = new WPos(100, z);
-                if (Clear(point, slot, actor))
-                    return new(point, $"Avoid defamations: wait SOUTH — next join the {(east ? "EAST" : "WEST")} stack", "avoid-defamation");
-            }
-            // Keep the usual center lane first. When occupied, search the near edge of the
-            // same southern pocket on the player's assigned stack side before crossing over.
-            if (M12Readability.Enabled)
-                for (var x = 1; x <= 5; ++x)
-                    for (var z = 108; z <= 118; ++z)
-                        for (var side = 1; side >= -1; side -= 2)
-                        {
-                            var point = new WPos(100 + (east ? x : -x) * side, z);
-                            if (Clear(point, slot, actor) && M12Readability.Clear(Module, slot, actor, point))
-                                return new(point, $"Avoid defamations: wait SOUTH — next join the {(east ? "EAST" : "WEST")} stack", "avoid-defamation");
-                        }
-            return new(null, "Defamations overlap the south pocket — move clear of the marked players", "uncertain");
+            return Checked(new(100, 108), $"Avoid defamations: wait SOUTH — next join the {(east ? "EAST" : "WEST")} stack", "avoid-defamation", slot, actor);
         }
         var target = active.FirstOrDefault(e => e.Shape == CloneShape.Stack && Staging!.WurmClones.Any(w => w.Actor == e.Source && EastGroup(w.AssignedRole) == east)).Target;
-        if (target == null || target.IsDead)
-            return new(null, $"{(east ? "EAST" : "WEST")} stack target missing — check the live stack", "uncertain");
-        var spot = target == actor ? StackSpot(east) : target.Position;
-        // The carrier often starts south of center or even in the opposite half.
-        // Keep tracking the real stack, but do not infer its assignment from the carrier's X.
-
-        return Checked(spot, $"Stack {order / 2 + 1}: {(target == actor ? "bring your stack" : "join the stack")} {(east ? "EAST (2)" : "WEST (4)")} — stay until the hit", "stack", slot, actor) with { StackEast = east };
+        var spot = StackSpot(east);
+        var side = east ? "EAST (2)" : "WEST (4)";
+        var action = target == actor ? "bring your stack" : "join the stack";
+        var reminder = target == null || target.IsDead ? "carrier missing, hold your assigned spot"
+            : target != actor && !target.Position.InCircle(spot, 5) ? "carrier off spot, stay at your marker"
+            : "stay until the hit";
+        return Checked(spot, $"Stack {order / 2 + 1}: {action} {side} — {reminder}", "stack", slot, actor) with { StackEast = east };
     }
 
     private Plan Reenactment(int slot, Actor actor, int wave)
@@ -219,17 +202,17 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
         foreach (var offset in new float[] { 2.5f, 3, 3.5f, 4 })
         {
             var p = tower.Position + clockwise * (actor.Role == Role.Tank ? -offset : offset);
-            if (Clear(p, slot, actor) && (p - tower.Position).Length() < 4.5f)
-                return new(p, $"Reenactment {wave}: {(actor.Role == Role.Tank ? "TANK stack" : "PARTY stack")} — toward the gap between the clones; stay inside your stack", "reenactment");
+            if (Clear(p, slot, actor, false) && (p - tower.Position).Length() < 4.5f)
+                return Checked(p, $"Reenactment {wave}: {(actor.Role == Role.Tank ? "TANK stack" : "PARTY stack")} — toward the gap between the clones; stay inside your stack", "reenactment", slot, actor);
         }
         return new(null, "Replayed defamations cover the stack destination — no validated green spot", "uncertain");
     }
 
     private Plan Checked(WPos point, string text, string stage, int slot, Actor actor)
         => Clear(point, slot, actor) ? new(point, text, stage) : new(null, text + " — destination is currently covered; dodge first", "covered",
-            M12Readability.Enabled && Arena.InBounds(point) ? point : null);
+            Arena.InBounds(point) ? point : null);
 
-    public bool Clear(WPos point, int slot, Actor actor)
+    public bool Clear(WPos point, int slot, Actor actor, bool includePlayers = true)
     {
         if (!Arena.InBounds(point)) return false;
         foreach (var component in Module.Components)
@@ -237,7 +220,7 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
             if (component is Components.GenericAOEs aoes)
                 foreach (ref readonly var aoe in aoes.ActiveAOEs(slot, actor))
                     if (aoe.Risky && aoe.Shape.Distance(aoe.Origin, aoe.Rotation).Distance(point) < 0.5f) return false;
-            if (component is IdyllicDreamWurmStackSpread ss)
+            if (includePlayers && component is IdyllicDreamWurmStackSpread ss)
                 foreach (var spread in ss.Spreads)
                     if (spread.Target != actor && !spread.Target.IsDead && point.InCircle(spread.Target.Position, 20.5f)) return false;
         }
@@ -282,7 +265,7 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
             "platform" => "Hold your personal spread position",
             "defamation" => "Wait for YOUR hit before rejoining",
             "avoid-defamation" => plan.Instruction.Contains("EAST") ? "Join EAST stack after the defamations" : "Join WEST stack after the defamations",
-            "stack" => plan.Instruction.Contains("bring your stack") ? "Bring your stack to the circle" : "Follow the marked player until the hit",
+            "stack" => plan.Instruction.Contains("bring your stack") ? "Bring your stack to the circle" : plan.Instruction.Contains("carrier") ? "Carrier off spot or missing. Hold your assigned marker" : "Stay at your marker until the hit",
             "covered" => plan.Blocked.HasValue ? "Red marks your destination. Wait for it to clear" : "Move clear of the danger",
             "reenactment" => "Stay until the stack hits",
             "tower" => plan.Instruction.Contains("knocked") ? "Knockback carries you to the other platform" : plan.Instruction.Contains("laser") ? "Aim the laser away from the party" : "Resolve your tower effect",
@@ -318,10 +301,13 @@ sealed class IdyllicDreamGuidance(BossModule module) : BossComponent(module), IM
             M12Readability.Draw(Module, pcSlot, pc, plan.Position ?? plan.Blocked, label, plan.Stage != "tether", prominent: true, blocked: plan.Blocked.HasValue);
             return;
         }
-        if (GetPlan(pcSlot, pc).Position is { } p)
+        var assigned = GetPlan(pcSlot, pc);
+        if (assigned.Blocked is { } blocked)
+            Arena.ZoneCircleOutline(blocked, 0.75f, Colors.Danger);
+        else if (assigned.Position is { } p)
         {
             Arena.ZoneCircleOutline(p, 0.75f, Colors.Safe);
-            Arena.AddLine(pc.Position, p, Colors.Safe);
+            if (M12Readability.DirectRouteClear(Module, pcSlot, pc, p)) Arena.AddLine(pc.Position, p, Colors.Safe);
         }
     }
 }

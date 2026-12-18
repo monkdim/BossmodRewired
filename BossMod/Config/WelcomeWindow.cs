@@ -102,6 +102,7 @@ public sealed class WelcomeWindow : UIWindow
             sharing.Modified.Fire();
         }
         ImGui.TextWrapped("Character names are omitted from uploads and account IDs are replaced. Combat evidence includes positions, facing, debuffs, tethers, actions, damage and healing.");
+        if (shareComplete) SetupWizard.DrawUsageOption();
         ImGui.TextWrapped(shareComplete
             ? "After you close this welcome, saved recordings will be re-exported and uploaded automatically in the background outside duties. Verified uploads are skipped. Turn this off here or in settings at any time."
             : sharing.ShareFightData

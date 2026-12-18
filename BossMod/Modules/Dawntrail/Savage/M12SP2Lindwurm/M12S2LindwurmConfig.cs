@@ -84,7 +84,7 @@ public sealed class M12S2LindwurmConfig : ConfigNode
         Replication3Role.Defam4
     ];
 
-    [PropertyDisplay("Attempt to adjust Idyllic Dream tower logic to mistakes")]
+    [PropertyDisplay("Adjust towers to player positions only when Idyllic personal guidance is off")]
     public bool IdyllicDreamAdjustToMistakes = true;
 
     [PropertyDisplay("Show Lindwurm's Portent positional hints based on towers taken")]

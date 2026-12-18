@@ -15,8 +15,8 @@ static class WelcomeRelease
     // Update these alongside each release. Older releases remain available through the release-history link.
     public static readonly Note[] Notes =
     [
-        new("New voice, same attitude", "Qwen 1.7B replaces the old voice packs with 564 AI-generated clips. Expect explicit language. Your volume and alert switches stay as you set them."),
-        new("Twelve takes per call", "Each of the 47 calls shuffles through twelve lines before repeating. That includes universal warnings, personal M12S calls and reactions."),
-        new("Mic check", "Use Test alert under Voice packs to check your volume. Expand a category and click Preview to hear different takes. Turn off Reactions to skip the roasts.")
+        new("Just your marker", "Your waymark and overhead symbol now show only your assignment in the arena and on the radar. Idyllic stacks stay at their assigned spots even if the carrier moves away."),
+        new("More fight warnings", "Selected mechanics now have guidance in Alexander 6, 10, 11 and 12, Eden 2 through 4 on normal, and the Kraken in Sastasha (Hard)."),
+        new("Sharing controls", "Complete automatic replay sharing with Rewired includes installation statistics by default. You can share recordings alone by turning off usage statistics.")
     ];
 }

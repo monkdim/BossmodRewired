@@ -240,7 +240,7 @@ sealed class IdyllicDreamElementalMeteor(BossModule module) : Components.Generic
         var actualWestSlots = new List<int>();
         var actualEastSlots = new List<int>();
 
-        if (config.IdyllicDreamAdjustToMistakes)
+        if (!config.IdyllicPersonalGuidance && config.IdyllicDreamAdjustToMistakes)
         {
             var slots = new[] { mtSlot, otSlot, h1Slot, h2Slot, m1Slot, m2Slot, r1Slot, r2Slot };
             for (var i = 0; i < slots.Length; ++i)
@@ -295,14 +295,14 @@ sealed class IdyllicDreamElementalMeteor(BossModule module) : Components.Generic
         westTowers.Sort(static (a, b) =>
         {
             var distA = Math.Abs(a.meteor.Actor.PosRot.X - 100);
-            var distB = Math.Abs(a.meteor.Actor.PosRot.X - 100);
+            var distB = Math.Abs(b.meteor.Actor.PosRot.X - 100);
             return distA.CompareTo(distB);
         });
 
         eastTowers.Sort(static (a, b) =>
         {
             var distA = Math.Abs(a.meteor.Actor.PosRot.X - 100);
-            var distB = Math.Abs(a.meteor.Actor.PosRot.X - 100);
+            var distB = Math.Abs(b.meteor.Actor.PosRot.X - 100);
             return distA.CompareTo(distB);
         });
 
@@ -312,14 +312,14 @@ sealed class IdyllicDreamElementalMeteor(BossModule module) : Components.Generic
             return;
         }
 
-        // West platform (Light Party 2): MT, H1, M1, R1
+        // West platform (Light Party 1): MT, H1, M1, R1
         // Initial assignment: MT & H1 (supports) take north towers, M1 & R1 take south towers
         // Closer towers: MT & M1, Farther towers: H1 & R1
         AssignPlatformTowers(westTowers,
             mtSlot, h1Slot, m1Slot, r1Slot,
             true); // West platform: supports north
 
-        // East platform (Light Party 1): OT, H2, M2, R2
+        // East platform (Light Party 2): OT, H2, M2, R2
         // Initial assignment: M2 & R2 take north towers, OT & H2 take south towers
         // Closer towers: OT & M2, Farther towers: H2 & R2
         AssignPlatformTowers(eastTowers,
@@ -744,8 +744,30 @@ sealed class IdyllicDreamElementalMeteor(BossModule module) : Components.Generic
         Arena.IconWorld(p, icon, color);
     }
 
+    private bool PersonalTowerView => Service.Config.Get<StaticSyncConfig>().GroupView
+        && Service.Config.Get<M12S2LindwurmConfig>().IdyllicPersonalGuidance;
+
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        if (!PersonalTowerView)
+            base.DrawArenaForeground(pcSlot, pc);
+    }
+
     public override void DrawArenaBackground(int pcSlot, Actor pc)
     {
+        if (PersonalTowerView)
+        {
+            // Keep the assigned tower and any immediate wrong-tower danger, never a field of alternate spots.
+            if (!DrawIcons || pcSlot is < 0 or >= 8) return;
+            var mine = _assignedTowers[pcSlot];
+            for (var i = 0; i < Towers.Count; ++i)
+            {
+                var t = Towers[i];
+                if (i == mine || t.IsInside(pc))
+                    t.Shape.Outline(Arena, t.Position, t.Rotation, i == mine && !t.ForbiddenSoakers[pcSlot] ? Colors.Safe : Colors.Danger, 2f);
+            }
+            return;
+        }
         base.DrawArenaBackground(pcSlot, pc);
 
         if (!DrawIcons)
@@ -1329,8 +1351,8 @@ sealed class LindwurmsPortent(BossModule module) : Components.GenericBaitAway(mo
             if (towerIndex < 0)
                 continue; // No tower assignment found
 
-            // Determine platform based on player's CURRENT position (after knockback)
-            var isWest = actor.Position.X < 100;
+            // Only wind crosses. Walking onto the wrong side must never flip the assignment.
+            var isWest = (position.X < 100) != (element == Element.Wind);
 
             // Position is determined by the tower element, not the portent status
             // Wind towers -> GivingFar position (after being knocked to opposite platform)

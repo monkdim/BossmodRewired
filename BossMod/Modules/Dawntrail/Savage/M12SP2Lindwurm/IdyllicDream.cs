@@ -231,6 +231,13 @@ sealed class IdyllicDreamWurmStackSpread : Components.UniformStackSpread
         }
     }
 
+    // The live stack follows a carrier. The DN assignment is a fixed point.
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        if (Stacks.Count == 0 || !Service.Config.Get<M12S2LindwurmConfig>().IdyllicPersonalGuidance)
+            base.DrawArenaForeground(pcSlot, pc);
+    }
+
     // Suppress default UniformStackSpread hints
     public override void AddHints(int slot, Actor actor, TextHints hints) { }
 
@@ -373,6 +380,14 @@ sealed class IdyllicDreamManaBurstPlayer(BossModule module) : Components.Generic
 
 sealed class IdyllicDreamHeavySlamPlayer(BossModule module) : Components.GenericTowers(module)
 {
+    public override void DrawArenaForeground(int pcSlot, Actor pc)
+    {
+        // DN guidance already draws the exact role-specific point within the selected stack.
+        if (!Service.Config.Get<StaticSyncConfig>().GroupView || !Service.Config.Get<M12S2LindwurmConfig>().IdyllicPersonalGuidance
+            || Module.FindComponent<IdyllicDreamGuidance>()?.PersonalDestination(pcSlot, pc) == null)
+            base.DrawArenaForeground(pcSlot, pc);
+    }
+
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         // intentionally suppress default tower hints

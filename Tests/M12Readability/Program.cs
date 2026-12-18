@@ -94,13 +94,10 @@ static class Tests
         Check(service.GroupMarkers(module, 0).Count == 0, "Group labels start disabled");
         config.GroupView = true;
         var markers = service.GroupMarkers(module, 0);
-        Check(markers.Count == 8 && markers.Count(m => m.IsLocal) == 1, "One plugin user sees all eight configured roles without a server");
-        var groups = StaticSyncService.GroupDestinations(markers.AsEnumerable().Reverse());
-        Check(groups.Count == 1 && groups[0].Count == 8 && groups[0][0].IsLocal, "Shared stack labels combine and keep your exact destination primary");
-        var distinct = markers.Select((m, i) => m with { Destination = new(85 + i * 4, 110) });
-        Check(StaticSyncService.GroupDestinations(distinct).Count == 8, "Distinct spread spots keep their own labels");
+        Check(markers is [{ IsLocal: true, Role: 0 }] && markers[0].Actor == ws.Party[0], "Only my role and destination reach both renderers");
+        Check(service.GroupMarkers(module, 1).Count == 0, "Other slots cannot leak a marker");
         var hazard = new Hazard(module) { Shapes = [new(new AOEShapeCircle(3), new(110, 100))] }; module.Components.Add(hazard);
-        Check(service.GroupMarkers(module, 0).Count == 8 && service.GroupMarkers(module, 0).All(m => m.Blocked), "Covered assigned spots remain visible and explicitly blocked");
+        Check(service.GroupMarkers(module, 0).Count == 1 && service.GroupMarkers(module, 0).All(m => m.Blocked), "Covered assigned spots remain visible and explicitly blocked");
         module.Components.Remove(hazard);
         roles.Assignments.Remove(101);
         Check(service.GroupMarkers(module, 0).Count == 0, "Incomplete roles do not produce guessed group labels");

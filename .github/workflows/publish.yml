@@ -84,6 +84,16 @@ jobs:
       - name: Check complete replay evidence
         run: dotnet run --project Tests/ReplayEvidence/ReplayEvidence.csproj -c Release -p:PluginAssembly="$((Resolve-Path ./build/BossModRewired.dll).Path)"
 
+      - name: Check reporting opt-out and monthly rotation
+        run: dotnet run --project Tests/Insights/Insights.csproj -c Release
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Check aggregate reporting and access controls
+        run: node --test relay/insights/worker.test.mjs
+
       - name: Check relay upload integrity
         run: node --test relay/evidence.test.mjs
 

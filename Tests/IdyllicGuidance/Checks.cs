@@ -65,6 +65,22 @@ static class Checks
                 foreach(var source in active){var target=c.Targets[source.InstanceID];var east=(source.Position.X>=99&&source.Position.Z<=100)||(source.Position.X>100);var point=spread?new WPos(east?113.5f:86.5f,86.5f):new WPos(east?108:92,100);target.PosRot.X=point.X;target.PosRot.Z=point.Z;}
                 sequence.Update();
                 for(var slot=0;slot<8;++slot){var p=c.Plan(slot);var activeTarget=active.Any(w=>c.Targets[w.InstanceID]==c.Party[slot]);Check(p.point!=null,$"Validated DN destination wave {wave} slot {slot}: {p.text}");Check(p.stage==(spread?(activeTarget?"defamation":"avoid-defamation"):"stack"),"Step follows current attack, not a fixed player timetable");if(spread&&activeTarget)Check(p.point!.Value.Z<90,"Active defamation is at the north edge");if(spread&&!activeTarget)Check(p.point!.Value.Z>=108,"Other players wait south during defamations");}
+                var fixedSpots=Enumerable.Range(0,8).Select(i=>c.Plan(i).point).ToArray();
+                foreach(var source in active)
+                {
+                    var carrier=c.Targets[source.InstanceID];
+                    carrier.PosRot.X=100;
+                    carrier.PosRot.Z=108;
+                }
+                sequence.Update();
+                for(var slot=0;slot<8;slot++)
+                {
+                    var plan=c.Guide.GetType().GetMethod("GetPlan")!.Invoke(c.Guide,[slot,c.Party[slot]])!;
+                    var assigned=(V(plan,"Position") as WPos?) ?? (V(plan,"Blocked") as WPos?);
+                    Check(assigned==fixedSpots[slot],"Misplaced carriers never move the DN marker");
+                    if(!spread)Check(assigned is { Z:100, X:92 or 108 },"Stack stays at marker 2 or 4");
+                    else if(fixedSpots[slot] is { Z:108 })Check(V(plan,"Blocked")!=null,"Obstructed wait spot stays visible in red");
+                }
                 foreach(var source in active.Reverse()){var action=spread?46360u:46361u;sequence.OnEventCast(source,Event(action,source,c.Targets[source.InstanceID].InstanceID));sequence.OnEventCast(source,Event(action,source,c.Targets[source.InstanceID].InstanceID));}
                 Check(((IEnumerable)V(sequence,"Stored")!).Cast<object>().Count()==6-wave*2,"Only matching pair clears; duplicate or reversed packets do not remove future mechanics");
             }
